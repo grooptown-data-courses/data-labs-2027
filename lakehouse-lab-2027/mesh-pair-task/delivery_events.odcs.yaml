@@ -1,0 +1,48 @@
+# Pair task (slide 78): the contract of slide 22 + a local server so that `datacontract test` can run it.
+apiVersion: v3.2.0
+kind: DataContract
+id: 4f6c2b1e-0d3a-4c55-9a51-3e7d0c1a2b90
+name: delivery_events
+version: 1.2.0
+status: active
+domain: delivery-operations
+description:
+  purpose: One row per delivery attempt
+team:
+  name: delivery-ops-data
+servers:
+  - server: local
+    type: local
+    format: csv
+    path: ./data/delivery_events.csv
+  - server: friday
+    type: local
+    format: csv
+    path: ./data/delivery_events_seconds.csv
+schema:
+  - name: delivery_events
+    properties:
+      - name: parcel_id
+        logicalType: string
+        required: true
+      - name: attempted_at
+        logicalType: timestamp
+      - name: delay_minutes
+        logicalType: integer
+        description: Delay of the attempt in MINUTES
+        quality:
+          - description: 0 to 7 days
+            type: sql
+            query: |
+              SELECT COUNT(*)
+              FROM delivery_events
+              WHERE delay_minutes
+                NOT BETWEEN 0 AND 10080
+            mustBe: 0
+      - name: recipient_name
+        logicalType: string
+        classification: restricted
+slaProperties:
+  - property: latency
+    value: 1
+    unit: h

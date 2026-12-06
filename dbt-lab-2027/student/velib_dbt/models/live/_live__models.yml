@@ -1,0 +1,21 @@
+version: 2
+
+models:
+  - name: stg_live_station_status
+    description: The live feed, renamed, with event time (polled_at) and load time (loaded_at). Duplicates NOT removed.
+  - name: live_polls_naive
+    description: NAIVE incremental model (append + event-time filter). Misses late-arriving polls. Kept as a counter-example.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [station_id, polled_at_epoch]
+  - name: live_polls
+    description: ROBUST incremental model (merge on the poll key + load-time filter). Equals a full rebuild after every batch.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [station_id, polled_at_epoch]
+    columns:
+      - name: loaded_at
+        description: When the loader delivered the row (UTC).
+        data_tests: [not_null]

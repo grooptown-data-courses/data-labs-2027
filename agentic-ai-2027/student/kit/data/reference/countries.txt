@@ -1,0 +1,27 @@
+# Reference list of store countries (the data contract of the ingestion agent).
+# Exact spelling matters. Online sales use 'Not specified' (not in this list).
+Austria
+Belgium
+Canada
+Czech Republic
+Denmark
+Finland
+France
+Germany
+Greece
+Ireland
+Italy
+Japan
+Morocco
+Netherlands
+Norway
+Poland
+Portugal
+Romania
+Senegal
+South Korea
+Spain
+Sweden
+Switzerland
+United Kingdom
+United States

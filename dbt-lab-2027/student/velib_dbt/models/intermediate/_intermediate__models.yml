@@ -1,0 +1,16 @@
+version: 2
+
+models:
+  - name: int_station_status_checked
+    description: Staged polls joined to the reference data, each with a reject_reason (NULL = valid row).
+    columns:
+      - name: capacity
+        description: Capacity of the station (NULL if the station is unknown).
+      - name: reject_reason
+        description: Why the row is invalid; NULL when it is valid. Same rules and same order as Day 1.
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['unknown_station', 'negative_value', 'over_capacity']
+
+# Open task, option C: add a `unit_tests:` block here (see LAB.md).

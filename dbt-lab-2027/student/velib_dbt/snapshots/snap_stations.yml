@@ -1,0 +1,13 @@
+# PART 4. A snapshot keeps the HISTORY of rows that the source overwrites (slowly changing dimension, type 2).
+# The loader overwrites station_information at each batch; `dbt snapshot` (or dbt build) records every change:
+# one row per version of a station, with dbt_valid_from / dbt_valid_to (NULL = current version).
+snapshots:
+  - name: snap_stations
+    description: History of the station reference data (SCD type 2).
+    relation: source('velib_live', 'station_information')
+    config:
+      enabled: "{{ var('part4_live') }}"
+      unique_key: station_id
+      strategy: check                  # no reliable "updated_at" column in GBFS: compare the listed columns
+      check_cols: [name, capacity]
+      hard_deletes: invalidate         # a station that disappears from the feed gets its dbt_valid_to filled

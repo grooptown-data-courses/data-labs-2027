@@ -1,0 +1,68 @@
+# Cassandra demo 2027: a 3-node Apache Cassandra 5.0.9 cluster on one laptop.
+#
+#   docker compose up -d          # n1 first, then n2, then n3 (each waits for the previous one): ~2-3 min
+#   python3 check_env.py          # checks Docker, RAM, ports, and the cluster once it is up
+#   docker exec -it cassdemo-n1 cqlsh
+#   docker compose down -v        # the end: removes containers AND data
+#
+# Memory: 512 MB Java heap per node (MAX_HEAP_SIZE); a node then uses ~0.9-1.1 GB in total (measured
+# on 5.0.9 with the demo data). Give Docker Desktop at least 6 GB (Settings > Resources > Memory).
+# Image pinned to 5.0.9 on purpose: "cassandra:latest" will jump to 6.0 when it is released.
+# Only node 1 publishes its CQL port, on 127.0.0.1 only (change it with CQL_PORT=19042 docker compose up -d).
+# CASS_PREFIX changes the container names (default cassdemo-n1/n2/n3; DEMO.md uses the default).
+# Small laptop / busy Docker: CASS_HEAP=384M CASS_MEM_LIMIT=1g docker compose up -d  (NOT verified: see README §6).
+
+name: cassdemo
+
+x-node: &node
+  image: cassandra:5.0.9
+  # Our conf (cassandra_latest.yaml profile, see conf/cassandra.yaml) is copied over the image default,
+  # then the official entrypoint fills in seeds, addresses, cluster name, DC and rack from the env below.
+  command: ["bash", "-c", "cp /config/cassandra.yaml /etc/cassandra/cassandra.yaml && exec docker-entrypoint.sh cassandra -f"]
+  environment: &env
+    CASSANDRA_CLUSTER_NAME: velib-demo
+    CASSANDRA_SEEDS: n1
+    CASSANDRA_ENDPOINT_SNITCH: GossipingPropertyFileSnitch
+    CASSANDRA_DC: paris
+    CASSANDRA_RACK: rack1
+    CASSANDRA_NUM_TOKENS: "16"
+    MAX_HEAP_SIZE: ${CASS_HEAP:-512M}
+    HEAP_NEWSIZE: 128M
+  mem_limit: ${CASS_MEM_LIMIT:-1536m}
+  volumes:
+    - ./conf/cassandra.yaml:/config/cassandra.yaml:ro
+    - ./data:/demo/data:ro
+    - ./cql:/demo/cql:ro
+    - ./student:/demo/student:ro
+    - ./solutions:/demo/solutions:ro    # teacher only: delete the folder before giving the kit to students
+  healthcheck:
+    # healthy = this node answers CQL, i.e. it has joined the ring and opened its native port
+    test: ["CMD", "cqlsh", "-e", "SELECT release_version FROM system.local"]
+    interval: 10s
+    timeout: 20s
+    retries: 30
+    start_period: 60s
+
+services:
+  n1:
+    <<: *node
+    container_name: ${CASS_PREFIX:-cassdemo}-n1
+    hostname: n1
+    ports:
+      - "127.0.0.1:${CQL_PORT:-9042}:9042"
+
+  n2:
+    <<: *node
+    container_name: ${CASS_PREFIX:-cassdemo}-n2
+    hostname: n2
+    depends_on:
+      n1:
+        condition: service_healthy
+
+  n3:
+    <<: *node
+    container_name: ${CASS_PREFIX:-cassdemo}-n3
+    hostname: n3
+    depends_on:
+      n2:
+        condition: service_healthy

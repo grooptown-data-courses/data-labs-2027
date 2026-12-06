@@ -1,0 +1,7 @@
+# Python side of the lab image (tested together on 2026-11-25, see ../README.md §Verification)
+pyspark==4.1.4
+pyiceberg[pyarrow,pyiceberg-core]==0.12.0
+pyiceberg-core==0.10.1
+duckdb==2.0.1
+pyarrow==26.0.1
+pandas==2.3.3

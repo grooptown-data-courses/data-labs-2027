@@ -1,0 +1,95 @@
+# MongoDB lab 2027 (ISEP S9) — Vélib' station data
+# Start:   docker compose up -d          (MongoDB 9.0.8 single-node replica set + one-shot data loader)
+# Shell:   docker compose exec mongo1 mongosh velib
+# Part 5:  docker compose --profile rs up -d     (2 extra replica-set members for the failover demo)
+# Box:     docker compose --profile pg up -d --wait   (PostgreSQL 18 with the same raw JSON, for the JSONB contrast;
+#          --wait returns once the healthcheck sees the loaded data, ~30 s on the first start)
+# Stop:    docker compose down          (keep data)  |  docker compose down -v   (wipe everything)
+#
+# Versions pinned on 2026-11-25: mongo:9.0.8 (latest patch on Docker Hub, image ships mongosh 2.14.2),
+# postgres:18.7. Ports are bound to 127.0.0.1 only; no authentication (local lab only, never expose it).
+# Change the host ports with MONGO_PORT / PG_PORT if 27017 / 5432 are already used on your laptop.
+
+name: mongolab
+
+x-mongod: &mongod
+  image: mongo:9.0.8
+  # --replSet: a replica set (even of one node) is required for transactions and change streams.
+  # Small WiredTiger cache so that three nodes fit on a student laptop.
+  command: ["mongod", "--replSet", "rs0", "--bind_ip_all", "--wiredTigerCacheSizeGB", "0.25"]
+  volumes:
+    - .:/lab:ro
+
+services:
+  mongo1:
+    <<: *mongod
+    hostname: mongo1
+    ports:
+      - "127.0.0.1:${MONGO_PORT:-27017}:27017"
+    volumes:
+      - .:/lab:ro
+      - mongo1-data:/data/db
+    healthcheck:
+      # Initiates the replica set on the first start, then reports healthy once this node is PRIMARY.
+      test: ["CMD", "mongosh", "--quiet", "--eval",
+             "try { rs.status() } catch (e) { rs.initiate({_id: 'rs0', members: [{_id: 0, host: 'mongo1:27017'}]}) }; if (!db.hello().isWritablePrimary) { quit(1) }"]
+      interval: 3s
+      timeout: 10s
+      retries: 40
+      start_period: 5s
+
+  loader:
+    image: mongo:9.0.8
+    depends_on:
+      mongo1:
+        condition: service_healthy
+    volumes:
+      - .:/lab:ro
+    environment:
+      RELOAD: "${RELOAD:-0}"      # RELOAD=1 docker compose up loader  -> drop and reload the velib database
+    command: ["mongosh", "--quiet", "mongodb://mongo1:27017/velib?replicaSet=rs0", "/lab/tools/load_velib.js"]
+    restart: "no"
+
+  mongo2:
+    <<: *mongod
+    hostname: mongo2
+    profiles: ["rs"]
+    volumes:
+      - .:/lab:ro
+      - mongo2-data:/data/db
+
+  mongo3:
+    <<: *mongod
+    hostname: mongo3
+    profiles: ["rs"]
+    volumes:
+      - .:/lab:ro
+      - mongo3-data:/data/db
+
+  postgres:
+    image: postgres:18.7
+    profiles: ["pg"]
+    environment:
+      POSTGRES_HOST_AUTH_METHOD: trust   # local lab only (port bound to 127.0.0.1)
+      POSTGRES_DB: velib
+    ports:
+      - "127.0.0.1:${PG_PORT:-5432}:5432"
+    volumes:
+      - ./data:/data:ro
+      - ./tools/pg_load_velib.sql:/docker-entrypoint-initdb.d/10_load_velib.sql:ro
+      - pg-data:/var/lib/postgresql
+    healthcheck:
+      # The first start runs tools/pg_load_velib.sql (about 10-30 s) with the server on a Unix socket only:
+      # this test, over TCP, passes only once the load is over and the view `status` exists.
+      # `docker compose --profile pg up -d --wait` therefore returns when psql can be used.
+      test: ["CMD", "psql", "-h", "127.0.0.1", "-U", "postgres", "-d", "velib", "-tAc", "SELECT 1 FROM status LIMIT 1"]
+      interval: 3s
+      timeout: 5s
+      retries: 60
+      start_period: 10s
+
+volumes:
+  mongo1-data:
+  mongo2-data:
+  mongo3-data:
+  pg-data:

@@ -1,0 +1,8 @@
+# dbt lab (Rodez 2027) - DuckDB version. Python 3.10, 3.11, 3.12 or 3.13.
+# Exact versions = the versions the lab was tested with (2026-11-24).
+# Rodez 2027: one venv for all labs = next courses/rodez January 2027/environment-kit/requirements-rodez.txt (same pins).
+dbt-core==1.12.7
+dbt-duckdb==1.11.1
+duckdb==1.5.5          # last 1.x line: still supports Python 3.10 (duckdb 2.x needs Python >= 3.11)
+# BigQuery target (only if your teacher runs the lab on BigQuery, see LAB.md 0.6): uncomment or pip install it
+# dbt-bigquery==1.12.4   # resolves with dbt-core 1.12.7 (2026-11-26); never run against BigQuery yet

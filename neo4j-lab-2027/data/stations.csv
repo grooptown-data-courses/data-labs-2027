@@ -1,0 +1,1527 @@
+station_id,code,name,lat,lon,capacity,card_terminal
+6245,1116,Ventadour - Opéra,48.866811,2.334388,27,true
+6293,2008,Mairie du 2ème,48.867219,2.340463,28,false
+6294,4002,Marché aux fleurs,48.855258,2.347375,23,true
+6295,5107,Pontoise - La Tournelle,48.850458,2.352454,23,true
+6296,6001,Institut de France,48.857616,2.335831,34,true
+6297,9019,Victor Massé - Jean-Baptiste Pigalle,48.881104,2.336696,18,false
+6298,10033,Gare du Nord - Saint-Vincent de Paul,48.880956,2.352431,24,false
+6352,4018,Saint-Bon - Rivoli,48.858,2.350217,31,false
+6354,13028,Gouthière - Poterne des Peupliers,48.820507,2.351342,33,false
+6385,19019,Petit - Manin,48.886507,2.393816,22,true
+6399,19016,Hautpoul - Jean Jaurès,48.886394,2.386541,32,true
+6497,15027,Duhamel - André Gide,48.836566,2.312707,20,false
+6512,20027,Porte de Ménilmontant,48.869154,2.409322,15,false
+6515,9012,Rougemont - Poissonnière,48.871612,2.345873,44,true
+7234,15120,Colonel Pierre Avia,48.829684,2.275343,29,false
+7247,11021,Charonne - Pierre Bayle,48.858445,2.390398,23,false
+7254,5005,Gay Lussac - Saint-Jacques,48.84473,2.341924,42,false
+7261,9036,Athènes - Clichy,48.878114,2.32956,20,false
+7295,6010,Chevreuse - Montparnasse,48.841739,2.331552,15,false
+7304,16015,Bassano -  Iéna,48.868145,2.29615,15,false
+7402,11022,Roquette - Auguste Laurent,48.858002,2.381798,16,true
+29327,47004,Stade Auguste Delaune,48.808964,2.43452,21,true
+30550,9013,Mairie du 9ème,48.873267,2.340753,24,true
+30730,20001,Place de la Nation - Charonne,48.848365,2.399762,36,true
+36003,6014,Pont de Lodi - Dauphine,48.855297,2.339947,23,true
+36151,2013,Favart - Italiens,48.871446,2.33829,17,true
+36255,9020,Toudouze - Clauzel,48.879296,2.33736,21,true
+36298,9026,Jean-Baptiste Pigalle - La Bruyere,48.879398,2.333709,17,true
+36391,9034,Godot de Mauroy - Madeleine,48.869789,2.326347,36,true
+36473,9101,Cadet - La Fayette,48.875602,2.34357,19,true
+37420,10003,Hauteville - Bonne Nouvelle,48.870774,2.34965,17,true
+37521,10005,Petites Ecuries - Faubourg Poissonnière,48.873972,2.348389,17,true
+37791,11039,Richard Lenoir - Jean-Pierre Timbaud,48.865804,2.369337,36,true
+37995,12119,Dom-Pérignon - Gravelle,48.825482,2.40988,50,true
+38060,15001,Gare Montparnasse - Arrivée,48.843828,2.322581,43,true
+38192,15023,La Motte-Picquet - Grenelle,48.848583,2.299348,34,true
+38280,16009,Saint-Didier - Raymond Poincaré,48.866423,2.285863,17,false
+38327,16011,Victor Hugo - La Pompe,48.867952,2.281463,41,true
+38407,16012,Flandrin - Longchamp,48.868778,2.274355,42,true
+38522,9027,Douai - Pierre Fontaine,48.882291,2.333241,25,true
+52329,16112,Chernoviz - Raynouard,48.856986,2.282173,37,false
+52393,19044,Grands Moulins de Pantin,48.897384,2.395999,50,false
+52453,20103,Le Vau - Maurice Bertaux,48.868034,2.411031,25,false
+52456,19113,Pré Saint-Gervais - Lilas,48.877871,2.395907,28,false
+52474,19121,Belleville -  Pré Saint-Gervais,48.875566,2.393046,35,false
+52518,20104,Louis Lumière.,48.862162,2.411126,22,false
+63279,16017,Siam - La Pompe,48.86172,2.275347,16,false
+63297,16032,Eglise d'Auteuil,48.847498,2.268484,21,false
+77773,12019,Gare de Reuilly - Picpus,48.842674,2.397294,28,false
+10968855,14122,Colonel Monteil - Brune,48.826503,2.309275,19,false
+11375742,15113,Arsonval - Falguière,48.8404,2.313118,25,false
+11580442,5105,Geoffroy-Saint-Hilaire - Saint-Marcel,48.839078,2.356877,17,false
+13105968,14108,Le Brix et Mesmin - Jourdan,48.822341,2.327862,21,false
+13191324,6008,Assas - Luxembourg,48.843734,2.333428,33,false
+13242682,19124,Alexander Fleming - Belvédère,48.881791,2.40306,31,false
+13248144,15014,Volontaires - Vaugirard,48.841321,2.308089,34,true
+13283986,11003,Keller - La Roquette,48.855551,2.375278,34,true
+13356269,6025,Assas - Rennes,48.849208,2.328515,32,false
+13372702,20117,Saint-Fargeau - Mortier,48.872667,2.407913,31,false
+13497763,14034,Ouest - Château,48.836173,2.319392,41,true
+13718041,19101,Square Simon Bolivar,48.87509,2.38263,24,false
+13912564,13018,Bruant - Vincent Auriol,48.834848,2.366826,25,true
+15153595,13017,Nationale - Vincent Auriol,48.832527,2.362354,33,true
+15163771,16116,George Sand - Jean de La Fontaine,48.849869,2.268257,29,false
+15212034,9004,Gérando - Rochechouart,48.882943,2.346485,21,false
+15290700,2016,Aboukir - Alexandrie,48.868683,2.350204,21,false
+15291968,16043,Place de Passy,48.857803,2.277501,15,true
+15298647,11040,Temple - Jean-Pierre Timbaud,48.864466,2.36606,36,false
+15299574,11101,Charles Delescluze,48.852422,2.380632,49,false
+15308712,11112,Jules Vallès - Charonne,48.854284,2.384767,23,true
+15308782,5002,Sommerard - Saint-Jacques,48.85031,2.345016,34,true
+15309045,10021,Marché Saint-Quentin,48.877356,2.354511,15,false
+15309674,9009,Square Montholon,48.87662,2.345764,21,true
+15310509,9016,Choron - Martyrs,48.877851,2.33967,29,true
+15377776,16104,Paul Valery - Victor Hugo,48.871374,2.288713,23,false
+15383032,8029,Place du Canada,48.865346,2.310194,58,true
+15387809,16027,Mozart - Jasmin,48.852861,2.268484,62,true
+15397468,16029,Maison de Radio - France,48.851329,2.277786,47,true
+15401095,16041,Versailles - Claude Terrasse,48.840219,2.263834,46,true
+15409531,14112,Méchain - Faubourg Saint-Jacques,48.835868,2.33798,16,false
+15411223,14125,Dareau - Broussais,48.830776,2.33618,24,true
+15412563,15061,Square Desnouettes,48.834768,2.284142,22,false
+15433394,18015,Custine - Ramey,48.888736,2.346953,41,true
+15461933,17018,Parc Monceau,48.881078,2.309549,18,false
+15462236,16008,Galilée - Kléber,48.867412,2.290781,32,true
+15462861,16105,Crevaux - Bugeaud,48.870809,2.281149,31,false
+15463487,16102,Pergolèse - Marbeau,48.873569,2.281513,27,false
+26958435,20119,Square des Saint-Simoniens,48.87018,2.396727,25,false
+27033125,18045,Pierre Ginier - Clichy,48.886767,2.326228,16,true
+27064639,15004,Vaugirard - Pasteur,48.840409,2.315437,21,true
+27071684,12115,Porte de Vincennes,48.846454,2.415514,33,false
+27206194,5004,Saint-Jacques - Val de Grâce,48.841751,2.341389,19,false
+27246227,19039,Edouard Pailleron - Simon Bolivar,48.879799,2.374839,24,false
+27269170,4003,Quai aux Fleurs - Pont Saint-Louis,48.852916,2.352196,21,true
+27278603,19115,Porte de la Villette,48.898352,2.38615,27,true
+27296946,19110,Square Claude Bernard,48.89876,2.375326,30,false
+27313492,10006,Petites Ecuries - Faubourg Saint-Denis,48.872871,2.354215,28,true
+27359295,20105,Benoît Frachon - République,48.852307,2.415605,30,false
+27362896,22003,Beffroy,48.886591,2.261395,26,true
+27362949,10110,Louis Blanc - Jemmapes,48.879331,2.368449,31,false
+27363029,11019,Charonne - Philippe-Auguste,48.855603,2.390546,32,false
+27363058,15024,Suffren - La Motte-Piquet,48.850881,2.30122,23,true
+27363103,16034,Porte d'Auteuil,48.847939,2.26084,33,true
+27363137,21014,Hameau Fleuri - Marché,48.831449,2.24124,22,false
+27363156,41605,Général De Gaulle - Vivien,48.836074,2.418917,22,true
+27363162,16026,Ranelagh - Mozart,48.855444,2.270442,23,true
+27363205,15045,Porte de la Plaine,48.828052,2.292428,35,false
+27363206,18010,Riquet - Marx Dormoy,48.89021,2.360176,36,true
+27363256,1016,Thérèse - Opéra,48.866484,2.334433,25,true
+27363277,17039,Place Saint-Ferdinand,48.878155,2.288518,38,false
+27363323,9023,Laffitte - Italiens,48.871816,2.337202,33,false
+27363337,11033,Bréguet - Sabin,48.856932,2.370675,33,true
+27363362,19029,Seine - Flandre,48.886786,2.374619,19,true
+27363389,12102,Bercy - Traversiére,48.846193,2.37038,30,true
+27363397,16022,Jean Bologne - Passy,48.857567,2.280027,19,false
+27363489,12111,Claude Decaen - Cannebière,48.837614,2.397254,45,false
+27363504,14025,Jacquier - Didot,48.829533,2.318179,30,true
+27363558,13048,Wurtz - Tolbiac,48.826312,2.344586,28,true
+27364642,14103,Maine - Liancourt,48.835064,2.323731,27,false
+27364743,14106,Marc Sangnier - Porte de Vanves,48.825219,2.310712,21,false
+27369223,15002,Maine - Antoine Bourdelle,48.843085,2.320264,17,true
+27399547,15050,Dominique Pado - Croix Nivert,48.836488,2.289725,22,false
+27414358,1017,Saint-Honoré - 29 juillet,48.865571,2.330567,20,true
+27414460,1022,Danielle Casanova - Place Vendôme,48.868266,2.330484,37,true
+27414512,2017,Caire - Dussoubs,48.867853,2.349364,40,false
+27414527,2020,Danielle Casanova - Opéra,48.867643,2.333389,20,true
+27414544,5024,Place Monge,48.842762,2.352408,21,true
+27414578,6006,Notre-Dame-des-Champs - Stanislas,48.844799,2.329338,19,true
+27414601,7014,Saint-François-Xavier,48.851545,2.314615,42,true
+27414713,33012,Landy - Heurtault,48.915097,2.375951,30,false
+27414841,9005,Square d'Anvers,48.882633,2.344884,33,true
+27414902,10034,Louis Blanc - La Chapelle,48.884009,2.359934,21,false
+27414924,10039,Sambre et Meuse - Villette,48.874406,2.373807,25,true
+27414932,11018,Saint-Maur - République,48.864186,2.378317,50,true
+27414937,12017,Saint-Mandé - Docteur Arnold Netter,48.844626,2.404946,53,true
+27414945,12027,Montgallet - Charenton,48.842648,2.386165,16,true
+27415004,12039,Général Michel Bizot - Claude Decaen,48.834813,2.400928,50,true
+27415012,12108,Bercy.,48.839967,2.378863,66,false
+27415083,13008,Place d'Italie - Soeur Rosalie,48.831909,2.354694,52,true
+27415128,13037,Ivry - Baudricourt,48.824696,2.363106,20,false
+27415150,13106,Bobillot - Paulin Mery,48.8299,2.354336,23,true
+27415169,13114,Nationale - Marcel Duchamp,48.824637,2.367801,23,false
+27415179,14019,Sarrette - Général Leclerc,48.825031,2.326413,22,true
+27415194,14027,Gergovie - Alésia,48.830887,2.318882,54,true
+27415215,14116,Romain Rolland,48.820215,2.323414,25,false
+27415224,15026,Bir Hakeim,48.853844,2.289705,33,true
+27415246,15064,Javel - André Citroën,48.846276,2.278637,45,true
+27415256,12022,Sahel - Général Michel Bizot,48.840873,2.404444,47,true
+27415285,7026,Place de Finlande,48.862408,2.311362,25,true
+27415297,18019,Square Raymond Souplex,48.891837,2.335426,52,true
+27415302,16118,Michel-Ange - Parent de Rosan,48.84058,2.258412,26,false
+27415327,17047,Courcelles - Pierre Demours,48.88377,2.298585,26,true
+27415333,19001,Crimée - Ourcq,48.894104,2.372946,56,true
+27415360,20005,Reynaldo Hahn - Lagny,48.849266,2.41233,19,false
+27415371,20014,Charonne - Alexandre Dumas,48.856077,2.394869,35,true
+27415389,20024,Gambetta - Père Lachaise,48.864296,2.398229,29,true
+27415411,20029,Frères Flavien - Porte des Lilas,48.878099,2.411046,23,false
+27415444,20045,Louis Ganne - Davout,48.863387,2.409726,30,false
+27415466,20112,Jourdain - Place des Grandes Rigoles,48.874031,2.389595,22,true
+27415469,20118,Orteaux - Mouraud,48.855586,2.408763,24,false
+27415500,21016,Point du Jour - Jean Jaurès,48.828753,2.245911,40,true
+27415512,21110,Parc Roger Salengro,48.905304,2.310559,35,false
+27415547,21707,Square Etienne Jarousse,48.824852,2.292593,25,false
+27415665,22402,Jean Jaurès - Salvador Allende,48.821476,2.302658,43,false
+27415736,35002,Jean Jaurès - Presles,48.907134,2.396006,31,true
+28233012,8046,Marceau - Président Wilson,48.865236,2.300251,32,true
+30179848,20017,Saint-Blaise - Mouraud,48.856962,2.408695,27,false
+30641281,15060,Place de la Montagne du Goulet,48.844341,2.277384,21,false
+34235349,5014,Jean Calvin - Tournefort,48.841589,2.34849,28,false
+34300292,22002,Argenson - Château,48.888559,2.2642,25,false
+34742973,15056,Place Balard,48.836396,2.278419,22,true
+34836174,41602,Place Charles Digeon,48.843542,2.418427,32,true
+35080917,19117,Euryale Dehaynin - Loire,48.886249,2.377459,30,true
+35089539,19031,Manin - Crimée,48.883122,2.386367,23,true
+35101194,42003,Place de l'Insurrection d'Août 1944,48.814779,2.398075,30,false
+35106544,14016,René Coty - Parc Montsouris,48.824791,2.336125,55,true
+35137730,13103,Hôpital Pitié Salpêtrière,48.837702,2.360495,50,true
+35147530,11109,Pierre Levée - Fontaine Timbaud,48.866327,2.371116,23,true
+35149611,14013,Liard - Amiral Mouchez,48.821417,2.342167,28,true
+35196898,13104,Gare d'Austerlitz - Quai Saint-Bernard,48.84369,2.365716,27,true
+35263507,14004,Port Royal - Hôpital Cochin,48.838608,2.340699,23,true
+35317080,19010,Emile Reynaud - Porte de la Villette,48.90099,2.388702,22,false
+35380305,5003,Le Goff - Gay-Lussac,48.846102,2.341221,35,true
+35447568,22406,Guy Môquet - Etienne Dolet,48.81527,2.298078,23,false
+35471668,19007,Flandre - Ourcq,48.892602,2.379092,30,true
+35472299,20006,Pyrénées - Plaine,48.850267,2.406282,12,false
+35600927,16013,Mairie du 16ème,48.863937,2.276595,35,true
+35642049,10025,Jemmapes - Ecluses Saint-Martin,48.877485,2.366007,15,true
+35816213,16023,Passy - Place du Costa Rica,48.858489,2.283965,33,true
+37504995,21303,Jean Monnet - Iles,48.823394,2.249707,32,false
+37815204,12109,Mairie du 12ème,48.840855,2.387555,30,false
+37815993,5018,Mutualité,48.848226,2.350287,37,true
+37848502,22404,Pierre Brossolette - 12 Février 1934,48.817696,2.307612,25,false
+37874517,6003,Saint-Sulpice,48.851654,2.330808,21,true
+37903195,21001,Transvaal - Charles de Gaulle,48.84828,2.237342,27,true
+37921892,10012,Vinaigriers - Magenta,48.873117,2.359305,25,true
+37936869,6030,Assas - Vaugirard,48.848274,2.329241,35,false
+37952191,21004,Jean Jaurès - Reine,48.840096,2.239873,31,true
+38263504,21305,Place Jacques Madaule,48.823934,2.260692,25,false
+38319086,17029,Pierre Demours - Laugier,48.881307,2.294846,37,true
+39149651,11001,Richard Lenoir - Place de la Bastille,48.853833,2.369722,53,true
+39151458,18007,Goutte d'or - Barbès,48.885124,2.349696,20,true
+39169029,20034,Sorbier - Ménilmontant,48.868542,2.389772,24,true
+39169877,6026,Saint-Placide - Cherche Midi,48.849054,2.325318,66,true
+39202840,18041,Rochechouart - Martyrs,48.882194,2.34055,20,true
+39217683,17102,Alfred Roll - Berthier,48.887809,2.300095,28,false
+39254792,11024,Mairie du 11ème,48.858925,2.378976,51,true
+39256416,18109,Pajol - Riquet,48.8896,2.362853,47,true
+39296638,8034,Berri - Haussmann,48.874746,2.308295,49,false
+39311270,15114,Pasteur - Cotentin,48.838928,2.316356,33,false
+39535340,42505,Charles Frérot - Albert Guilpin,48.815584,2.350503,30,false
+39536951,13113,Vistule - Choisy,48.823655,2.361572,33,false
+39565873,17020,Jouffroy d'Abbans - Malesherbes,48.885013,2.307072,27,true
+39599631,16021,François Ponsard - La Muette,48.858367,2.274452,23,true
+39626277,12002,Lacuée - Lyon,48.849268,2.370459,16,true
+39776330,20012,Buzenval - Vignoles,48.853858,2.400004,17,false
+39799329,9014,Faubourg Montmartre - La Fayette,48.875255,2.340854,35,true
+39878420,20011,Pyrénées - Dagorno,48.855426,2.405164,20,false
+39882420,18101,Championnet.,48.895364,2.349817,22,false
+41219552,6002,Saint-Benoît - Jacob,48.855451,2.333472,23,true
+41464928,15008,Sèvres - Lecourbe,48.844768,2.311009,62,true
+41498023,11030,Oberkampf - République,48.865316,2.376115,24,true
+41523981,15020,Mairie du 15ème,48.841776,2.298654,46,true
+41566122,15055,Vasco de Gama,48.836718,2.283664,54,false
+41610121,5028,Censier - Jardin des Plantes,48.841072,2.355475,28,true
+42275164,12037,Reuilly - Daumesnil,48.839539,2.397252,36,true
+42341698,2021,Cléry - Montmartre,48.867458,2.344521,58,true
+42499285,8001,Petit Palais,48.866769,2.315765,46,true
+42517412,20037,Gambetta - Saint Fargeau,48.871245,2.403906,24,false
+42541542,14101,Gare Montparnasse - Edgar Quinet,48.841488,2.323323,33,true
+42566291,8025,Miromesnil - La Boétie,48.873722,2.315848,35,true
+42588096,13023,Bobillot - Moulin des Prés,48.828657,2.353021,28,true
+42603855,8010,Liège - Moscou,48.879543,2.326463,17,false
+42720305,8037,Monceau - Malesherbes,48.879508,2.314546,38,true
+42743053,18012,Stephenson - Doudeauville,48.888537,2.356161,36,true
+42907187,11011,Richard Lenoir - Voltaire,48.861643,2.372749,25,true
+42908639,9017,Lallier - Trudaine,48.881092,2.340822,29,true
+42950428,13116,Place du Docteur Yersin,48.820105,2.372558,50,false
+43155320,14018,Porte d'Orléans,48.822764,2.324931,48,true
+43165673,11020,Belfort - Voltaire,48.856336,2.38299,53,true
+43195240,21010,Silly - Galliéni,48.835584,2.23255,25,true
+43219958,14127,Odessa - Départ,48.842886,2.324428,39,true
+43247025,18039,Jardins d'Eole,48.88697,2.366849,20,true
+43247738,18026,Ruisseau - Ordener,48.892995,2.340145,53,true
+43255030,17040,Pereire - Ternes,48.87974,2.288012,48,true
+48800374,4017,Place de l'Hôtel de Ville,48.857331,2.351458,14,true
+49039283,18018,Carpeaux - Place Jacques Froment,48.890654,2.330943,19,true
+49085250,18110,Departement - Pajol,48.886675,2.361361,19,false
+49094984,6104,Herschel - Observatoire,48.843424,2.337665,56,false
+49117995,9007,Condorcet - Turgot,48.879852,2.345232,20,true
+49341735,19002,Centquatre,48.889334,2.370785,42,true
+49368561,11036,Jules Ferry - Faubourg du Temple Paris,48.868397,2.367893,58,true
+49403716,8033,Commandant Rivière,48.872933,2.309796,42,true
+49423507,13054,Pau Casals - Neuve Tolbiac,48.83116,2.377439,78,true
+49424560,12016,Saint-Mande - Picpus,48.845128,2.401569,35,true
+49474389,8103,Artois - Berri,48.873935,2.306426,37,false
+49498164,8027,Mairie du 8ème,48.877932,2.318264,28,false
+49791363,8052,Balzac - Champs Elysées,48.8727,2.300195,30,true
+49807107,16018,Flandrin - Henri Martin,48.864328,2.272417,18,true
+49829553,17110,Legendre - Nollet,48.887742,2.320293,30,true
+49859500,12009,Charenton - Diderot,48.846171,2.379307,18,true
+50156117,17013,Legendre - Dulong,48.885325,2.316424,23,true
+50191171,19015,Thionville - Ourcq,48.889176,2.383365,24,true
+53999465,1013,Place du Palais Royal,48.862383,2.338482,67,true
+54000465,2002,Etienne Marcel - Montorgueil,48.864506,2.346196,28,true
+54000466,2010,Uzès - Montmartre,48.870791,2.343101,29,true
+54000536,2022,Saint-Fiacre - Poissonière,48.870829,2.345921,35,true
+54000537,3002,Saint-Gilles - Turenne,48.858159,2.364715,18,true
+54000538,3006,Mairie du 3ème,48.864462,2.361763,32,true
+54000539,4011,Hôtel de Ville - Pont-Marie,48.8539,2.356947,36,true
+54000541,4013,Vieille du Temple - Francs Bourgeois,48.858256,2.358218,29,true
+54000542,4014,Blancs-Manteaux - Archives,48.859418,2.355947,29,true
+54000543,4019,Cloître Saint-Merri - Renard,48.858835,2.351828,32,false
+54000544,5021,Jussieu - Fossés Saint-Bernard,48.847186,2.353486,39,true
+54000545,15059,Parc André Citroën,48.84064,2.278062,65,true
+54000546,6017,Sénat - Condé,48.849542,2.337939,33,true
+54000547,6028,Quatre Vents - Carrefour de l'Odéon,48.851751,2.338162,37,true
+54000548,7006,Quai Voltaire,48.858943,2.331418,32,true
+54000549,7008,Villersexel - Saint-Germain,48.858297,2.323793,16,false
+54000550,7024,Rapp - Place du Général Gouraud,48.858103,2.300407,31,true
+54000551,8003,Galilée - Vernet,48.871716,2.298544,47,false
+54000552,8007,Rome - Provence,48.87423,2.32557,30,true
+54000553,8013,Marignan - Champs-Elysées,48.869496,2.306614,40,true
+54000554,8110,Gare Saint-Lazare - Stockholm,48.877127,2.322417,32,true
+54000555,8031,Jean Mermoz - Champs-Elysées,48.86969,2.310732,49,true
+54000559,17026,Jouffroy d'Abbans - Wagram,48.881973,2.301132,40,true
+54000560,9011,Geoffroy - Marie,48.873782,2.344514,20,true
+54000561,9015,Lamartine - Faubourg Montmartre,48.876614,2.339766,32,true
+54000562,10018,Square Alban Satragne,48.875388,2.355957,30,true
+54000564,10019,Paradis - Hauteville,48.875,2.352276,31,true
+54000565,10115,Granges aux Belles,48.876137,2.368084,27,false
+54000567,11012,Montreuil - Voltaire,48.850507,2.393076,34,false
+54000568,11016,Philippe-Auguste,48.851853,2.393295,48,false
+54000569,11027,Saint-Ambroise - Parmentier,48.862148,2.377235,38,true
+54000570,12015,Place de la Nation - Picpus,48.846822,2.400113,36,false
+54000571,12201,Dugommier,48.838811,2.389658,53,true
+54000572,12107,Diderot - Pierre Bourdan,48.847649,2.390258,21,false
+54000573,12113,Cardinal Lavigerie,48.832934,2.402637,46,false
+54000577,13002,Arago - Glacière,48.834861,2.344577,27,true
+54000578,13024,Bobillot - Tolbiac,48.825596,2.350204,33,true
+54000581,13101,Croulebarde - Corvisart,48.830982,2.348165,34,true
+54000582,14001,Edgar Quinet - Gaité,48.841161,2.324595,27,true
+54000583,14009,Tombe Issoire - René Coty,48.830513,2.334361,36,true
+54000586,14030,Pernety - Raymond Losserand,48.834255,2.317609,32,true
+54000587,14032,Mairie du 14ème,48.832546,2.325492,32,true
+54000588,15003,Gare Montparnasse - Vaugirard,48.841807,2.31951,66,true
+54000589,15012,Cambronne - Mademoiselle,48.843277,2.302308,67,true
+54000591,15041,Franquet - Labrouste,48.832877,2.306763,37,false
+54000592,15070,Balard - Montagne de la Fage,48.838507,2.278287,36,false
+54000593,16007,Longchamp - Place d'Iéna,48.864917,2.292675,40,true
+54000595,17007,Navier - Epinettes,48.895878,2.322678,54,true
+54000596,17021,Jouffroy d'Abbans - Villiers,48.884216,2.305653,34,true
+54000597,17037,Bayen - Pereire,48.881804,2.292109,22,false
+54000598,17046,Mac-Mahon - Brey,48.877532,2.294513,25,true
+54000599,17111,Lemercier - Cardinet,48.890097,2.317378,24,false
+54000600,17119,Toqueville - Cardinet,48.884902,2.310939,33,false
+54000601,18009,Jean-François Lépine - Stephenson,48.886115,2.356856,22,true
+54000604,18023,Ordener - Poissonniers,48.891214,2.351289,35,true
+54000605,18025,Mairie du 18ème,48.892939,2.344551,40,true
+54000607,15063,Convention - Saint-Charles,48.843156,2.283109,23,true
+54000608,18049,Porte d'Aubervilliers,48.898597,2.368972,55,false
+54000609,19013,Laumière - Petit,48.884674,2.380039,34,true
+54000610,16025,Jean de la Fontaine - Boulainvilliers,48.852648,2.275866,68,true
+54000611,19023,Manin - Simon Bolivar,48.8765,2.379407,26,true
+54000612,19033,Cambrai - Benjamin Constant,48.895947,2.381134,43,false
+54000615,20007,Buzenval - Avron,48.851617,2.401514,50,true
+54000616,20008,Pyrénées - Avron,48.853247,2.405871,32,true
+54000618,20016,Pyrénées - Maraîchers,48.85714,2.404351,33,true
+54000619,20022,Porte de Bagnolet,48.864707,2.408345,33,false
+54000621,20030,Ménilmontant - Père Lachaise,48.863287,2.386994,41,true
+54000622,20044,Davout - Volga,48.85292,2.410523,28,true
+54000623,20106,Mairie du 20ème,48.865302,2.399067,27,true
+54000624,20110,Gambetta - Tourelles,48.875338,2.405992,20,false
+54000625,20131,Repos - Cimetière du Père Lachaise,48.859359,2.389613,33,true
+54000626,21104,Madame de Sanzillon - Mozart,48.903798,2.31874,22,true
+54000627,21107,Bertrand Sincholle - Henri Barbusse,48.89926,2.304229,23,true
+54000628,21112,Claude Debussy - Marc Bloch,48.910388,2.311777,56,false
+54000629,22007,Commandant Charcot - Bretteville,48.875306,2.255846,36,true
+54000630,22012,Madeleine Michelis - Roule,48.882604,2.277363,25,true
+54000631,22014,Victor Hugo - Bineau,48.887582,2.278389,25,true
+54000632,23004,Paul Vaillant-Couturier - Victor Hugo,48.898197,2.293848,36,true
+54000634,23011,Bineau - Louise Michel,48.886662,2.284327,26,false
+54000635,33009,Félix Faure - Sadi Carnot,48.908121,2.378623,33,true
+54001024,11035,Parmentier - Abel Rabaud,48.869213,2.371689,52,true
+54001189,9039,Chaussée d'Antin - Haussmann,48.87243,2.33359,40,false
+54001190,19021,Mairie du 19ème,48.882563,2.381262,27,true
+55664548,11004,Charonne - Faubourg Saint-Antoine,48.852192,2.374093,34,true
+55927887,12031,Gabriel Lamé,48.835121,2.385535,36,true
+58086242,20032,Square des Amandiers,48.866156,2.389132,26,false
+58311330,14011,Place des Droits de l'Enfant,48.82748,2.331922,39,true
+58391194,4012,Tiron - Rivoli,48.855692,2.357906,28,true
+60667075,8049,Georges V - François 1er,48.87034,2.30082,22,true
+63498079,19022,Marché Secrétan,48.881255,2.373463,26,true
+63769334,18029,Emile Blemont - Poteau,48.894378,2.341512,39,true
+66489651,2015,Louis le Grand - Italiens,48.870509,2.334054,33,true
+66491366,2102,Saint-Marc - Feydeau,48.870327,2.341872,37,true
+66491367,3010,Beaubourg - Michel-le-Comte,48.862535,2.35431,17,true
+66491368,5030,Sorbonne - Ecoles,48.849687,2.3435,69,true
+66491369,6005,Montparnasse -  Square Ozanam,48.843311,2.326524,49,true
+66491370,6013,Jacques Callot - Mazarine,48.85528,2.337574,28,true
+66491371,6031,Pierre Sarrazin - Saint-Michel,48.850908,2.342131,33,false
+66491372,13055,M.- A. Lagroua Weill-Hallé -  F. Dolto,48.828595,2.380221,74,true
+66491373,13120,Pierre Joseph Desault,48.821102,2.378775,19,false
+66491378,15034,Lakanal - Commerce,48.844425,2.294059,53,true
+66491379,18004,Place des Abbesses,48.884543,2.338687,12,true
+66491381,18034,Leibniz - Jean Dollfus,48.896328,2.33339,32,false
+66491382,17006,Guy Môquet - Compoint,48.892136,2.323219,36,true
+66491384,42205,Place Aristide Briand,48.821892,2.413004,35,true
+66491385,43008,Fontenay - Libération,48.847803,2.445142,25,false
+66491386,7016,Surcouf - Université,48.861273,2.309454,58,true
+66491388,8044,Alfred de Vigny - Place du Général Brocard,48.878361,2.305254,33,false
+66491389,8045,Place de la Reine Astrid,48.864921,2.302549,58,true
+66491390,9025,Taitbout - Châteaudun,48.876384,2.335357,54,true
+66491391,10032,Claude Vellefaux - Hôpital Saint-Louis,48.872859,2.370072,32,true
+66491392,10113,Parmentier - Hôpital Saint-Louis,48.87138,2.369896,43,true
+66491393,15025,Dupleix - du Guesclin,48.851479,2.29671,47,true
+66491394,11041,Square Saint-Ambroise,48.860934,2.375841,43,true
+66491395,12043,Daumesnil - Hébrard,48.8429,2.38474,40,false
+66491396,12123,Château de Vincennes,48.844232,2.43921,52,true
+66491397,12151,Gare de Lyon - Place Louis Armand,48.845515,2.37265,60,true
+66491398,13007,Le Brun - Gobelins,48.835093,2.353468,48,true
+66491401,17011,Fragonard - Porte de Clichy,48.894156,2.314389,56,false
+66491402,18022,Marcadet - Barbès,48.890451,2.349057,37,true
+66491404,19005,Flandre - Riquet,48.888013,2.37376,21,true
+66491405,20043,Charonne - Avron,48.851603,2.398403,27,true
+66491406,20047,Cours de Vincennes - Davout,48.847238,2.410704,48,true
+66491407,20116,Haies - Réunion,48.853869,2.402426,22,false
+66491408,32603,Calmette,48.881049,2.424993,32,false
+66491409,35013,Guillaume Tell - Parc Henri Barbusse,48.889589,2.419886,20,false
+66499894,3005,Sainte-Elisabeth - Turbigo,48.866103,2.359649,33,false
+66505510,5015,Epée de Bois - Mouffetard,48.841509,2.350067,63,true
+66505511,8038,François 1er - Montaigne,48.866888,2.306676,53,true
+66505513,8105,François 1er - Lincoln,48.869518,2.302426,31,false
+66505516,13005,Cordelières - Arago,48.835481,2.348572,60,true
+66507229,17116,Reims - Porte d'Asnières,48.891834,2.300145,26,false
+66507230,13013,Saint-Marcel - Hôpital,48.839504,2.360989,21,true
+70736110,20033,Etienne Dolet - Place Maurice Chevalier,48.867983,2.385141,47,true
+70903158,16005,Raymond Poincaré - Place Victor Hugo,48.870306,2.285075,25,true
+72765603,5022,Boulangers - Cardinal Lemoine,48.84629,2.352149,20,true
+74620630,20040,Parc de Belleville - Julien Lacroix,48.870346,2.384221,26,false
+74635382,11014,Place de la Nation - Taillebourg,48.848841,2.397304,47,true
+74692052,18016,Francoeur - Caulaincourt,48.889994,2.34253,34,false
+74805344,8040,Pierre Charron - Champs-Elysées,48.870103,2.30435,46,true
+74858883,17117,Pereire - Saussure,48.888229,2.31013,32,false
+74864208,20048,Bagnolet - Place Saint-Blaise,48.85973,2.40334,28,true
+75313725,14007,Ferrus - Saint-Jacques,48.831388,2.340856,34,true
+75345531,1007,Turbigo - Française,48.863589,2.347779,16,true
+75352635,41103,Place de la vache noire,48.810405,2.32706,25,true
+75525462,14026,Plantes - Moulin Vert,48.830058,2.32323,45,true
+75641607,6027,Blaise-Desgoffe - Vaugirard,48.846129,2.324267,32,false
+76121343,15039,Abbé Groult - Convention,48.835969,2.302064,27,false
+76199461,18028,Championnet - Vauvenargues,48.894019,2.331987,33,true
+76352106,8018,Saint-Augustin,48.876201,2.319786,45,false
+76488849,13019,Fernand Braudel - Vincent Auriol,48.836379,2.37234,64,true
+76507850,15044,Dantzig - Lefebvre,48.830139,2.295934,33,false
+78348185,21108,Mairie de Clichy,48.903654,2.305935,51,true
+78374110,2004,Square Pierre Lazareff,48.867142,2.348393,17,true
+80077998,19014,Lorraine - Jean Jaurès,48.886387,2.382577,19,true
+80101533,17025,Chazelles - Courcelles,48.879407,2.303446,35,true
+80216231,17043,Belidor - Gouvion-Saint-Cyr,48.880222,2.285468,39,true
+80298493,42704,Mairie du Kremlin-Bicêtre,48.81192,2.357019,25,false
+80419347,31001,Lagny - Auguste Blanqui,48.849226,2.42186,27,false
+81081358,18011,Pajol - Place Herbert,48.892783,2.36356,39,true
+81212212,33103,Jean Jaurès - Jules Jacquemin,48.884331,2.40829,24,false
+82253759,7102,Mairie du 7ème,48.857797,2.319266,48,false
+82328045,1002,Victoria - Place du Chatelet,48.857993,2.346917,22,true
+82332239,5007,Ecoles - Carmes,48.848904,2.347349,36,true
+82334007,5026,Pascal - Claude Bernard,48.839062,2.349978,49,true
+82335295,5033,Saint-Séverin - Saint-Michel,48.852731,2.344093,30,true
+82336035,6012,Saint-Germain - Ciseaux,48.853305,2.334465,18,true
+82337423,7015,Varenne,48.857203,2.315277,47,true
+82339935,16019,Porte de la Muette,48.863023,2.268719,36,true
+82375611,8020,Batignolles - Beudant,48.882164,2.319853,44,true
+82379648,8036,Lisbonne - Monceau,48.877456,2.309694,47,true
+82381710,8051,Batignolles - Rome,48.881823,2.320259,15,false
+82387816,8054,Bertie Albrecht - Hoche,48.87614,2.301303,32,true
+82396562,10009,Mairie du 10ème,48.872089,2.357583,0,true
+82402482,10026,Gare de l'Est - Chateau Landon,48.879305,2.362424,59,true
+82404497,11006,Ledru-Rollin - Place du Père Chaillet,48.856434,2.379021,37,true
+82405965,11025,Froment - Bréguet,48.857041,2.372895,43,true
+82408364,11028,Guillaume Bertrand - République,48.863825,2.380906,38,false
+82413301,11029,Ménilmontant - Oberkampf,48.866618,2.383013,40,true
+82417874,11102,Alexandre Dumas - Voltaire,48.852889,2.389148,74,false
+82419429,11107,Faidherbe - Dahomey,48.851358,2.383823,44,false
+82421013,12011,Charenton - Place du Col Bourgoin,48.844867,2.382579,35,true
+82421994,12024,Gare de Bercy,48.839795,2.382607,35,true
+82423726,12106,Gare de Lyon - Roland Barthes,48.843957,2.379088,68,false
+82425449,12122,Bois de Vincennes - Polygone,48.835445,2.431421,51,true
+82429586,13006,Duméril - Jeanne d'Arc,48.838152,2.357108,40,true
+82432573,13041,Porte d'Ivry,48.821769,2.368871,50,false
+82436057,13110,Moulin de la Pointe,48.820929,2.356318,22,false
+82440673,14035,Maine - Jean Zay,48.837925,2.322543,50,true
+82445192,14117,Gare Montparnasse - René Mouchotte,48.839204,2.320884,41,true
+82448637,15009,Suffren - Pérignon,48.847176,2.307052,46,true
+82450803,15010,Square Cambronne,48.847567,2.302569,59,true
+82455731,15011,Cambronne - Villa Croix Nivert,48.845848,2.301757,62,false
+82457375,15013,Volontaires - Lecourbe,48.843514,2.306552,31,true
+82458977,15017,Place Falguière,48.8363,2.310446,23,false
+82468690,15018,Dutot - Place Alleray,48.836826,2.30717,56,true
+82499609,15062,Convention - Lourmel,48.842055,2.285991,36,true
+82508970,44102,Verdun - Adrien Damalix,48.822233,2.421533,26,true
+82550543,16030,Place de Barcelone - Mirabeau,48.847623,2.273566,55,true
+82551956,16033,Marché d'Auteuil,48.848428,2.265254,32,true
+82554449,16036,Porte Molitor,48.845248,2.256902,60,true
+82554786,35008,Place de l'Eglise - Pantin,48.892809,2.412435,30,true
+82562496,35007,Benjamin Delessert - Jean Lolive,48.89392,2.417982,21,false
+82562556,16039,Exelmans - Versailles,48.840975,2.26439,49,true
+82563707,16040,Exelmans - Michel-Ange,48.843095,2.259777,33,true
+82565383,17003,Jacques Kellner - Saint-Ouen,48.895809,2.327897,45,true
+82566934,17005,Brochant - Clichy,48.89033,2.319731,53,true
+82567101,31706,Château - République,48.862924,2.415504,26,false
+82568336,31704,Jeanne Hornet - Girardot,48.873803,2.42782,29,false
+82569809,17104,Jardin Marguerite Long,48.881699,2.283658,22,false
+82571023,20013,Alexandre Dumas - Place de la Réunion,48.855337,2.39977,45,false
+82571110,21502,Verdun - Place Henri IV,48.870797,2.2277,1,true
+82573931,18035,René Binet - Porte de Montmartre,48.899051,2.336553,37,false
+82574198,21309,Mairie d'Issy,48.823768,2.272311,41,true
+82574979,18112,Arthur Ranc - Hôpital Bichat,48.897871,2.333522,26,false
+82577019,19009,Cité des Sciences et de l'Industrie,48.896596,2.384599,30,true
+82583924,20020,Pyrénées - Charles Renouvier,48.860959,2.400422,29,true
+82584215,21306,Place Lafayette,48.829655,2.263868,62,true
+82587428,20202,Dupont de l'Eure - Gambetta,48.867939,2.400365,31,true
+82588494,21207,Verdier - République,48.815404,2.317394,29,false
+82588656,21007,Rond-Point Rhin et Danube,48.840453,2.228023,53,true
+82590367,21017,Place Marcel Sembat,48.833289,2.244175,56,true
+84958519,4001,Arcole - Notre-Dame,48.853884,2.34938,14,true
+84960402,5027,Gobelins - Port-Royal,48.837136,2.35152,40,true
+84961467,5031,Lacépède - Linné,48.843704,2.354651,54,true
+84966359,8019,Naples - Rome,48.879961,2.321359,26,true
+84979504,9031,Provence - Chaussée d'Antin,48.874284,2.332977,25,true
+84983562,11110,Roquette - Folie Regnault,48.859247,2.386554,52,false
+84986959,12001,Bastille - Biscornet,48.851356,2.36922,62,true
+85002689,14014,Jourdan - Stade Charléty,48.819428,2.343335,60,true
+85008390,15028,Grenelle - Dr Finlay,48.851315,2.29195,71,true
+85015750,16002,Pergolèse - Malakoff,48.875211,2.284278,38,false
+85043758,17041,Guersant - Gouvion-Saint-Cyr,48.882878,2.287667,36,true
+85118872,20021,Indre - Prairies,48.862544,2.40329,38,false
+85120104,20023,Pelleport - Belgrand,48.865001,2.403981,15,false
+85123644,20035,Pyrénées - Ménilmontant,48.869327,2.395085,26,false
+85145704,20132,Réunion - Avron,48.852567,2.403928,26,false
+85147829,21005,Hôtel de Ville de Boulogne Billancourt,48.834959,2.24168,26,true
+85152599,21009,Le Corbusier - Jean Jaurès,48.837808,2.240838,46,true
+85155919,21204,Estienne d'Orves - Henri Ginoux,48.815388,2.320887,31,false
+85160045,21205,Arthur Auger - Jean Jaurès,48.813736,2.306928,26,false
+85162552,42703,Fontainebleau - Edmond Michelet,48.809564,2.362691,45,true
+85165045,42707,Place Jean-Baptiste Clément,48.812405,2.361709,24,false
+88140066,8017,Rocher - Laborde,48.875902,2.322616,0,true
+88230992,17048,De Toqueville - Terrasse,48.882428,2.314002,30,true
+89553051,20003,Pyrénées - Cours de Vincennes,48.847797,2.406172,21,true
+94250567,42010,Mairie d'Ivry-sur-Seine,48.810571,2.384283,53,false
+94555589,42016,Pierre et Marie Curie - Maurice Thorez,48.815802,2.376805,27,false
+95073815,9029,Saint-Lazare - Place d'Estienne d'Orves,48.876835,2.332907,39,true
+95845524,10008,Cité Riverin - Château d'Eau,48.870702,2.35874,18,true
+95927849,21003,Jean Jaurès - Jean Baptiste Clément,48.845763,2.236965,39,true
+96512532,8008,Joseph Sansboeuf - Saint Lazare,48.875316,2.322902,32,true
+96608796,3003,Fille du Calvaire - Turenne,48.862105,2.36496,29,true
+97677210,11105,Parmentier - République,48.864495,2.375012,50,true
+97705710,11031,Jacquard - Ternaux,48.86466,2.373162,39,true
+98132679,21706,Jean Bleuzen - Square du 11 Novembre,48.823258,2.296521,49,true
+98187918,4016,Lobau - Hôtel de Ville,48.856212,2.353254,60,true
+99798962,6020,Place Saint-André des Arts,48.852886,2.342654,13,true
+99840124,6004,Regard - Rennes,48.847385,2.326856,46,true
+99886640,2006,Place des Victoires,48.866035,2.342033,24,false
+99950133,6015,André Mazet - Saint-André des Arts,48.853756,2.339096,55,true
+100227241,6009,Guynemer - Jardin du Luxembourg,48.846613,2.332548,36,true
+100759356,2005,Montmartre - Etienne Marcel,48.865022,2.345068,16,true
+100760396,3011,Turbigo - Réaumur,48.865574,2.35642,31,true
+100767550,4015,Mairie du 4ème,48.85595,2.356382,44,true
+100769544,5001,Harpe - Saint-Germain,48.851519,2.34367,45,true
+100770878,5019,Poissy - Saint-Germain,48.849696,2.352969,25,true
+100783424,5034,Censier - Santeuil,48.840659,2.353752,69,true
+100790494,6007,Bréa - Raspail,48.842738,2.329794,24,true
+100798076,6016,Danton - Serpente,48.852297,2.341413,36,true
+100855693,6032,Sabot - Rennes,48.852575,2.331553,26,true
+100859941,7005,Raspail - Bac,48.855629,2.32566,52,true
+100863462,7007,Musée d'Orsay,48.859726,2.32586,65,true
+100868590,7012,Cité Vaneau,48.854221,2.319615,26,false
+100872260,7013,Duroc - Place de Breteuil,48.847461,2.312614,42,false
+100893610,7023,Bourdonnais - Tour Eiffel,48.860898,2.2956,60,true
+100902274,8015,Roquépine - Malesherbes,48.873451,2.320404,53,true
+100906707,11010,Boulets - Faubourg Saint-Antoine,48.849259,2.391755,43,false
+100910836,11034,Parmentier - Fontaine au Roi,48.867877,2.372706,48,true
+100918666,11043,Place Pasdeloup,48.862654,2.367033,21,true
+100921894,11111,Léon Frot - Charonne,48.854964,2.387217,38,true
+100923502,12005,Crozatier - Faubourg Saint-Antoine,48.85044,2.378901,42,true
+100925033,12007,Gare de Lyon - Chalon,48.845666,2.374145,45,true
+100933541,12028,Vivaldi - Antoine-Julien Hénard,48.841924,2.389729,27,true
+100934967,12035,Madagascar - Meuniers,48.834605,2.397065,47,false
+100967498,41203,Stalingrad - Rigollots,48.849974,2.455576,51,false
+101008598,12036,Reuilly - Place Felix Eboue,48.840303,2.39463,42,true
+101010226,12040,Porte de Charenton,48.83124,2.398911,67,true
+101011685,12101,Charenton - Prague,48.848175,2.376358,26,true
+101013666,12105,Bercy - Villot,48.841795,2.376785,33,true
+101015227,13015,Chevaleret - Louise Weiss,48.832587,2.371211,35,true
+101022698,13036,Olympiades,48.826765,2.365086,36,true
+101024234,13050,Quai Panhard et Levassor,48.828375,2.384274,57,true
+101488317,14005,René Coty - Place Denfert-Rochereau,48.833056,2.332941,36,true
+101490103,14006,Saint-Jacques - Tombe Issoire,48.833206,2.336911,23,true
+101491821,14010,Jean Moulin - Place Victor et Hélène Basch,48.827649,2.326197,41,true
+101738550,14031,Didot - Place de Moro-Giafferi,48.8337,2.3215,38,false
+101740379,14036,Boulard - Daguerre,48.834465,2.329339,45,true
+101742129,15006,Cherche-Midi - Hôpital Necker,48.844611,2.317914,38,true
+101743895,15021,Joseph Liouville - Croix Nivert,48.844835,2.297508,64,true
+101746493,15031,Théâtre - Lourmel,48.848207,2.289866,53,true
+101748685,15035,Place Etienne Pernet,48.842435,2.292182,43,true
+101751231,15040,Saint-Amand - Labrouste,48.834097,2.308768,36,true
+101753100,15042,Henry Farman,48.833724,2.271385,16,false
+101756482,15052,Convention - Vaugirard,48.837677,2.295587,62,true
+101759167,15053,Lecourbe - Convention,48.839233,2.29152,46,true
+101761298,15058,Place du Moulin de Javel,48.840217,2.271606,45,false
+101763163,15067,Desaix - Edgar Faure,48.852805,2.293077,12,true
+102287315,15069,Félix Faure - Convention,48.841249,2.288387,44,true
+102289046,15108,Lourmel - Marie Skobtsov,48.844974,2.287283,36,false
+102304517,17022,Pereire - Place de Wagram,48.887071,2.304111,46,true
+102307005,17024,Villiers - Batignolles,48.881253,2.316538,23,true
+102309973,18003,Cimetière de Montmartre,48.886472,2.33289,43,true
+102311820,18024,Clignancourt - Ordener,48.891458,2.348636,35,true
+102313219,18033,Belliard - Damrémont,48.896692,2.338023,34,true
+102314792,18046,Etienne Jodelle - Saint Ouen,48.88794,2.326124,33,false
+102323152,19103,Manin - Carrières d'Amérique,48.884672,2.39197,20,false
+102324803,20042,Pyrénées - Emmery,48.872029,2.39186,40,false
+102326776,20108,Jardin de l'Hospice Debrousse,48.861451,2.405686,23,false
+102328355,21002,Place Denfert-Rochereau,48.843253,2.245988,20,true
+102329800,21006,Marcelin Berthelot,48.841547,2.233162,27,false
+102331767,21008,Victor Hugo - Galliéni,48.83802,2.246085,34,true
+102333275,21301,Saint-Vincent - Verdun,48.819212,2.254008,34,false
+102335085,21302,Aristide Briand - Place de la Résistance,48.821242,2.2511,25,true
+102336814,21310,Kléber - Gouverneur Général Eboué,48.826886,2.272341,24,false
+102338493,21701,Larmeroux - Baudelaire,48.81694,2.280989,29,false
+102339791,21704,Place du Maréchal de Lattre de Tassigny,48.821708,2.285343,27,false
+102341385,22001,Château - Bineau,48.890404,2.270106,23,true
+102343591,22206,Louis Pasteur - Albert Petit,48.796261,2.317289,31,false
+102722579,23010,Voltaire - Anatole France,48.891999,2.284263,27,true
+102724418,23041,Général Leclerc - Bièvre,48.782414,2.31667,25,true
+102743096,31703,Sadi Carnot - François Mitterrand,48.875327,2.424162,27,false
+102745622,42501,Raspail - Albert Schweitzer,48.810315,2.343959,28,false
+102747146,43002,Lagny - Victor Basch,48.848841,2.426325,26,true
+102748267,43004,Montreuil - République,48.850263,2.43452,25,true
+102749572,43005,Gare RER de Vincennes,48.847563,2.433383,51,false
+102751453,43007,Hôtel de Ville de Vincennes,48.848276,2.439896,27,true
+102752610,31701,Mairie de Bagnolet,48.868421,2.417959,28,true
+109609241,25001,Colmar - Victor Hugo,48.886523,2.173961,32,true
+117480156,21021,Enfants du Paradis - Peupliers,48.833123,2.257146,40,false
+120564786,2009,Filles Saint-Thomas - Place de la Bourse,48.8689,2.339754,58,true
+120827885,8026,Messine - Place Du Pérou,48.875448,2.315508,12,true
+121025345,10020,Chabrol - d'Hauteville,48.877018,2.351318,11,true
+121086415,8039,Colisée - Champs-Elysées,48.870475,2.307619,24,true
+121160813,17036,Place Tristan Bernard,48.879494,2.291542,28,true
+123095125,10013,Alibert - Jemmapes,48.871044,2.366104,60,true
+124167835,31105,Lavoisier - Missak Manouchian,48.862865,2.495676,18,false
+124183944,12008,Hector Malot - Daumesnil,48.846936,2.377088,54,false
+124390478,20004,Commandant l'Herminier - Gallieni,48.847041,2.416045,17,false
+124402232,19040,Belleville - Télégraphe,48.875605,2.399555,41,false
+124622630,11103,Pelée - Alphonse Baudin,48.860026,2.371054,38,false
+125370566,19114,Manin - Secrétan,48.879166,2.378796,20,false
+125469898,18008,Square Léon,48.886674,2.353206,33,false
+125542925,10031,Louis Blanc - Aqueduc,48.88203,2.363562,37,true
+125623876,17019,Phalsbourg - Villiers,48.882423,2.309045,20,false
+125811629,13052,Leredde - Tolbiac,48.828876,2.374438,44,true
+125881065,19123,Metz - Marne,48.891163,2.38657,33,true
+125918662,18021,Marcadet - Ramey,48.890875,2.344902,39,true
+126050442,17030,Pereire - Rennequin,48.883648,2.295245,23,true
+126175087,35003,Gabrielle Josserand - Edouard Vaillant,48.902716,2.393327,25,true
+126354477,18043,Clichy - Place Blanche,48.883601,2.333224,20,true
+128834707,1012,Jean-Jacques Rousseau - Deux Ecus,48.862978,2.341464,22,true
+128841079,1020,Cambon - Rivoli,48.866143,2.32518,40,true
+128843085,1026,Place du Lieutenant Henri Karcher,48.863491,2.340067,30,true
+128874528,3009,Temple - Haudriettes,48.861637,2.356696,19,false
+128878135,4009,Village Saint-Paul,48.85264,2.36073,28,false
+128880156,4103,Archives - Rivoli,48.857347,2.353977,25,true
+128882438,5020,Institut du Monde Arabe - Saint-Germain,48.849063,2.355809,40,true
+128884445,7010,Constantine - Université,48.86068,2.314848,65,true
+128887067,7018,Ségur - d'Estrées,48.85142,2.309704,19,false
+128889359,7020,Champ de Mars - Cler,48.856692,2.306647,40,true
+128890772,7021,Bosquet - Saint-Dominique,48.858652,2.303717,28,true
+128915891,7025,Octave Gréard - Tour Eiffel,48.856503,2.293179,33,true
+128920403,8009,Gare Saint-Lazare - Isly,48.874778,2.326516,27,true
+128928526,8011,Clapeyron - Moscou,48.880788,2.324815,15,false
+128930462,8016,Square Louis XVI,48.873204,2.323659,29,true
+128932790,8028,Arsène Houssaye - Champs-Elysées,48.873409,2.29779,52,true
+128940135,8048,Marceau - Chaillot,48.868834,2.298603,21,false
+128986726,8050,Boétie - Ponthieu,48.871417,2.307679,41,true
+128989986,8053,Place Georges Guillaumin,48.87475,2.301771,29,true
+129001431,8055,Courcelles - Place des Ternes,48.8782,2.299286,31,false
+129004826,9001,Bellefond - Poissonnière,48.877599,2.348464,17,true
+129011497,9010,Rochechouart lamartine,48.87672,2.344393,24,true
+129014600,9022,Rossini - Laffitte,48.873346,2.337981,33,false
+129016495,9024,Taitbout - La Fayette,48.87333,2.335263,53,true
+129021753,9028,Moncey - Blanche,48.880066,2.331081,17,false
+129023855,9037,Parme - Clichy,48.881266,2.328197,24,false
+129025451,9038,Douai - Bruxelles,48.883208,2.330845,27,false
+129026597,9104,Caumartin - Provence,48.874423,2.328469,22,true
+129029327,9111,Victoire - Laffitte,48.875144,2.338119,20,false
+129032910,10014,Marseille - Beaurepaire,48.871624,2.363927,55,true
+129034587,10016,Récollets - Square Villemin,48.875035,2.359801,17,false
+129036192,10023,Gare de l'Est - Verdun,48.876156,2.360915,14,false
+129038848,10042,Enghien - Faubourg Poissonnière,48.87242,2.348395,33,false
+129042700,10114,Granges aux Belles - Hôpital Saint-Louis,48.874795,2.366669,60,true
+129043651,11002,Roquette - Thiéré,48.855079,2.373369,23,true
+129048000,11023,Saint-Maur - Roquette,48.858689,2.383554,65,true
+129050965,11046,Place de la République - Voltaire,48.866831,2.365481,19,true
+129059516,12038,Picpus - Louis Braille,48.839989,2.400526,58,true
+129060764,12114,Victor Hugo - Jeanne Jugan,48.843949,2.415081,28,false
+129061615,13016,Primo Levi - Frigos,48.830948,2.379654,34,true
+129067920,14008,Mouton Duvernet - Général Leclerc,48.831633,2.329312,28,true
+129069108,15019,Paul Barruel - Vaugirard,48.840149,2.304433,39,true
+129077035,15029,Emeriau - Place de Brazzaville,48.850785,2.287159,51,true
+129078200,15046,Parc Georges Brassens - Brancion,48.832278,2.302257,29,true
+129079313,15123,Commerce - Letellier,48.847977,2.296625,44,true
+129080400,16010,Belles Feuilles - Place de Mexico,48.865805,2.282921,23,true
+129081441,16031,Vignes - Boulainvilliers,48.856399,2.27524,21,false
+129083553,16044,Porte de Saint Cloud - Parc des Princes,48.838663,2.252516,32,true
+129086648,16129,Ceinture du Lac Inferieure - Saint-Cloud,48.862181,2.261787,42,true
+129087587,17004,Legendre - Clichy,48.888962,2.322529,40,true
+129088667,17010,Jonquière - Docteur Paul Brousse,48.8948,2.318705,54,true
+129089749,17016,Brochant - Square des Batignolles,48.888187,2.316861,31,true
+129091653,17017,Gare de Pont-Cardinet,48.887139,2.314494,34,true
+129094535,17044,Porte de Saint-Ouen - Bessières,48.897922,2.328515,42,false
+129095489,17050,Batignolles - Abel Truchet,48.883104,2.323835,28,true
+129096696,18014,Léon - Doudeauville,48.888324,2.353573,13,false
+129101773,18017,Caulaincourt - Place Constantin Pecqueur,48.889678,2.338179,44,true
+129103849,18020,Francoeur - Marcadet,48.891041,2.340015,20,true
+129106450,18030,Joseph Dijon - Ornano,48.893745,2.347668,37,true
+129107656,18111,Félix Ziem - Armand Gauthier,48.889496,2.333394,25,false
+129114993,19037,Belleville - Porte des Lilas,48.876604,2.40477,32,false
+129116697,19109,Tanger - Place du Maroc,48.886252,2.36893,19,false
+129119449,20036,Ménilmontant - Pelleport,48.870683,2.39896,32,false
+129121741,20039,Belleville - Couronnes,48.868831,2.380986,50,true
+129125489,20113,Piat - Parc de Belleville,48.871956,2.384981,21,false
+129130397,21013,Pierre Grenier - Pont de Billancourt,48.825802,2.248799,21,false
+129132870,21015,Nationale - Place Jules Guesde,48.82754,2.241605,23,false
+129134084,21105,Morice - Général Leclerc,48.902455,2.312893,25,false
+129135654,21307,Victor Cresson - Telles de la Poterie,48.822699,2.26865,31,false
+129136818,21703,Square du Carrefour de l'Insurrection,48.820865,2.291113,23,false
+129142199,21708,Marcel Yol - Jullien,48.825376,2.287235,30,true
+129143598,22006,Pierret - Madrid,48.882977,2.260126,28,true
+129144878,31003,Paris - Emile Zola,48.854898,2.418669,30,true
+129145892,31007,Paris - Désiré Préaux,48.857429,2.432305,49,false
+129151834,31010,Stalingrad - Désiré Chevalier,48.856702,2.445072,42,false
+129152818,31709,Place de la Fraternité,48.857164,2.422847,22,true
+129161858,33005,République - Henri Barbusse,48.906616,2.389432,32,true
+129164969,43009,Place Jean-Spire-Lemaître,48.846843,2.452062,50,true
+131094294,33015,Charles Tillon - Cimetière Communal,48.91844,2.393563,30,false
+131908132,33014,Parc Eli Lotar,48.91845,2.372709,20,true
+135806005,32301,Mairie de Romainville,48.885109,2.435679,17,true
+201923447,16042,Murat - Porte de Saint-Cloud,48.837509,2.257765,38,true
+205047993,14002,Edgar Quinet - Raspail,48.839403,2.329715,46,true
+205938683,19043,Delphine Seyrig - Général Leclerc,48.893924,2.397903,53,false
+205955605,8035,Bienfaisance - Place de Narvik,48.876602,2.312977,36,false
+207633746,17038,Grande Armée - Brunel,48.876116,2.288124,62,true
+208603342,1024,Coquillière - Louvre,48.863796,2.342574,21,true
+208795867,19105,Ambroise Rendu - Porte Brunet,48.883667,2.395733,17,false
+209057581,33102,Gabriel Péri - Francisco Ferrer,48.886337,2.407339,18,false
+209063434,33006,André Karman - République,48.910399,2.385136,31,false
+210090269,11007,Jean Macé - Faidherbe,48.853375,2.382862,78,true
+210328645,1015,Place André Malraux,48.863925,2.335623,36,true
+210386007,1018,Alger - Rivoli,48.864774,2.329449,21,true
+210387163,2003,Saint-Denis - Réaumur,48.866112,2.350779,32,true
+210389577,2014,Daunou - Louis le Grand,48.869113,2.332515,32,true
+210394523,3101,Porte Saint-Martin,48.868602,2.355701,34,false
+210395439,4021,Centre Georges Pompidou,48.861419,2.352581,26,true
+210396518,5012,Estrapade - Ulm,48.845128,2.345457,16,false
+210397939,5016,Thouin - Cardinal Lemoine,48.845047,2.349465,17,false
+210399835,5032,Panthéon - Valette,48.847021,2.346498,51,false
+210403080,5110,Lacépède - Monge,48.843893,2.351966,23,true
+210405211,6021,Beaux-Arts - Bonaparte,48.856452,2.334852,20,true
+210408693,6029,Vaugirard - Monsieur le Prince,48.848951,2.341133,26,true
+210561800,6108,Saint-Romain - Cherche-Midi,48.847082,2.321375,17,false
+210565680,7002,Vaneau - Sèvres,48.848563,2.320422,35,false
+210566542,7003,Square Boucicaut,48.851296,2.325062,60,true
+210567545,7004,Raspail - Varenne,48.853148,2.326391,18,false
+210568512,7009,Assemblée Nationale,48.861411,2.320121,76,true
+210573120,8057,Hoche - Tilsitt,48.874836,2.297132,33,false
+210574471,9002,Abbeville - Faubourg Poissonnière,48.879223,2.349147,14,true
+210580039,9008,Tour d'Auvergne - Rodier,48.879161,2.343698,17,false
+210581084,9035,Gare Saint-Lazare - Place de Budapest,48.877753,2.327339,44,true
+210582231,9102,Londres - Place d'Estienne d'Orves,48.876694,2.330536,25,false
+210582921,9106,Boudreau - Auber,48.87219,2.329423,28,false
+210583589,10010,Place Jacques Bonsergent,48.870948,2.361205,33,true
+210584503,10017,Gare de l'Est - Fidélité,48.874575,2.356796,15,false
+210585225,10027,Dunkerque - Alsace,48.879355,2.358379,20,false
+210586093,10029,Dunkerque - Rocroy,48.880726,2.351464,24,false
+210737808,10036,Aqueduc - Villette,48.883886,2.367199,28,false
+210738704,10105,Mazagran - Bonne Nouvelle,48.870047,2.351125,25,true
+210740080,10107,Gare du Nord - Hôpital Lariboisière,48.881949,2.352339,49,false
+210744286,11026,Chemin Vert - Saint-Maur,48.861125,2.381299,45,true
+210745258,11032,Jean-Pierre Timbaud - Vaucouleurs,48.867937,2.377885,47,true
+210746090,11042,Grand Prieuré - Crussol,48.864661,2.369227,49,false
+210747224,12034,Pirogues de Bercy - Libourne,48.832308,2.38637,49,true
+210748575,12126,Gravelle - Route du Bac,48.824407,2.418455,51,true
+210749865,13001,Port-Royal - Hôpital du Val-de-Grâce,48.837668,2.344814,18,true
+210751059,13011,Hôpital - Campo-Formio,48.835405,2.358218,11,true
+210754072,13026,Place Jean Delay,48.823316,2.354336,35,false
+213674686,13044,Place Jeanne d'Arc,48.829575,2.369126,36,true
+213675430,13047,Boutroux - Porte de Vitry,48.822632,2.377738,49,false
+213676294,13053,Chevaleret - Tolbiac,48.82941,2.375934,35,true
+213676825,13102,Pitié-Salpêtrière,48.837488,2.365214,51,false
+213677219,13109,Brillat-Savarin - Küss,48.822203,2.350422,21,false
+213679512,14012,Sibelle - Alésia,48.826702,2.338498,37,false
+213680246,14022,Didot - Mariniers,48.826505,2.313136,35,false
+213680553,14023,Adolphe Pinard - Victor Hugo,48.823683,2.307784,52,false
+213680917,14110,Abbé Carton - Plantes,48.827674,2.320918,25,false
+213681356,14124,David Weill - Parc Montsouris,48.821092,2.333726,22,true
+213682190,15005,Place Jacques et Thérèse Tréfouël,48.842726,2.312566,43,true
+213682736,15047,Morillons - Dantzig,48.833101,2.29938,52,false
+213683101,15054,Lecourbe - Jean Maridor,48.837964,2.287739,19,false
+213683992,15103,Cauchy - Cévennes,48.843373,2.275133,51,false
+213684314,15105,Fédération - Suffren,48.852828,2.297878,25,true
+213684750,15106,Grenelle - Violet,48.84993,2.294612,35,true
+213685090,15109,Cevennes - Bergers,48.842408,2.281038,29,true
+213685514,15110,Place Robert Guillemard,48.836192,2.281127,24,false
+213685863,15125,Parc Suzanne Lenglen,48.833251,2.27654,52,true
+213686196,16006,Lauriston - Copernic,48.86926,2.289918,19,false
+213686471,16014,Eylau - Trocadéro,48.863354,2.286421,24,true
+213686749,16020,Place de la Porte de Passy,48.857341,2.264417,36,true
+213687475,16103,Traktir - Foch,48.872755,2.29155,22,true
+213688169,16107,Benjamin Godard - Victor Hugo,48.865983,2.275725,35,false
+213688462,16108,Sablons - Georges Mandel,48.863875,2.28189,38,false
+213688824,16111,Faustin Hélie - Desbordes-Valmore,48.859403,2.276522,33,false
+213689228,16115,Raffet - Montmorency,48.852587,2.262925,42,false
+213689815,17023,Porte d'Asnières,48.890358,2.303629,36,true
+213690256,17027,Place du Maréchal Juin - Péreire,48.885263,2.298286,46,true
+213690847,17028,Reims - Raymond Pitet,48.8888,2.296319,37,false
+213691137,17033,Carnot - Général Lanrezac,48.875444,2.293824,30,true
+213691848,17105,Place Madeleine Daniélou,48.883498,2.282015,42,false
+213692227,18006,Square Louise Michel,48.884687,2.344139,36,true
+213692714,18113,Lepic - Armée d'Orient,48.887536,2.334308,24,false
+213693126,18114,Véron - Lepic,48.885261,2.33456,23,false
+213693511,19003,Quai de la Seine,48.884492,2.370394,24,true
+213694069,19008,Flandre - Alphonse Karr,48.89465,2.381868,26,true
+213694482,19024,Botzaris - Parc des Buttes Chaumont,48.877951,2.381464,20,false
+213695073,19036,Hôpital Robert Debré,48.880052,2.400865,32,false
+213699079,19045,Macdonald - Césaria Evora,48.89883,2.37933,67,false
+213699913,19125,Place de l'Édit de Nantes,48.88879,2.3785,30,true
+213700358,20111,Villiers de l'Isle Adam - Pyrénées,48.867362,2.396222,20,false
+213702608,20121,Boyer - Ménilmontant,48.868895,2.391982,19,false
+213706622,20122,Vitruve - Davout,48.860532,2.409159,23,false
+213848056,21311,Parvis Corentin Celton,48.827473,2.278432,55,true
+213868408,22101,Gare Routière de Saint Cloud,48.842882,2.222245,31,true
+213875650,25003,Henri Ste-Claire Déville - Paul Héroult,48.892663,2.172411,24,false
+213894629,31005,Square Denise Buisson,48.856232,2.426436,45,false
+213922790,31705,Champeaux - Gallieni,48.864459,2.416178,50,true
+213936755,31707,Edouard Vaillant - Galliéni,48.858463,2.414795,49,false
+213945171,31708,Noisy le Sec - Jean-Baptiste Clément,48.874515,2.415284,22,false
+213952930,32001,Proudhon - Président Wilson,48.906443,2.358491,30,false
+213957917,32003,Wilson - Métallurgie,48.909423,2.358444,28,false
+213987795,32004,Wilson - Landy,48.915167,2.357633,40,false
+213992316,32604,Square du Théâtre du Garde-Chasse,48.881287,2.42012,50,false
+213999554,35001,Jean Jaurès - Ouvrières Pivéreuses,48.910423,2.399577,22,false
+214019379,35005,Quai de l'Aisne - Général Leclerc,48.895713,2.400571,27,true
+214097180,41101,Paul Doumer - Stalingrad,48.806519,2.336888,24,false
+214102967,41102,Gare de Laplace,48.808932,2.334946,43,true
+214109662,41210,Hôtel de ville de Fontenay-sous-Bois,48.849497,2.475016,20,true
+214114469,41303,Gare de Nogent-le-Perreux,48.838426,2.493693,32,true
+214119792,41403,Gare RER - Malleret-Joinville,48.802936,2.42531,20,true
+214122655,41604,Lagny - Joffre,48.849307,2.41795,31,false
+214134714,42301,Gare Arcueil - Cachan,48.799824,2.328171,26,true
+214139374,42504,Gare RER de Gentilly,48.81428,2.341035,30,false
+214146056,43006,Vignerons - Minimes,48.841486,2.430793,29,true
+214298601,14104,Boyer-Barret - Raymond Losserand,48.833299,2.317338,23,true
+215495494,8012,Batignolles - Place de Clichy,48.883475,2.326493,47,true
+216039437,8102,Lamennais - Washington,48.87353,2.303445,40,false
+216473073,18005,Tardieu - Chappe,48.884147,2.341845,18,false
+217235307,31012,Place Carnot,48.855939,2.441532,25,true
+217572769,35019,Anatole France - Jean Lolive,48.894992,2.425376,28,true
+220502135,12032,Porte Dorée,48.835434,2.407713,36,true
+220504949,1006,Grande Truanderie - Saint-Denis,48.86263,2.349807,33,true
+220726050,6103,Mézières - Rennes,48.850235,2.330382,55,true
+221032834,10004,Metz - Faubourg Saint-Denis,48.870893,2.353521,48,true
+221036108,11017,Charonne - Bureau,48.854176,2.396093,47,false
+221038698,16123,Mahatma Gandhi,48.876356,2.264205,26,false
+221041655,18032,Porte de Clignancourt.,48.897488,2.343996,56,true
+221047138,31702,Pierre et Marie Curie - Julien Grimau,48.870714,2.424097,18,false
+221094844,6107,Place Alphonse Deville,48.850188,2.327596,23,false
+224256188,8056,Beaujon - Wagram,48.875352,2.296442,29,true
+224589573,6018,Michelet - Assas,48.842742,2.335021,18,false
+224598098,13043,Dunois - Clisson,48.832294,2.367452,51,true
+230873471,16110,Octave Feuillet - Albéric Magnard,48.861069,2.273028,21,false
+230877798,18107,Chartres - La Charbonnière,48.88476,2.353466,34,false
+230952057,42014,Place Marcel Cachin,48.814114,2.390908,32,true
+235197110,47001,Place de la Gare,48.802534,2.427504,46,true
+235241110,41202,Gare Rer de Fontenay sous Bois,48.843628,2.463046,61,true
+235513935,19120,Carducci - Place Hannah Arendt,48.877437,2.386074,27,false
+235599121,41601,Général De Gaulle - Alouette,48.839109,2.417566,26,true
+237624030,9032,Mathurins - Auber,48.872989,2.329498,36,true
+244400797,35009,Jean Lolive - Parc Stalingrad,48.892062,2.409174,22,true
+244498842,41301,Bois de Vincennes - Gare,48.836022,2.470834,50,true
+245187072,20115,Louis Lumière - Porte de Bagnolet,48.864311,2.410521,20,false
+251039991,14111,Cassini - Denfert-Rochereau,48.837526,2.336035,25,true
+252339799,21019,Edouard Vaillant - Paul-Adolphe Souriau,48.834846,2.247946,28,false
+253357936,15032,Félix Faure - Lourmel,48.838689,2.281808,58,true
+254224239,15038,Place Adolphe Cherioux - Vaugirard,48.839594,2.301066,63,true
+255207155,19038,Lassus - Delouvain,48.875504,2.389033,20,false
+255322397,13009,Auguste Blanqui - Corvisart,48.830099,2.350273,26,true
+256124192,19041,Belleville - Pyrénées,48.874191,2.386004,42,false
+256403519,18042,Place Pigalle,48.882756,2.336157,21,true
+256561528,13046,Eugène Oudiné - Dessous Des Berges,48.825642,2.375023,44,false
+259977414,15107,Palais des Sports,48.833469,2.285872,22,true
+261987383,31009,Place Du Général De Gaulle,48.868759,2.432993,26,false
+262607058,22401,Charles de Gaulle - Plateau de Vanves,48.822331,2.298572,33,true
+263610599,31013,Centenaire - Sorins,48.858535,2.427351,45,false
+263732151,31018,Gambetta - Michelet,48.852738,2.429966,33,true
+265201872,4006,Bourdon - Pont Morland,48.84781,2.365936,52,false
+265266148,22403,Pierre Brossolette - Adolphe Pinard,48.821772,2.313156,24,false
+265464297,14003,Schoelcher - Raspail,48.836817,2.331279,50,true
+266052390,19030,Melun - Jean Jaurès,48.88378,2.376477,28,true
+266422568,4020,Place Edmond Michelet,48.860135,2.350064,23,true
+266963426,3001,Beaumarchais - Saint-Gilles,48.858038,2.367935,51,true
+267976590,12033,François Truffaut - Saint Emilion,48.833724,2.386602,66,true
+268976295,13022,Butte aux Cailles - Esperance,48.827588,2.349215,36,true
+269953055,42011,Quai Marcel Boyer - Victor Hugo,48.822556,2.39204,29,true
+271540743,23005,Gare de Clichy-Levallois,48.896798,2.298468,26,true
+275968458,35004,Place du Président Salvador Allende,48.897307,2.400792,60,false
+276989966,1025,Oratoire - Rivoli,48.861343,2.340005,17,true
+284708999,14113,Santé - Arago,48.835077,2.341574,38,true
+284711589,4107,Beaumarchais - Pas de la Mule,48.855581,2.368433,18,false
+284787594,13010,Place d'Italie - Vincent Auriol,48.831482,2.356755,40,true
+285001735,2108,Vivienne - Montmartre,48.871348,2.341459,54,true
+285454061,20002,Square de la rue Pixérécourt,48.873682,2.396028,45,false
+285726279,10037,Quai de Valmy,48.88127,2.368186,28,false
+287096529,13020,Paul Klee - Place Augusta Holmes,48.838946,2.370424,43,true
+292871105,19025,Botzaris - Crimée,48.879597,2.388791,21,false
+301841024,21209,Molière - République,48.811116,2.314574,30,false
+302725495,21702,Gare SNCF Vanves-Malakoff,48.819002,2.29215,51,false
+303102719,15043,Brancion - Lefebvre,48.829002,2.301431,11,false
+303452950,22604,Hôtel de Ville de Fontenay-aux-Roses,48.790845,2.287146,34,true
+308082350,16101,Malakoff - Place de la Porte Maillot,48.876733,2.283458,28,true
+311153993,1008,Les Halles - Saint-Eustache,48.863627,2.342624,32,true
+311552027,11038,Temple - Charlot,48.865709,2.365274,45,false
+312165511,11037,Faubourg Du Temple - Republique,48.867872,2.364898,41,true
+312870435,9006,Dunkerque - Trudaine,48.882152,2.346325,16,false
+314829539,41302,Charles de Gaulle - Beauté,48.836496,2.479563,49,false
+315022587,8004,Malesherbes - Place de la Madeleine,48.870406,2.323244,67,true
+323468705,1023,Saint-Honoré - Musée du Louvre,48.863443,2.334878,32,true
+323486248,12013,Montgallet - Reuilly,48.844291,2.389648,15,true
+323616530,1001,Quai de l'Horloge - Pont Neuf,48.857059,2.341798,17,true
+331153695,3012,Square Emile - Chautemps,48.867434,2.353636,25,true
+335780498,2001,Greneta - Sebastopol,48.865242,2.351667,32,true
+336511521,19026,Place de Rhin et Danube,48.881928,2.392587,30,false
+338762459,33018,Edouard Poisson - Victor Hugo,48.911186,2.379865,30,true
+338824395,10011,Bourse du Travail,48.868977,2.362344,17,true
+339797666,35014,Charles de Gaulle - Jean Lolive,48.893264,2.412677,26,false
+341388492,17045,Place des Ternes.,48.878439,2.297728,46,true
+349750111,9113,Bleue - Trévise,48.875789,2.34729,30,true
+353462947,28001,Richard Wallace - Place du 8 Mai 1945,48.878668,2.242034,30,true
+357409723,15033,Place Violet,48.844879,2.290576,45,false
+357491025,21951,Place Centrale,48.787402,2.227883,22,true
+362178041,21203,Place Jules Ferry,48.812108,2.325837,28,false
+362869414,43003,Hôpital Bégin,48.845717,2.427246,26,true
+363735875,44103,Pont De Charenton,48.817968,2.419953,18,false
+365181481,17001,Guy Môquet - Saint-Ouen,48.892778,2.327034,53,true
+365886904,17107,Berthier - Place Stuart Merril,48.885928,2.293345,37,false
+368766689,42004,Westermeyer - Paul Vaillant-Couturier,48.819116,2.396664,25,true
+369011098,43001,Paris - Laitières,48.846303,2.420755,22,true
+369644630,10161,Gare de l'Est - Faubourg-Saint-Martin,48.875643,2.359459,32,true
+378626842,23009,Anatole France - Louise Michel,48.888732,2.288158,50,true
+378648513,13045,Jean Colly - Tolbiac,48.827817,2.370549,36,true
+379063990,22408,Place du 14 Juillet,48.819267,2.3012,22,true
+380891087,4007,Place de la Bastille - Bourdon,48.852364,2.368109,35,true
+384370499,15122,Place Charles Vallin,48.835524,2.302599,26,false
+389788858,15030,Emeriau - Beaugrenelle,48.847912,2.284306,74,true
+390075668,13117,Stade Georges Carpentier,48.820482,2.366832,40,false
+390212609,16136,Théophile Gautier - François Millet,48.850348,2.27303,30,false
+391845823,35012,Candale - Mehul,48.889394,2.41438,25,false
+392576677,22103,Senard - Charles Blum,48.857316,2.221092,24,true
+394404659,8002,Gare Saint-Lazare - Cour du Havre,48.875674,2.32656,45,true
+404947652,15072,Place Fernand Forest,48.849269,2.281863,33,true
+406806401,21109,Guichet - Jean Jaurès,48.90517,2.302384,28,false
+409364001,13039,Ivry - Simone Weil,48.823284,2.36591,18,false
+417088374,44101,Place Mongolfier,48.81516,2.459288,39,false
+417623119,92001,Mairie de quartier du Plateau - Mont-Valérien,48.879993,2.207244,20,false
+419381597,21111,Professeur René Leriche - Général Leclerc,48.907828,2.307888,50,true
+419991048,23002,Pont de Levallois-bécon,48.898418,2.279131,50,true
+422639331,22013,Mairie de Neuilly sur Seine,48.884947,2.267703,31,true
+426772876,11114,Ledru-Rollin - Charonne,48.853459,2.377246,32,false
+427678168,10015,Lucien Sampaix - Récollets,48.87433,2.362123,46,true
+428088564,43010,La Jarry - Place Diderot,48.849727,2.452014,25,false
+434419150,21308,Bara - Henri Farman,48.833218,2.267757,58,false
+437741660,1003,Saint-Denis - Rivoli,48.859059,2.347694,43,true
+439750210,13032,Italie - Jardin Joan Miro,48.819909,2.359295,26,true
+442739463,3004,Place de la République - Temple,48.867211,2.363546,18,true
+443153677,3008,Perle - Vieille du Temple,48.860135,2.361121,36,true
+443198808,19108,Gaston Tessier - Rosa Parks RER,48.896377,2.374369,37,false
+443402852,17015,Place de Lévis,48.883547,2.313193,48,true
+443654970,1102,Française - Etienne Marcel,48.864053,2.347587,37,true
+452341449,13035,Choisy - Tolbiac,48.825912,2.360239,20,true
+452347778,12010,Daumesnil - Picpus,48.837469,2.401765,21,true
+452920451,22102,Mont Valérien - Michel Salles,48.856192,2.215297,24,true
+452936197,12041,Bois de Vincennes.,48.833806,2.413222,60,true
+453172172,13033,Porte d'Italie,48.817162,2.360236,13,false
+457713145,92005,Gare de Nanterre Ville,48.895029,2.195793,43,true
+457813746,22409,Henri Barbusse - Stalingrad,48.814184,2.287286,16,true
+457834134,16003,André Maurois - Joseph et Marie Hackin,48.877898,2.278959,29,true
+458086607,23003,Président Wilson - Baudin,48.898269,2.284934,28,false
+460558111,11044,Square du Bataclan,48.863376,2.371133,20,true
+462875227,23006,Jules Guesde - Alsace,48.890566,2.295078,25,false
+463297497,35020,Marcelle - Thalie,48.883546,2.413788,20,true
+468354634,19128,Quai de l'Oise - Aisne,48.890623,2.38337,30,false
+468843711,9021,Saint Georges - d'Aumale,48.877786,2.33743,23,true
+470807791,16121,Jardin d'Acclimatation,48.878772,2.270772,33,true
+471094898,15111,Olivier de Serres - Leriche,48.834602,2.295748,25,true
+473204291,33001,Victor Hugo - Magasins Généraux,48.903281,2.368072,34,false
+475524450,92003,Chanzy - Sud-Est,48.888912,2.195632,25,false
+476053320,7111,Ecole Militaire - Place Joffre,48.85206,2.301799,26,true
+476155906,4010,Saint-Antoine Sévigné,48.855022,2.361232,26,true
+476183970,10165,Gare de l'Est - Place du 11 Novembre 1918,48.876327,2.358546,40,true
+478250062,1014,Rivoli - Musée du Louvre,48.863646,2.334096,24,true
+478385490,42701,Charles Gide - Fort de Bicêtre,48.807194,2.353984,30,false
+478593396,31017,Jean Moulin - Paul Doumer,48.862218,2.455334,20,true
+478732841,4104,Sebastopol - Rambuteau,48.861818,2.350138,16,false
+478952881,11009,Boulets - Voltaire,48.852187,2.38903,38,false
+484387018,20019,Place du Maquis du Vercors,48.877322,2.408378,31,true
+484423835,23007,Président Wilson - Jean Jaures,48.890341,2.292068,27,false
+484889494,23008,Hôtel de Ville de Levallois Perret,48.893145,2.288882,26,true
+486750405,18135,Ney - Porte de Montmartre,48.897918,2.336487,24,false
+486833337,2101,Bachaumont - Montmartre,48.866174,2.344978,33,true
+488872892,15022,Emile Zola - Fondary,48.847051,2.295341,42,true
+488889101,17108,Bessières - Porte de Clichy,48.896118,2.317909,33,false
+488980540,12018,Saint-Mandé - Fabre d'Eglantine,48.845358,2.396502,34,false
+491687415,35006,Delizy - Louis Nadot,48.896213,2.409458,47,false
+491932748,32601,Porte des Lilas - Faidherbe,48.878619,2.412033,39,true
+494183852,7017,La Motte-Picquet - La Tour Maubourg,48.856927,2.309622,40,true
+499303158,44017,Jules Guesde - Pont du Port à l'Anglais,48.796288,2.417212,30,true
+501318622,11115,Montreuil - Gonnet,48.850501,2.389086,24,false
+501862076,25006,Place Nelson Mandela,48.862453,2.196167,22,true
+506455295,15068,Général Martial Valin - Pont du Garigliano,48.838231,2.270506,16,false
+507934805,18134,Ney - Porte de Clignancourt,48.897887,2.3458,25,false
+508042092,12128,Pyramide - Ecole du Breuil,48.82238,2.458687,34,false
+516709288,11104,Charonne - Robert et Sonia Delaunay,48.855908,2.392571,20,false
+518825709,17032,Jean Oestreicher - Porte de Champerret,48.886556,2.28864,21,false
+521393180,17008,Porte Pouchet-Bessières,48.897877,2.323063,23,false
+523900881,19018,Cité de la Musique,48.888797,2.392581,60,true
+532054446,11113,Richard Lenoir - Republique,48.866718,2.369254,58,true
+535500589,15104,Hôpital Européen Georges Pompidou,48.837695,2.275374,78,false
+544249939,7101,Raspail - Chomel,48.852233,2.326658,49,true
+549480297,13051,Halle Freyssinet - Parvis Alan Turing,48.832847,2.371142,37,false
+549876068,19032,Villette - Belleville,48.872688,2.376461,48,true
+559507144,42015,Place Jean Ferrat,48.818495,2.374417,25,false
+559595472,15071,Suffren - Champ de Mars,48.854719,2.295217,23,true
+559980654,8549,George V - Christophe Colomb,48.87046,2.30104,24,false
+567884788,13049,Vincent Auriol - Louise Weiss,48.834002,2.370389,22,false
+568135465,23001,Paul Vaillant Couturier - Chaptal,48.89348,2.277525,39,true
+569583918,2012,Choiseul - Quatre Septembre,48.869936,2.335998,44,true
+570185777,24002,Gare de Courbevoie,48.899387,2.250651,35,true
+571923059,33003,Bordier - Félix Faure,48.903908,2.383006,48,false
+572566600,44013,Edouard Tremblay - Julian Grimaux,48.781384,2.372351,30,false
+576188379,15112,Vigée-Lebrun - Anselme Payen,48.838684,2.311042,24,false
+581480367,12157,Fabre d'Eglantine - Place de la Nation,48.847112,2.39562,68,true
+583178525,31102,Boissière - Etienne Dolet,48.876111,2.467731,21,false
+583539396,33017,Anatole France - President Roosevelt,48.915516,2.38141,29,true
+586539770,21212,Marne - Germain Dardan,48.812175,2.303502,22,true
+586649404,46003,Conservatoire de Musique,48.770936,2.403401,25,false
+588452142,35010,Hoche - Jean Lolive,48.891102,2.402844,24,true
+593238093,9116,Victoire - Chaussée d'Antin,48.875066,2.331674,24,true
+596813170,41209,Cimetière de Fontenay-sous-Bois,48.847062,2.478782,15,false
+596872103,21312,Lucie Aubrac - Fort,48.818145,2.271185,30,true
+597245295,44006,Concorde - Stalingrad,48.798584,2.38213,35,true
+599135701,20143,Ramponeau - Belleville,48.871031,2.379057,44,true
+606669250,12154,Square Georges Melies,48.840702,2.409668,40,false
+611152693,22203,Tertres - Fontaine,48.787554,2.306236,28,false
+613737748,42021,Raspail - Manufacture des Oeillets,48.809446,2.390301,32,true
+620403530,44003,Gabriel Péri - Danielle Casanova,48.790114,2.402578,20,true
+620676855,44007,Camille Groult - Guy Môquet,48.787483,2.397673,22,false
+624177860,16122,Route de la Muette - Porte de Neuilly,48.879893,2.258767,50,true
+631773910,41404,Carnot - Pâquerettes,48.795929,2.426184,26,false
+632007124,31016,Lucie Aubrac - Franklin,48.862239,2.443586,36,true
+632086890,44004,Place de l'Eglise - Vitry-sur-Seine,48.791923,2.395058,28,false
+640629438,42302,Aristide Briand - Gare de Bagneux,48.793873,2.321149,22,true
+647826568,5123,Saint-Germain - Thenard,48.850571,2.347101,31,true
+648227675,14136,Auguste Cain - Jean Moulin,48.82577,2.321042,40,false
+649888071,46001,Place Paul Eluard,48.767204,2.414498,19,true
+650091839,41402,Victor Hugo - Ecoles,48.80476,2.418037,25,true
+652120758,14021,Place de la Porte de Châtillon,48.824247,2.318631,59,true
+652192395,16124,Route de Sèvres - Porte de Bagatelle,48.87526,2.249416,66,true
+653035822,2110,Jeûneurs - Mulhouse,48.868997,2.346925,28,false
+653040243,3007,Archives - Pastourelle,48.862361,2.359504,28,false
+653042442,32010,Place aux Étoiles,48.918356,2.352343,40,true
+653042678,4108,Quai de Béthune - Pont de la Tournelle,48.850974,2.356307,25,true
+653046029,5116,Place Valhubert,48.844183,2.364037,51,true
+653046369,32012,Carrefour Pleyel,48.920342,2.343854,68,true
+653048150,5119,Jussieu - Guy de la Brosse,48.845665,2.355653,40,false
+653050378,5121,Square René Viviani - Montebello,48.851905,2.347842,47,true
+653055049,32014,Place du Cornillon - Stade de France,48.925407,2.364443,34,true
+653055097,9115,Milton - Manuel,48.878249,2.341181,22,false
+653059015,9117,Bellefond - Maubeuge,48.878255,2.345264,31,true
+653059879,32015,Gare RER de Saint-Denis,48.935543,2.347149,40,true
+653062048,10152,Gare du Nord - Place de Valenciennes,48.879089,2.354235,44,true
+653063170,32016,Place de la Porte de Paris,48.930094,2.356404,40,true
+653065577,10163,Gare du Nord - Demarquay,48.881154,2.358411,30,true
+653066427,32018,Franciade - Gabriel Péri,48.932615,2.355954,26,false
+653069115,10164,Claude Vellefaux - Sambre et Meuse,48.875022,2.370478,34,false
+653072212,32019,Place du 8 mai 1945.,48.938882,2.356624,30,false
+653073004,12127,Tremblay - Lac des Minimes,48.834131,2.454752,48,true
+653076373,12129,Bois de Vincennes - Porte Jaune,48.838751,2.460549,35,false
+653076393,32021,Place du Front Populaire - George Sand,48.906807,2.364541,65,false
+653079135,13027,Mazagran - Pierre de Coubertin,48.816219,2.344227,15,false
+653079520,35015,Averroès - Aimé Césaire,48.914053,2.412637,19,false
+653080383,13121,Bruneseau - Quai d'Ivry,48.824946,2.388566,46,false
+653080986,35017,Toffier Decaux - Cartier Bresson,48.901651,2.401755,18,false
+653081846,14131,Jourdan - Monticelli,48.822032,2.329095,30,false
+653083263,15057,Lucien Bossoutrot - Général Martial Vallin,48.836956,2.274107,39,false
+653083675,41205,Maréchal Joffre - Verdun,48.85385,2.470307,20,false
+653085678,17106,Berthier - Porte de Clichy,48.894223,2.312587,24,false
+653086121,41211,Louis Xavier de Ricard - Ancienne Mairie,48.846299,2.47242,34,false
+653087180,18044,Clichy - Douai,48.883688,2.328064,32,true
+653087914,41401,Marne - Charles de Gaulle,48.815072,2.412167,27,false
+653089942,18139,Poissonniers - Championnet,48.895433,2.353018,28,true
+653091206,18140,Porte de Clignancourt - Ney,48.899641,2.344321,40,true
+653091677,41405,Place de l'Europe - Alfortville,48.789137,2.42848,24,false
+653092274,19046,Porte de Pantin.,48.8892,2.395018,33,true
+653094517,19111,Cesaria Evora - Rosa Parks,48.897177,2.374517,40,true
+653097126,19130,Place Paul Delouvrier,48.891976,2.385129,42,false
+653099465,42018,Amédée Huon - Fort d'Ivry,48.805131,2.38849,31,false
+653102462,42019,Lampes,48.811525,2.401793,43,true
+653104215,20010,Sorbier - Gasnier-Guy,48.865218,2.39366,34,true
+653106960,42022,Gare RER - Maurice Grandcoing,48.813881,2.392429,37,true
+653107480,20140,Paganini - Davout,48.85135,2.412021,22,true
+653110492,42024,Danielle Casanova - Ledru-Rollin,48.815783,2.38326,28,false
+653110858,21011,Silly - Louis Blériot,48.83219,2.23402,23,false
+653114003,21022,Dôme - République,48.832681,2.250257,25,false
+653114443,42303,Place Eustache Deschamps,48.793855,2.336637,20,true
+653118283,21023,Ancienne Mairie - André Morizet,48.838311,2.234077,25,false
+653121023,21027,Fief - République,48.831709,2.255772,25,false
+653122771,42304,Marc Sangnier - Division Leclerc,48.785997,2.329956,24,false
+653123610,21028,Pierre Lefaucheux - Traversière,48.824352,2.241791,35,false
+653125838,21029,Cours de l'Ile Seguin - Parc Billancourt,48.827141,2.234235,29,false
+653126035,42305,Vanne - Saussaies,48.786404,2.338848,20,false
+653127524,21114,Gustave Eiffel - Parc des Impressionnistes,48.903906,2.294691,30,true
+653129412,42503,Vladimir Ilitch Lénine - Andrée Chedid,48.81324,2.331972,31,true
+653129435,21118,Neuilly - Petit,48.898965,2.296279,16,true
+653131074,21213,Vanne - Général de Gaulle,48.815007,2.328318,25,true
+653132534,21216,Louis Lejeune - Barbès,48.818074,2.326701,25,false
+653134004,21217,Louis Rolland - République,48.817109,2.319311,26,true
+653135378,21219,Amaury Duval - Gabriel Péri,48.817188,2.323842,36,false
+653135400,44002,Paul Vaillant-Couturier - Gare RER,48.801082,2.402097,26,true
+653137566,21401,Mairie de Clamart,48.800612,2.262151,33,false
+653137567,44005,Place Saint-Just,48.79038,2.389523,22,true
+653139063,21501,Pont de Suresnes,48.867415,2.225895,51,true
+653139897,44011,Lebrun - Colonel Fabien,48.782669,2.381318,27,false
+653140345,21505,Édouard Vaillant - Place Jean Jaurès,48.862655,2.208904,24,false
+653141822,22015,Île de la Jatte,48.894036,2.266634,23,false
+653143563,22201,Henri Ravera - Gabriel Péri,48.797223,2.302116,30,true
+653144717,44014,Camille Risch - Paul Armangot,48.774703,2.373685,25,true
+653146273,22301,Chausson - Gabriel Péri,48.921891,2.295231,22,false
+653147618,22303,Lucien Lanternier - Le Luth,48.931594,2.288978,27,true
+653150828,22503,Joffre - Aigle,48.904033,2.245096,20,false
+653153519,22506,Gare des Vallées,48.913179,2.257726,20,true
+653155159,22601,Marx Dormoy - Château Sainte-Barbe,48.791782,2.297857,22,false
+653156540,22603,Place de la Division Leclerc,48.793825,2.273114,34,false
+653159330,23104,Quai de Sèvres - Manufacture Nationale,48.828688,2.22499,28,true
+653165196,23301,Les Blagis,48.785205,2.302526,27,false
+653166892,23303,Gare de Robinson,48.779926,2.281829,30,true
+653175838,23703,Gare de Chaville Rive Gauche,48.80516,2.188277,18,true
+653184632,24005,Edith Cavell - Volta,48.901617,2.269354,33,false
+653187900,24006,Adolphe Lalyre - Armand Silvestre,48.904063,2.273416,40,false
+653190196,48002,LCL Campus - Place Oscar Niemeyer,48.805342,2.363984,37,true
+653190279,24007,Jean-Baptiste Charcot - Sainte-Geneviève,48.903109,2.278893,21,true
+653193536,48006,Maxime Gorki - Paul Vaillant-Couturier,48.796735,2.368334,20,true
+653194214,25002,Hôtel de Ville de Rueil-Malmaison,48.878194,2.181724,20,true
+653197206,25004,Marcel Pourtout - Édouard Manet,48.875556,2.165597,24,false
+653197324,92002,Théâtre des Amandiers - Palais des sports,48.892649,2.213694,23,false
+653200142,92008,Hôtel de Ville de Nanterre,48.892372,2.205549,38,true
+653203262,27002,Parc Pierre Lagravère,48.926505,2.23907,30,false
+653205656,27004,Gare de la Garenne-Colombes,48.909752,2.239145,28,true
+653208733,31024,Romainville - Vaillant-Couturier,48.86785,2.446748,38,false
+653217067,31101,Jules Guesde - Laennec,48.87629,2.500694,19,true
+653222953,31104,Mairie de Rosny-sous-Bois,48.871257,2.486581,30,true
+813544903,11047,Amelot - Saint-Sébastien,48.861142,2.3678,30,false
+818302209,31022,Mairie de Montreuil,48.861315,2.440614,52,true
+828134511,14138,Porte de Vanves,48.828013,2.305688,32,false
+875078767,20134,Lieutenant Chauré - Etienne Marey,48.867462,2.405971,20,true
+907054879,47007,Liberté - Vert-de-Maisons,48.790148,2.432863,20,true
+911767210,10162,Alexandre Parodi - Quai de Valmy,48.879359,2.366596,24,true
+912377361,12161,Diderot - Reuilly,48.847208,2.386127,44,true
+933214552,21313,Guynemer - Séverine,48.830917,2.279071,26,true
+963786819,14130,Jonquoy - Didot,48.828905,2.316481,30,false
+976762284,41207,Place du Général de Gaulle,48.852529,2.487733,28,true
+977409509,31019,Vincennes - Douy-Delcupe,48.854937,2.436049,38,false
+979059925,17122,Bridaine - Lamandé,48.886207,2.320624,29,false
+985086307,26001,Gare d'Asnières sur Seine,48.906365,2.283507,24,true
+985828965,43402,Place de Verdun,48.820282,2.473775,40,false
+989753852,17121,Square des Epinettes,48.893839,2.325954,40,false
+991351798,19127,Aubervilliers - Curial,48.890883,2.368858,23,true
+1002059045,1117,Pont Neuf - Rivoli,48.86009,2.344058,27,true
+1002738770,1120,Lavandieres Sainte Opportune - Rivoli,48.85928,2.346622,27,false
+1015246367,8116,Champs-Elysees - Bassano,48.871812,2.300239,25,true
+1020700136,4110,Neuve Saint-Pierre - Beautreillis,48.853554,2.363912,20,false
+1021176825,21024,Billancourt - Général Leclerc,48.832265,2.238041,22,true
+1021553839,9118,Faubourg Poissonniere - Delta,48.882556,2.349748,36,true
+1023083417,18138,Station Paris Basketball - Ney - Charles Hermite,48.898748,2.364575,20,true
+1025995767,45001,Hôtel de Ville de Champigny sur Marne,48.813811,2.509676,21,true
+1034242363,31023,Place François Mitterand,48.864928,2.442958,34,true
+1034247348,41206,Place des Larris,48.856836,2.478024,34,false
+1035816937,18137,Poissonniers - Nord,48.892511,2.352223,28,false
+1036199130,47002,Les Juilliottes,48.804357,2.443482,21,false
+1055541632,21952,Place Tony de Graaff,48.818165,2.245811,42,false
+1055553396,4109,Mornay - Sully,48.849704,2.364461,15,false
+1056715831,6022,Marché Saint-Germain,48.851656,2.3355,21,true
+1056947780,9114,Faubourg Poissonnière - Dunkerque,48.880883,2.349934,30,true
+1056959071,11048,Place Mireille Havet,48.850533,2.383756,43,true
+1056965116,12120,Lac Daumesnil - Saint-Maurice,48.827746,2.418365,50,true
+1056972307,12125,Pyramide - Parc Floral,48.837442,2.440452,50,false
+1056979685,12150,Bastille - Quai de la Rapée,48.846824,2.366936,27,true
+1056986761,12153,Terroirs de France - Lheureux,48.83212,2.388618,55,false
+1056995858,14128,Gergovie - Vercingétorix,48.834534,2.313155,29,false
+1057003116,15131,Charles Lecocq - Lecourbe,48.84044,2.294867,48,false
+1057009034,20136,Henri Chevreau - Couronnes,48.870332,2.388778,27,true
+1057039016,21030,Fessart - Château,48.84245,2.23989,20,false
+1057045129,21031,Cimetière de Boulogne-Billancourt,48.830764,2.252024,40,false
+1057061349,21115,Chancé Milly - Cimetière Communal Sud,48.896872,2.303922,32,false
+1057072168,21315,Jules Guesdes - Général de Gaulle,48.819306,2.278934,24,true
+1057081237,21316,Cimetière d'Issy-les-Moulineaux,48.8177,2.260931,24,false
+1057091571,21319,Esplanade du Foncet - Camille Desmoulins,48.82709,2.260686,28,true
+1057149522,22207,Rond-point du Dr Albert Schweitzer,48.789809,2.314394,22,false
+1057179405,31021,Résistance - Hoche,48.864273,2.435784,29,true
+1057184567,31025,Paul Signac - Aristide Briand,48.869503,2.450226,35,false
+1057203651,32011,Stade de France - Francis de Pressensé,48.919142,2.362066,44,true
+1057207064,32013,Saint-Denis - Université,48.945634,2.36383,24,true
+1057210479,32020,Jules Guesdes - Carnot,48.938282,2.350899,16,false
+1057221951,44016,Balzac - Olympes de Gouges,48.778503,2.400679,28,true
+1057228658,48003,Youri Gagarine - Karl Marx,48.784485,2.359084,22,false
+1057234527,51001,Gare d'Argenteuil,48.947022,2.256898,40,true
+1057290902,12020,Cours de Vincennes - Soult,48.846919,2.410522,45,true
+1057296253,13118,Regnault - Patay,48.824358,2.377065,63,false
+1057302263,13126,Place Nationale - Château-des-Rentiers,48.829268,2.365212,18,false
+1057319366,13128,Quai de la Gare - Pont de Bercy,48.837308,2.374086,30,false
+1057324291,14020,Cimetière de Montrouge,48.821467,2.321579,58,false
+1057335613,15311,Quai du Président Roosevelt - Pont Aval,48.834388,2.265682,30,false
+1057354004,21314,Chemin de Bretagne,48.824753,2.258839,29,false
+1057360420,21402,Place Aimé Césaire,48.783195,2.242913,27,false
+1057366813,23102,Hôtel de Ville de Sèvres,48.824364,2.213105,32,true
+1057373549,26004,Gare RER les Grésillons,48.919899,2.314585,22,true
+1057378487,33016,Fort d'Aubervilliers,48.915024,2.403528,22,true
+1057387136,44010,8 Mai 1945 - 10 Juillet 1940,48.784567,2.397904,30,true
+1057392676,46002,Rouget de Lisle,48.764615,2.407119,35,true
+1057399900,51002,Placette Grégoire Collas,48.94342,2.248748,25,false
+1057405802,92006,Place Nelson Mandela,48.897874,2.218282,30,false
+1057730786,1021,Halles - Bourdonnais,48.860449,2.346016,20,true
+1057737444,12026,Place Ginette Hamelin,48.837853,2.382064,51,true
+1057748427,12155,Rottembourg - Général Michel Bizot,48.837878,2.404405,43,true
+1057753858,15127,Place Charles Michels,48.846401,2.28502,37,false
+1057758764,15128,Cadix - Hameau,48.834011,2.289516,37,true
+1057765913,15129,Hôpital Necker,48.846043,2.313245,40,false
+1057769632,17124,Porte de Saint-Ouen - Henri Huchard,48.898708,2.329536,26,false
+1057774603,17125,Marie-Georges Picquart - Pereire,48.888637,2.311171,32,false
+1062162270,22501,Théâtre de La Garenne,48.905658,2.234595,20,false
+1062179194,25005,18 juin 1940 - Buzenval,48.868807,2.185428,25,false
+1062192012,31103,Gare Rosny-Bois-Perrier,48.88115,2.480437,35,true
+1062206433,32302,Chemin Vert - Fraternité,48.877141,2.446157,20,false
+1062223873,35018,Ancien Canal - Hélène Brion,48.894848,2.418834,23,true
+1062238429,42209,Place de l'Europe - Quai de Bercy,48.825299,2.394568,17,false
+1062245074,45002,Roger Salengro - Général de Gaulle,48.820029,2.484676,27,false
+1062250686,45003,11 Novembre 1918 - 8 Mai 1945,48.808895,2.538242,36,false
+1062256852,48004,Maxime Gorki - Louis Aragon,48.789098,2.368388,20,true
+1062671597,1119,Cossonnerie - Sébastopol,48.861327,2.34942,24,false
+1062704564,3102,Bourg l'Abbé - Saint-Martin,48.863933,2.352406,61,false
+1062742831,7109,Place Joffre - Frédéric le Play,48.853754,2.304424,38,true
+1062783107,5115,Buffon - Jardin des Plantes,48.842668,2.361859,30,true
+1062797394,8117,Place de la Madeleine - Royale,48.869228,2.324421,43,false
+1062802530,12156,Niger - Soult,48.843699,2.410361,24,false
+1062807847,13123,BNF - Bibliothèque Nationale de France,48.835027,2.376016,42,true
+1062812659,13515,Auguste Blanqui - Glacière,48.831152,2.343822,60,true
+1062827573,14132,Bézout - Général Leclerc,48.828848,2.328597,30,false
+1062833975,14133,Froidevaux - Boulard,48.835147,2.329441,35,false
+1062874070,14135,Jourdan - Cité Universitaire,48.819897,2.339701,39,false
+1062882947,15132,Bargue -  Dutot,48.837884,2.308876,21,false
+1062982815,21953,Gare de Bellevue,48.81924,2.229531,20,false
+1063000561,21507,Gardenat-Lapostol - Velettes,48.87387,2.224185,20,true
+1063012692,22502,Kléber - National,48.906334,2.239391,20,true
+1063017616,22505,Mairie de La Garenne Colombes,48.906638,2.246796,22,false
+1063027377,23101,Grande Rue - Europe,48.82181,2.20588,25,false
+1063035479,23701,Parvis Robert Schuman - Roger Salengro,48.812657,2.192175,24,false
+1063044618,26006,Bas - Gabriel Péri,48.915856,2.29481,30,true
+1063053136,27001,Square Victor Basch,48.914305,2.228916,20,true
+1063061372,31020,Résistance - Parmentier,48.859651,2.436705,35,true
+1063404053,41204,République - Danton,48.852492,2.462035,20,false
+1063410400,41208,Alouettes - Maréchal de Lattre de Tassigny,48.85511,2.49307,22,true
+1063421211,42026,Barbès - Monique Maunoury,48.815527,2.368717,40,false
+1063429705,48005,Eugène Varlin - Place de la Paix,48.792862,2.363093,23,false
+1063971944,5122,Saint-Michel - Luxembourg,48.845015,2.339494,29,false
+1063984816,10041,Gare du Nord - La Chapelle,48.884178,2.356106,18,false
+1064000778,13125,Gare d'Austerlitz - Pont Charles de Gaulle,48.84232,2.36703,75,true
+1074060095,19012,Lally-Tollendal - Armand Carrel,48.882701,2.374718,28,true
+1074095810,21506,Maurice Payret-Dortail,48.87812,2.223363,22,false
+1074142878,23702,Hôtel de Ville de Chaville,48.808871,2.188134,20,false
+1074187051,26005,Hôtel de Ville d'Asnières sur Seine,48.909993,2.288238,30,true
+1074204954,44001,Quai Jules Guesde - Saint-Simon,48.803915,2.408966,30,false
+1074333296,12163,Hippodrome Paris-Vincennes,48.820484,2.446271,42,false
+1074339090,12164,Stade Pershing,48.829108,2.458354,26,false
+1074347188,12165,Champs de Manoeuvre - Cartoucherie,48.835261,2.447974,35,false
+1074352578,12166,Parc Floral du Bel Air,48.839286,2.43856,25,false
+1074390359,44008,Youri Gagarine - Commune de Paris,48.782427,2.393973,33,false
+1074398925,45004,République - Louis Loucheur,48.823549,2.510187,37,true
+1074410417,42028,Verdun - Carnot,48.808439,2.373795,28,false
+1074428106,23042,André Theuriet - Blagis,48.779773,2.313053,30,false
+1109534105,31026,Demi-Lune - Aristide Briand,48.876264,2.456282,20,false
+1190800638,16024,Ranelagh - Maison de la Radio,48.852936,2.28045,22,true
+1227051850,13516,Glacière - Soeur Catherine Marie,48.829523,2.34357,40,false
+1237624420,14137,Maurice d'Ocagne - General Maudhuy,48.824143,2.315879,30,false
+1314450240,27005,Gare du Stade,48.931268,2.260378,20,false
+1333959209,44012,Génie - Mozart,48.794902,2.373418,19,false
+1396728955,4101,Bastille - Beaumarchais,48.853833,2.36857,23,true
+1558958733,24001,Arche - Léonard de Vinci,48.89791,2.238372,28,true
+1559700274,26007,Square Gilbert Thomain,48.907174,2.26954,20,false
+1599896463,10201,Magenta - Chabrol,48.876495,2.356099,24,true
+1599921040,18142,Jessaint - Marx Dormoy,48.884845,2.35893,30,false
+1599931563,48009,République - Auguste Perret,48.786953,2.351859,30,false
+1765749389,48010,Karl Marx,48.784528,2.364667,16,true
+1805255023,21026,Sèvres - Général Leclerc,48.830122,2.231426,30,false
+1805401614,21032,Sèvres-Gallieni,48.837809,2.228152,27,false
+1810975577,48008,Guy Môquet - Parvis Georges Marchais,48.795188,2.359435,30,false
+1968156458,47005,Ecole Vétérinaire,48.814889,2.422436,36,true
+1981490798,21119,Belfort - Victor Hugo,48.901849,2.317272,24,false
+1988517250,48012,Stalingrad - Henri Luisette,48.783631,2.366936,26,false
+2002864789,10166,Strasbourg - Saint-Denis,48.869602,2.354291,16,false
+2254322638,42027,Verdun - Pierre et Marie Curie,48.812822,2.370711,26,true
+2514995690,2111,Chabanais - Petits Champs,48.867037,2.336716,30,false
+2515049357,5124,Erasme - Ulm,48.842644,2.344595,24,false
+2515085147,13030,Italie - Tolbiac,48.825572,2.357617,21,false
+2515351285,15133,Saint Lambert - Blomet,48.836591,2.293056,27,false
+2515403527,16138,Saint-Cloud - Hippodrome,48.857721,2.254911,30,false
+2515618216,16140,Hippodrome de Longchamp,48.864132,2.239905,30,false
+2515636592,17123,Mstislav Rostropovitch - Berthier,48.892121,2.309234,18,false
+2515658032,18141,Clignancourt - Sofia,48.88512,2.347195,19,false
+2515672078,19201,Petit - Georges Thill,48.886031,2.389575,23,false
+2515686699,20137,Borrégo - Gambetta,48.873305,2.401415,25,true
+2515701705,20142,Mûriers - Père Lachaise,48.864131,2.39165,20,false
+2515738489,20201,Eugène Reisz - Davout,48.856319,2.410397,20,false
+2515756572,21215,Verdier - Jean Jaurès,48.81614,2.312356,33,true
+2515774908,21954,Val-Fleury,48.807671,2.240722,23,true
+2515802454,22016,Charles de Gaulle - Sablonville,48.879919,2.276377,26,false
+2515829865,32017,Basilique,48.936269,2.358867,22,true
+2515855808,33019,Madeleine Vionnet,48.902519,2.37409,34,true
+2515885093,33020,Waldeck Rochet - Germaine Tillon,48.91106,2.36763,31,false
+2515907297,41606,Pasteur - Gambetta,48.845728,2.423601,19,true
+2515927759,42029,Stalingrad - Germaine Tailleferre,48.802572,2.378669,28,true
+2515976231,92004,Nanterre - Université,48.901365,2.212693,20,true
+2515995748,92007,Pesaro - Préfecture,48.89577,2.223908,22,true
+2705290225,16139,Suresnes - Muette à Neuilly,48.86857,2.266001,30,false
+2705338817,27006,Victor Hugo - Gare,48.923134,2.260097,22,true
+2705356759,28005,Jean Jaurès - Paul Lafargue,48.884933,2.248449,28,false
+2820744873,14139,Pierre Larousse - Raymond Losserand,48.830596,2.311918,30,true
+3906094706,26002,Redoute - Les Courtilles,48.929867,2.28367,40,false
+3906153622,26003,Argenteuil - Voltaire,48.918649,2.281411,16,false
+3906215030,15201,Place Amédée Gordini - Lefebvre,48.830617,2.292063,38,false
+3906335682,42706,Roger Salengro - Fontainebleau,48.814549,2.361166,25,true
+4329844165,18201,Tristan Tzara -  Tchaïkovski,48.894902,2.364849,33,false
+9931940126,18202,Diane Arbus,48.898801,2.352402,38,false
+10647548670,41212,Nungesser - Santé,48.852335,2.448967,22,true
+10647608657,34009,Dora Maar - Nadia Guendouz,48.905452,2.322041,30,true
+10773448319,34011,Clef des Champs - Albert Dhalenne,48.914938,2.330665,28,true
+11004671601,34002,Capitaine Glarner - Gabriel Péri,48.90245,2.330481,27,true
+11004720021,34008,Garibaldi - Gabriel Péri,48.905742,2.331604,30,true
+11063317380,21033,Sèvres - Maréchal Juin,48.832431,2.229281,18,false
+11146696292,42210,Victor Hugo - Paul Eluard,48.819603,2.411432,32,false
+11146714746,34013,Blanqui - Docteur Bauer,48.907735,2.340719,28,false
+11218473640,25007,Bons Raisins - Voltaire,48.872825,2.194716,24,true
+11218807773,34010,Hôtel de Ville de Saint-Ouen,48.91138,2.334008,48,true
+11266280626,35021,Cartier Bresson - Denis Papin,48.902616,2.397814,31,false
+11437651826,34005,Adrien Lesesne - Docteur Bauer,48.902639,2.348248,30,false
+11437706131,34012,Bateliers - Quai de Seine,48.915818,2.323953,26,false
+11437761399,26008,Henri Barbusse - Bourguignons,48.913017,2.273421,34,true
+11437961617,26009,Marceau Delorme - Pierre Brossolette,48.912061,2.295897,28,false
+11438049493,17126,Hélène et François Missoffe - Emile Borel,48.899907,2.321544,32,false
+11438116799,17127,Porte de Clichy - Place des Nations Unies,48.896737,2.310543,40,true
+11438171152,24101,Place Charles de Gaulle,48.826073,2.189449,24,true
+11851012506,22305,Jean Jaurès - Place du Dr Roux,48.927567,2.294734,35,true
+11851037297,23105,Sèvres Rive Gauche,48.821443,2.215079,33,true
+11851103861,23203,Division Leclerc - Kléber,48.798666,2.283375,25,true
+11851327865,21120,Docteur Calmette - Martre,48.898969,2.308651,30,true
+11874261013,22306,Place du 17 Octobre,48.919627,2.297829,18,false
+11908488283,21508,Georges Pompidou - Verdun,48.875481,2.232443,26,false
+11908496227,21509,Gardenat Lapostol - Franklin Roosevelt,48.871839,2.222505,24,true
+11908510683,42211,Séminaire de Conflans - Liberté,48.823194,2.404179,26,true
+12196660096,10202,Bichat - Grange aux Belles,48.873688,2.365015,30,true
+12225158518,23202,Henri Barbusse - Gabriel Péri,48.801774,2.287417,28,true
+12225289563,23206,Béranger - Félix Faure,48.804048,2.284826,28,false
+12806084887,23201,Avenir,48.810344,2.300378,45,true
+12943772652,22602,Place Henri Dunant - Gare RER,48.788093,2.290923,31,true
+12948189248,32023,Guy Môquet - Jean Moulin,48.940932,2.363949,30,true
+12959947458,23205,Parc des Pierrettes,48.797306,2.290997,23,false
+13341879803,22507,Châteaudun - Place de la Liberté,48.909708,2.245449,26,true
+13373712848,21514,Place de la Paix - Abbé Saint-Pierre,48.864627,2.204757,24,true
+13373758036,23204,Roland Garros - Jean Bouin,48.809461,2.28532,28,false
+13373801574,31301,Gare RER,48.89628,2.458157,30,true
+13373848216,31303,Simone Signoret - Paris,48.903601,2.465407,28,false
+13568870765,25009,Place des Arts - Jean Mermoz,48.880391,2.183216,20,true
+14623073464,21511,Marcel Monge - Marcel Dassault,48.860964,2.224673,46,true
+14813797734,31028,Raspail Barbès,48.852995,2.424739,28,true
+15066765479,22302,Gare RER - Général de Gaulle,48.933548,2.306473,41,true
+15187848239,22703,Place Jean Mermoz,48.922094,2.271835,30,true
+15189890802,21510,Fontaine du Tertre - Calvaire,48.870254,2.218778,24,true
+15550433574,51008,Martyrs de Châteaubriant - Jean Grandel,48.951432,2.211214,38,false
+15826185972,11201,Faubourg St-Antoine - Place de la Nation,48.848773,2.393606,16,true
+16043228469,1201,Perrault - Place du Louvre,48.860274,2.341247,28,true
+16043242148,24010,Charles de Gaulle - Rue de l'Alma,48.896621,2.252313,28,false
+16043282800,41304,Port - Maurice Chevalier,48.832474,2.490258,30,true
+16043316164,51007,Résistance - Romain Rolland,48.950873,2.231019,28,true
+16134083337,25010,Maréchal Leclerc de Hauteclocque - Marché Buzenval,48.858446,2.192077,30,false
+16134135570,45005,Stalingrad - Général de Gaulle,48.823451,2.496506,26,false
+16206691682,22701,Général Leclerc - République,48.915885,2.268231,30,false
+16206842336,30003,Moscou - Edouard Vaillant,48.907558,2.468984,30,false
+16210188070,30005,Convention - Campus de Bobigny,48.91492,2.417224,32,true
+16379269732,21320,Président Roosevelt - Rouget de Lisle,48.830475,2.261614,40,true
+16529895896,21329,Gare - Aristide Briand,48.821411,2.255595,29,true
+16529911795,15203,Porte de Versailles,48.832324,2.287562,28,true
+16560752067,15202,Bracion - Périphérique,48.826104,2.300455,30,true
+16659953198,21328,Verger - Colonel Guichard,48.816377,2.267038,29,true
+16659964929,8201,Arsène Houssaye - Friedland,48.874511,2.299472,29,false
+16816575934,32022,Henri Barbusse - Marcel Cachin,48.937421,2.372037,37,true
+16898865154,42030,Stéphanie Bouvard - Gambetta,48.814548,2.402439,30,true
+16899499876,26012,Jardin Modèle - Pierre Boudou,48.914867,2.305701,18,false
+16899518505,17202,Mariotte - Batignolles,48.884572,2.32147,20,true
+16930981813,21218,Gabriel Péri - Place de la Libération,48.819828,2.311736,18,true
+16931052467,30004,Jean Jaurès - Place de la Libération,48.906178,2.439146,29,false
+16965900639,3201,Payenne - Square George Caïn,48.857833,2.362264,24,false
+17018170219,23106,Pavé des Gardes - Charles Vaillant,48.811686,2.211182,20,true
+17047102542,26011,Ménil - Argenteuil,48.925902,2.27415,20,false
+17174675707,6201,Saint Pères - Saint Germain,48.85373,2.330018,0,true
+17174681330,26013,Quai du docteur Dervaux,48.910482,2.297998,26,true
+17225742003,26010,Louis Armand - Bernard Palissy,48.916974,2.313384,21,true
+17261310217,32305,Saint-Germain - Verdun,48.882877,2.433187,30,true
+17278902806,44015,Rouget de L'isle - Watteau,48.778193,2.396302,20,false
+17364417797,14201,Decrès - Alésia,48.8322,2.313907,30,true
+17364714962,19202,Marseillaise - Grenade,48.889371,2.39794,45,false
+17450286381,22208,Stalingrad - Barbara,48.809224,2.31759,20,true
+17451132826,48011,Epi d'Or - Chevilly,48.78111,2.354905,20,false
+17451195211,21327,Jean Bouin - Gouverneur Général Eboué,48.824793,2.26519,31,true
+17486274358,30002,Jean Rostand - Paul Vaillant Couturier,48.908168,2.45306,40,true
+17486828694,21323,Charlot - Stade Gabriel Voisin,48.827228,2.268123,31,true
+17486876370,21326,Moulin de Pierre - Abbé Grégoire,48.822036,2.275464,20,false
+17526921983,23304,Mairie de Sceaux,48.778917,2.288736,33,false
+17527065847,23403,Chateau,48.774661,2.313588,22,true
+17527110170,23903,Stade Gaston Bouillant,48.939959,2.327957,30,false
+17581042048,17203,Place de la Porte de Champeret,48.886062,2.2917,28,true
+17638171254,22017,Charles de Gaulle - Louis Philippe,48.881742,2.271005,28,true
+17721073284,32605,Mairie,48.879143,2.416335,20,true
+17729456391,8202,Londres - Europe,48.878619,2.324816,27,false
+17869323774,48001,Chastenet de Géry - Marcel Paul,48.800123,2.356736,25,false
+17992442278,25008,Place du 8 Mai 1945,48.871552,2.202503,18,false
+18012983979,23902,Gallieni - Lycée Charles Petitet,48.92764,2.330899,45,true
+18013073681,23107,Gare de Sèvres - Ville d'Avray,48.826262,2.200152,22,true
+18013112116,16201,Porte Dauphine,48.871139,2.274978,65,true
+18013122841,32024,Port - Confluence,48.936094,2.343617,26,false
+18013132487,12202,Charenton - Wattignies,48.836919,2.391678,40,false
+18013135935,12203,Nicolaï - Charenton,48.835479,2.392895,44,false
+18023659071,13202,Place Farhat Hached,48.825487,2.381631,28,true
+18099679477,5201,Saint-Jacques - Soufflot,48.84628,2.343079,16,true
+18175885970,17201,Porte Maillot - Perreire,48.878021,2.284237,51,true
+18206879942,19204,Rampal - Belleville,48.873115,2.379841,20,true
+18523627466,31201,Suzanne Masson,48.923307,2.384729,37,true
+18523643190,31202,Gabriel Péri - Jules Ferry,48.926183,2.39123,25,true
+18656691283,51005,Yves Farges - Route d'Enghien,48.957568,2.28345,35,true
+18660653445,51004,Général Delambre - Prebuard,48.938703,2.223417,29,false
+18749423187,21404,Jean Jaurès - Gare de Clamart,48.81322,2.271677,20,true
+18795043822,19203,Pailleron - Bouret,48.880517,2.37639,27,false
+18795078746,32304,Charcot - Benfleet,48.87837,2.440524,28,false
+18815024485,22018,Charles de Gaulle - Les Sablons,48.880988,2.271575,35,true
+18880379814,32026,Leroy des Barres - Médiathèque,48.928254,2.368172,26,true
+18890164656,13203,Square de Choisy - Eastman,48.828543,2.358308,24,false
+18908512040,7201,Place De Fontenoy - Saxe,48.850271,2.306981,18,true
+19006016846,19205,Simon Bolivar - Henri Turot,48.877475,2.373971,23,false
+19016646124,21955,Vaugirard - Verrerie,48.820881,2.236722,26,false
+19016711237,23801,Place de la Gare,48.838514,2.186614,20,true
+19016722230,23802,Raymond Poincaré - Allée de la Marche,48.838634,2.17241,23,true
+19091372977,18205,Mauroy - Cheminots,48.897715,2.357895,32,true
+19130022694,40015,Iles de Loisirs de Créteil,48.780258,2.445509,24,true
+19130603957,40004,Créteil Village,48.791224,2.46422,25,true
+19161093714,20203,Evariste Galois,48.873341,2.413354,21,false
+19179850066,40003,Centre Hospitalier Intercommunal de Créteil,48.797078,2.463801,17,true
+19179944124,40001,Hôpital Mondor,48.798922,2.453745,28,false
+19183755581,13205,Choisy - Pointe d'Ivry,48.822154,2.363371,24,false
+19183833298,18206,Albert Kahn - Duhesme,48.895623,2.345815,38,true
+19183922057,13204,Tolbiac - Boussingault,48.826178,2.342038,41,true
+19184128113,40007,Préfecture de Créteil,48.78368,2.454471,27,true
+19184196181,40014,Créteil Pointe du Lac,48.769181,2.462885,28,true
+19186120360,40010,Haut du Mont-Mesly,48.780192,2.468574,0,false
+19186208004,40012,Stade de la Habette,48.774397,2.466879,16,false
+19186237098,40013,Hôtel de Ville de Créteil,48.776995,2.455255,36,true
+19309244936,40008,Créteil Pompadour,48.773012,2.435166,44,true
+19331872653,40002,Bleuets - Bordières,48.802118,2.454369,19,true
+19331917084,40009,Lycée Saint Exupéry - Juliette Savar,48.783022,2.463736,30,false
+19331959862,40011,Bas du Mont-Mesly,48.779751,2.460837,27,true
+19331981332,40016,Sarrazins - Saussure,48.769627,2.471784,22,true
+19335882998,34014,Michelet - Dr Bauer,48.906125,2.344037,32,false
+19495443023,17204,Paul Bodin - Clichy,48.892595,2.31714,33,false
+19495456684,16202,Commandant Schloesing - Pétrarque,48.861773,2.283884,30,true
+19495480499,12204,Prague - Théophile Roussel,48.850331,2.375822,34,true
+19697757271,40005,Conservatoire Marcel Dadi,48.79009,2.453597,26,true
+19697809404,8203,Matignon - Faubourg Saint-Honoré,48.871499,2.313896,35,false
+19697937136,22019,Charles de Gaulle,48.885368,2.259562,18,true
+19858721250,40006,Université Paris Est Créteil,48.787714,2.446191,43,true
+19867354582,32306,Verdun - Carnot,48.883815,2.440266,29,false
+19867919889,28002,De Gaulle - Moulin,48.885817,2.229608,23,true
+19902592897,47008,Les Planètes,48.809294,2.459627,21,false
+19941915381,43403,Gare RER - Canadiens,48.819659,2.464408,40,true
+19989456853,23803,Sydney Bechet - Jacques Gautier,48.844373,2.188248,20,false
+20033972555,22304,ZAC des Louvresses,48.943682,2.305786,32,true
+20084863816,5202,Arbalète - Claude Bernard,48.840009,2.347523,34,false
+20235746379,15204,Square Bela Bartok,48.850984,2.284436,24,true
+20278271464,44018,Place des Ardoines,48.782904,2.40695,46,true
+20364431108,42208,Place des Marseillais,48.826606,2.405912,35,true
+20430917761,19210,Place des Fêtes - Solitaires,48.876645,2.392033,29,true
+20431005501,4201,Quai des Célestins - Henri IV,48.851291,2.362439,12,true
+20431134793,22508,Château -République,48.905905,2.253453,17,true
+20431211740,32308,Gaston Roussel - Commune de Paris,48.894441,2.432307,50,true
+20431248994,10207,Charles Robin - Grange aux Belles,48.877377,2.369846,23,true
+20431381973,31203,Henri Barbusse,48.932093,2.398288,30,false
+20432939844,27008,Labouret - Saint-Denis,48.924067,2.253916,24,true
+20440192915,45502,Larue - Lycée Pauline Roland,48.772696,2.340333,18,false
+20440340655,45504,Larue - Parc des Sports,48.76277,2.337872,30,false
+20454506987,43202,Pavé Grignon - Bretagne,48.757398,2.401247,20,false
+20458224375,2201,Vivienne - Petits Champs,48.867331,2.339144,30,false
+20458486160,19208,Sérurier - Alphonse Aulard,48.880529,2.398029,16,false
+20490738387,7202,Constant Coquelin - Invalides,48.848283,2.31575,31,true
+20491171604,47009,Charentonneau - Maison Alfort,48.809972,2.443242,28,false
+20491270292,13206,Barrault - Place de Rungis,48.822659,2.346759,49,true
+20497547989,43201,Place du Général Leclerc,48.765291,2.392657,22,true
+20512737633,51006,Lieutenant Colonel Prudhon - Repos,48.946801,2.238073,26,true
+20523046082,18204,Porte de la Chapelle - Boulevard Ney,48.900097,2.358601,52,false
+20531346153,10206,René Boulanger - Lancry,48.868769,2.359875,33,true
+20635651817,2202,Réaumur - Montmartre,48.867912,2.344872,38,false
+20636368032,5203,Victor Cousin - Cujas,48.84791,2.34249,19,true
+20636402451,7203,Martignac - Grenelle,48.858278,2.318707,25,true
+20636530104,10203,Dunkerque - Faubourg Saint-Denis,48.879591,2.357031,51,true
+20636558756,10204,Dunkerque - Maubeuge,48.880433,2.35289,35,true
+20636596293,10208,Buisson Saint-Louis - Saint-Maur,48.872274,2.373328,30,false
+20636638679,13207,Italie - Vandrezanne,48.828415,2.356478,0,true
+20636665336,13208,Tage - Italie,48.822283,2.35843,31,false
+20636765333,13209,Italie - Vistule,48.823439,2.358206,24,true
+20636823021,18208,Tourlaque - Damrémont,48.887913,2.332831,16,false
+20636986665,18209,Cloys - Ordener,48.893539,2.336443,38,false
+20637036701,19207,Jean Jaurès - Bouret,48.883145,2.371236,32,true
+20637420127,20204,Monte Cristo - Bagnolet,48.856566,2.39727,36,true
+20637435296,20205,Haxo - Darcy,48.870493,2.404957,22,false
+20682017769,30006,Pierre-Simon Girard  - Paris,48.901342,2.456019,35,true
+20689946694,22020,Charles de Gaulle - Pont de Neuilly,48.88402,2.262178,0,false
+20689981670,23305,Roossevelt - Impasse du Marché,48.777117,2.29681,20,true
+20689987843,31029,Vincennes - François Debergue,48.857498,2.437526,24,true
+20690023887,33105,Emile Augier - André Joineau,48.883155,2.40296,25,true
+20690183551,35022,Grilles - Honoré d'Estienne d'Orves,48.890439,2.406678,23,false
+20699530917,23805,Suresnes - Place du Souvenir Français,48.847008,2.19411,16,false
+20699589412,23806,Suisses - Colonel de Rochebrune,48.854407,2.19751,16,false
+20702544649,23904,Avenue de la Paix - Chaillon,48.935291,2.326089,19,false
+20702583198,30001,Hôtel de Ville - Adrienne Bolland,48.90528,2.445544,33,false
+20702781391,34015,Louis Dain - Rosiers,48.904676,2.337954,35,true
+20702936749,43101,Adrien Raynal - Verger,48.743386,2.40256,30,true
+20702946965,34501,Quai de Seine - Pont de l'île-Saint-Denis,48.935421,2.340839,25,true
+20703011127,43102,Dr Calmette,48.745457,2.408924,18,false
+20703075041,43103,Gare RER les Saules - Chandigarh,48.745654,2.416988,17,true
+20703108288,45503,Coeur de Ville - Place Nelson Mandela,48.771835,2.359385,20,true
+20706822746,40018,Chemin Des Mèches - Marc Seguin,48.784427,2.437089,27,true
+20824565291,12507,Hippodrome de Paris Vincennes,48.820485,2.450281,100,false
+20897904006,41213,Pablo Picasso - Olympiades,48.855203,2.48724,36,true
+20940948422,43203,Versailles - Résistances,48.756959,2.388576,17,true
+21372647186,24102,Versailles - Jardy,48.818291,2.165542,23,false
+21372728303,21034,Place Daydé - Ile Seguin,48.822959,2.236231,31,true
+21372781592,34016,Bateliers - Hippodrome,48.912104,2.327912,29,false
+21430456406,42031,Colonel Fabien - Sallnave,48.814608,2.40698,30,false
+21443204298,18207,Coysevox - Lamarck,48.891072,2.329342,40,true
+21443226462,24012,Paix - Ulbach,48.901924,2.26442,35,true
+21443239403,23404,Bouvier - Carnot,48.778812,2.317301,22,true
+21584689525,18501,Station Tour de France,48.883291,2.334151,200,false
+21678641363,41104,Vaillant Couturier - Desmoulins,48.79939,2.34424,20,false
+21797305137,60001,Invalides - Quai d'Orsay,48.862523,2.310176,410,false
+21797308904,60002,Concorde - Place de la Madeleine,48.870621,2.32422,409,false

@@ -1,0 +1,27 @@
+// Dev container: Agentic AI / text-to-SQL lab (offline DuckDB).
+// Zero-install fallback (GitHub Codespaces, browser only) and the same tools as on a laptop: the lab commands do not change.
+// Policy, quotas, teacher steps: ONLINE-SETUP-2027.md (course repository, next courses/communications-2027/).
+// The student repository gets a copy of this file in
+// .devcontainer/<lab>/devcontainer.json with workspaceFolder = this lab (scripts/export_student_repo.py).
+// Ready check: cd student/kit && source .venv/bin/activate && pytest -q  (30 failures = your TODOs)
+{
+  "workspaceFolder": "/workspaces/${localWorkspaceFolderBasename}/agentic-ai-2027",
+  "name": "Agentic AI / text-to-SQL lab (offline DuckDB)",
+  "image": "mcr.microsoft.com/devcontainers/python:3.12",
+  "hostRequirements": {
+    "cpus": 2,
+    "memory": "8gb",
+    "storage": "32gb"
+  },
+  "postCreateCommand": "cd student/kit && python3 -m venv .venv && .venv/bin/python -m pip install -q --upgrade pip && .venv/bin/python -m pip install -q -r requirements.txt && .venv/bin/python data/make_offline_db.py",
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "ms-python.python"
+      ],
+      "settings": {
+        "python.defaultInterpreterPath": "student/kit/.venv/bin/python"
+      }
+    }
+  }
+}

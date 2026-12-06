@@ -1,0 +1,21 @@
+version: 2
+
+seeds:
+  - name: hour_bands
+    description: Business names of the hours of the day, chosen by the operations team (a small static mapping = a typical seed).
+    columns:
+      - name: hour
+        description: Hour of the day, 0-23.
+        data_tests:
+          - unique
+          - not_null
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+                max_value: 23
+      - name: band
+        description: night, early_morning, morning_peak, daytime, evening_peak, evening.
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['night', 'early_morning', 'morning_peak', 'daytime', 'evening_peak', 'evening']

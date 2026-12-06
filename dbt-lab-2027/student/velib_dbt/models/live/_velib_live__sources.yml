@@ -1,0 +1,34 @@
+version: 2
+
+# PART 4 — the live feed. The loader now delivers the polls in BATCHES (python ../live_feed.py next).
+# Each row carries two loader columns: _batch_id and _loaded_at (UTC time of the delivery).
+sources:
+  - name: velib_live
+    description: Same Velib' feed as velib_landing, but delivered batch by batch by the loader (Part 4).
+    schema: velib_live
+    config:
+      enabled: "{{ var('part4_live') }}"
+      meta:
+        external_location: "data/live/{name}"
+      loaded_at_field: _loaded_at              # the column that says WHEN a row was loaded (not when it happened)
+      freshness:                               # dbt source freshness: is the loader still delivering?
+        warn_after: {count: 6, period: hour}
+        error_after: {count: 24, period: hour}
+    tables:
+      - name: station_status
+        description: One file per delivered batch (data/live/station_status/batch_N.parquet).
+        config:
+          meta:
+            external_location: "data/live/station_status/*.parquet"
+        columns:
+          - name: _batch_id
+            description: Number of the delivery (1, 2, 3).
+          - name: _loaded_at
+            description: UTC time at which the loader delivered the row. Event time is feed_last_updated.
+            data_tests: [not_null]
+      - name: station_information
+        description: Station reference data as of the last delivery (overwritten at each batch). Snapshotted by snap_stations.
+        config:
+          meta:
+            external_location: "data/live/station_information.parquet"
+          freshness: null                      # reference data: no freshness rule

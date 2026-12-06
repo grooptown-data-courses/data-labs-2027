@@ -1,0 +1,36 @@
+// Dev container: SQL Labs 1-2 on PostgreSQL 18 (ISEP S1-7).
+// Zero-install fallback (GitHub Codespaces, browser only) and the same tools as on a laptop: the lab commands do not change.
+// Policy, quotas, teacher steps: ONLINE-SETUP-2027.md (course repository, next courses/communications-2027/).
+// The student repository gets a copy of this file in
+// .devcontainer/<lab>/devcontainer.json with workspaceFolder = this lab (scripts/export_student_repo.py).
+// Ready check: docker compose up -d --wait && python3 tools/check_env.py  (READY for Lab 1)
+{
+  "workspaceFolder": "/workspaces/${localWorkspaceFolderBasename}/relational-labs-2027",
+  "name": "SQL Labs 1-2 on PostgreSQL 18 (ISEP S1-7)",
+  "image": "mcr.microsoft.com/devcontainers/python:3.12",
+  "features": {
+    "ghcr.io/devcontainers/features/docker-in-docker:4": {}
+  },
+  "hostRequirements": {
+    "cpus": 2,
+    "memory": "8gb",
+    "storage": "32gb"
+  },
+  "forwardPorts": [
+    5050
+  ],
+  "portsAttributes": {
+    "5050": {
+      "label": "pgAdmin",
+      "onAutoForward": "notify"
+    }
+  },
+  "postCreateCommand": "true",
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "ms-python.python"
+      ]
+    }
+  }
+}

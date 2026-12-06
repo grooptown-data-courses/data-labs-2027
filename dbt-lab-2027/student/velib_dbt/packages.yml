@@ -1,0 +1,5 @@
+# dbt packages = reusable macros and tests from the community. Installed by `dbt deps` into dbt_packages/.
+# Pinned to an exact version so that every student gets the same code (dbt writes the resolved version to package-lock.yml).
+packages:
+  - package: dbt-labs/dbt_utils
+    version: 1.4.1

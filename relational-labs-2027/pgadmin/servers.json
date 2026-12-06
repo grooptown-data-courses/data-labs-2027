@@ -1,0 +1,13 @@
+{
+  "Servers": {
+    "1": {
+      "Name": "ISEP labs (Docker)",
+      "Group": "Servers",
+      "Host": "db",
+      "Port": 5432,
+      "MaintenanceDB": "isep",
+      "Username": "isep",
+      "SSLMode": "prefer"
+    }
+  }
+}

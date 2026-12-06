@@ -1,0 +1,11 @@
+{
+  "identities": [
+    {
+      "name": "lab",
+      "credentials": [
+        { "accessKey": "lab-access-key", "secretKey": "lab-secret-key-local-only" }
+      ],
+      "actions": ["Admin", "Read", "List", "Tagging", "Write"]
+    }
+  ]
+}

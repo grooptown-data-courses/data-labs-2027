@@ -1,0 +1,174 @@
+"""Run this FIRST, before the class:   python tools/check_env.py      (from the student/ folder, venv activated)
+
+It takes about 30 seconds. The last line is READY, or NOT READY followed by the list of what is missing.
+It checks: Python version, pyspark (and that no other Spark hides it), pandas + pyarrow, Java 17+, the Python workers, the dataset,
+free disk space, a write into data/, the Spark UI port, and a real Spark job (with a Python UDF).
+"""
+import os
+import platform
+import shutil
+import socket
+import subprocess
+import sys
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent.parent          # the student/ folder
+WANT_PYSPARK = "4.3.0"                                   # = requirements.txt
+missing: list[str] = []
+
+
+def report(label: str, good: bool, detail: str = "", fix: str = "", warn_only: bool = False) -> bool:
+    tag = "OK  " if good else ("WARN" if warn_only else "FAIL")
+    print(f"  {tag} {label}" + (f"  ({detail})" if detail else ""))
+    if not good and fix:
+        print(f"       -> {fix}")
+    if not good and not warn_only:
+        missing.append(label)
+    return good
+
+
+print(f"Checking this machine for the ISEP S13 Spark lab ({platform.system()} {platform.machine()})")
+print(f"  Python used: {sys.executable}")
+
+# ---- 1. Python and pyspark -----------------------------------------------------------------------------------
+in_venv = sys.prefix != getattr(sys, "base_prefix", sys.prefix) or os.environ.get("LAB_DOCKER") == "1"  # set by compose.yaml
+report("running inside a virtual environment", in_venv, "" if in_venv else "system Python",
+       "python -m venv .venv, activate it, then pip install -r requirements.txt (LAB.md Part 0)", warn_only=True)
+try:
+    import pyspark
+    from importlib.metadata import PackageNotFoundError, metadata
+    try:
+        need = metadata("pyspark")["Requires-Python"] or ">=3.11"
+    except PackageNotFoundError:   # a pyspark found through PYTHONPATH (e.g. a Spark distribution) has no pip metadata
+        need = ">=3.11"            # = what pyspark 4.3.0 declares
+    need = need.replace(">=", "").split(",")[0]
+    need_py = tuple(int(x) for x in need.split(".")[:2])
+    py_ok = report(f"Python {need} or newer (asked by pyspark {pyspark.__version__})", sys.version_info[:2] >= need_py,
+                   platform.python_version(), "install Python 3.12, recreate the venv with it")
+    report(f"pyspark {WANT_PYSPARK} installed", pyspark.__version__ == WANT_PYSPARK, pyspark.__version__,
+           "pip install -r requirements.txt (another version may give other plans and numbers than the lab)",
+           warn_only=pyspark.__version__.split(".")[0] == "4")
+except ImportError:
+    pyspark = None
+    py_ok = False
+    report("pyspark installed", False, "not found in this Python", "activate the venv, then: pip install -r requirements.txt")
+# pandas + pyarrow: the pandas UDF of Q6 needs both; without them plain Python UDFs also lose their Arrow optimisation.
+for mod, pin in (("pandas", "2.3.3"), ("pyarrow", "26.0.1")):
+    try:
+        ver = __import__(mod).__version__
+        report(f"{mod} installed", True, ver if ver == pin else f"{ver}, requirements.txt pins {pin}")
+    except ImportError:
+        report(f"{mod} installed", False, "not found in this Python", "activate the venv, then: pip install -r requirements.txt")
+
+# Another Spark on the machine (SPARK_HOME) would be used instead of the one inside pyspark: version mismatch.
+spark_home = os.environ.get("SPARK_HOME")
+if pyspark is not None:
+    own = Path(pyspark.__file__).resolve().parent
+    # pip install (venv and Docker fallback): no SPARK_HOME. A Spark distribution: SPARK_HOME and pyspark = $SPARK_HOME/python/pyspark.
+    good = not spark_home or Path(spark_home).resolve() in (own, own.parent.parent)
+    report("SPARK_HOME unset (the Spark inside pyspark is used)", good, f"SPARK_HOME={spark_home}" if spark_home else "",
+           "unset SPARK_HOME (Windows: remove it from the environment variables), reopen the terminal")
+for var in ("PYSPARK_PYTHON", "PYSPARK_DRIVER_PYTHON"):
+    val = os.environ.get(var)
+    if val:
+        try:
+            out = subprocess.run([val, "-c", "import sys; print('%d.%d' % sys.version_info[:2])"],
+                                 capture_output=True, text=True, timeout=20).stdout.strip()
+        except OSError:
+            out = "not runnable"
+        same = out == "%d.%d" % sys.version_info[:2]
+        report(f"{var} runs the same Python version as the driver", same, f"{val} -> {out}",
+               f"unset {var} (the lab scripts set it to this Python), or point it at the venv's python")
+
+# ---- 2. Java ---------------------------------------------------------------------------------------------------
+java_home = os.environ.get("JAVA_HOME")
+exe = "java.exe" if os.name == "nt" else "java"
+java = str(Path(java_home, "bin", exe)) if java_home and Path(java_home, "bin", exe).exists() else shutil.which("java")
+java_ok = False
+if java_home and not Path(java_home, "bin", exe).exists():
+    report("JAVA_HOME points at a JDK", False, f"JAVA_HOME={java_home} has no bin/{exe}",
+           "set JAVA_HOME to the JDK folder (the one that contains bin/), or unset it")
+if java:
+    try:
+        first = subprocess.run([java, "-version"], capture_output=True, text=True, timeout=20).stderr.splitlines()[0]
+    except (OSError, IndexError, subprocess.TimeoutExpired):
+        first = ""
+    try:
+        v = first.split('"')[1]
+        major = int(v.split(".")[1] if v.startswith("1.") else v.split(".")[0].split("-")[0])
+    except (IndexError, ValueError):
+        major = 0
+    java_ok = report("Java 17 or newer (Spark 4 needs it)", major >= 17,
+                     f"{first} [{'JAVA_HOME' if java_home else 'PATH'}: {java}]",
+                     "install Temurin (Eclipse Adoptium) OpenJDK 17, set JAVA_HOME to it, reopen the terminal")
+    if major > 21:
+        report("Java version verified with Spark 4.3 (17 or 21)", False, f"Java {major}",
+               "if Spark fails to start, install Java 17 and set JAVA_HOME to it", warn_only=True)
+else:
+    report("Java installed", False, "no java on the PATH and no JAVA_HOME",
+           "install Temurin (Eclipse Adoptium) OpenJDK 17, set JAVA_HOME to it, reopen the terminal")
+
+# ---- 3. Windows only: winutils (Hadoop's helper to write files on Windows) ------------------------------------
+if os.name == "nt":
+    hh = os.environ.get("HADOOP_HOME")
+    good = bool(hh) and Path(hh, "bin", "winutils.exe").exists()
+    report("HADOOP_HOME\\bin\\winutils.exe present (Windows)", good, f"HADOOP_HOME={hh}",
+           "writing Parquet (Part 2) may fail without it: see LAB.md Part 0 'Windows', or use WSL2 / the Docker route",
+           warn_only=True)
+
+# ---- 4. Dataset, disk, write test, port --------------------------------------------------------------------------
+lake = Path(os.environ.get("LAKE", HERE / "data" / "datalake"))
+fmt = lake / "formatted" / "velib"
+n_status = len(list((fmt / "StationStatus").rglob("*.parquet"))) if fmt.exists() else 0
+n_info = len(list((fmt / "StationInformation").rglob("*.parquet"))) if fmt.exists() else 0
+report("dataset unzipped in data/datalake", (n_status, n_info) == (570, 2),
+       f"{n_status} StationStatus + {n_info} StationInformation Parquet files, expected 570 + 2",
+       "unzip dataset/velib-formatted-lake.zip into student/data (LAB.md Part 0)")
+free_gb = shutil.disk_usage(HERE).free / 1e9
+report("2 GB free on the disk", free_gb >= 2, f"{free_gb:.1f} GB free", "free some disk space")
+try:
+    probe = lake.parent / ".write_test"
+    probe.parent.mkdir(parents=True, exist_ok=True)
+    probe.write_text("ok")
+    probe.unlink()
+    report("data/ is writable", True)
+except OSError as exc:
+    report("data/ is writable", False, str(exc)[:100], "work in a folder you own (not a synced/locked folder)")
+port = int(os.environ.get("UI_PORT", "4040"))
+with socket.socket() as s:
+    free = s.connect_ex(("127.0.0.1", port)) != 0
+report(f"port {port} free for the Spark UI", free, "" if free else "in use",
+       "another Spark is running (close it); or Spark will take 4041", warn_only=True)
+
+# ---- 5. A real Spark job, with a Python worker ---------------------------------------------------------------------
+if pyspark is not None and py_ok and java_ok:
+    os.environ["PYSPARK_PYTHON"] = sys.executable
+    os.environ["PYSPARK_DRIVER_PYTHON"] = sys.executable
+    if java_home is None and java:
+        os.environ["JAVA_HOME"] = str(Path(java).resolve().parent.parent)
+    try:
+        from pyspark.sql import SparkSession
+        from pyspark.sql import functions as F
+        spark = (SparkSession.builder.master("local[2]").appName("check_env")
+                 .config("spark.log.level", "ERROR").config("spark.ui.showConsoleProgress", "false").getOrCreate())
+        total = spark.range(1000).selectExpr("sum(id)").first()[0]
+        report("Spark starts and computes in the JVM", total == 499500, f"sum(0..999) = {total}")
+        plus_one = F.udf(lambda x: x + 1, "long")
+        got = spark.range(3).select(plus_one("id").alias("y")).collect()
+        report("Python workers run (a Python UDF)", [r.y for r in got] == [1, 2, 3], str([r.y for r in got]))
+        if n_status:
+            rows = spark.read.option("recursiveFileLookup", "true").parquet(str(fmt / "StationStatus")).count()
+            report("Spark reads the dataset", rows == 114000, f"{rows} rows, expected 114000")
+        print(f"  info Spark {spark.version}, UI of a running job: {spark.sparkContext.uiWebUrl}")
+        spark.stop()
+    except Exception as exc:  # noqa: BLE001 - show any problem to the student
+        report("Spark starts", False, str(exc).strip().splitlines()[0][:160] if str(exc).strip() else type(exc).__name__,
+               "read the FAIL lines above; else show this message to the teacher")
+else:
+    report("Spark starts", False, "skipped: fix Python / pyspark / Java first")
+
+print()
+if missing:
+    print("NOT READY: missing or broken -> " + "; ".join(missing))
+    sys.exit(1)
+print("READY")

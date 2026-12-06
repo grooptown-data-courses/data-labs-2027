@@ -1,0 +1,6 @@
+# OPTIONAL, on top of requirements.txt (work-74, 2026-11-30): lets ADK and --llm litellm use
+# non-Google models: AGENT_MODEL=mistral/mistral-small-latest or ollama_chat/ministral-3:8b.
+# Tested offline with the pinned set (google-adk 2.15.1, Python 3.13): 94 passed, ADK resolves
+# 'mistral/...' to LiteLlm; no real model call made. ADK asks litellm>=1.84 (adk.dev/agents/models/litellm).
+# Never install litellm 1.82.7 or 1.82.8 (compromised releases, same ADK page).
+litellm==1.111.1

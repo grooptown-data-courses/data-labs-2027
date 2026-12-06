@@ -1,0 +1,41 @@
+// Dev container: PySpark lab (Rodez Day 1).
+// Zero-install fallback (GitHub Codespaces, browser only) and the same tools as on a laptop: the lab commands do not change.
+// Policy, quotas, teacher steps: ONLINE-SETUP-2027.md (course repository, next courses/communications-2027/).
+// The student repository gets a copy of this file in
+// .devcontainer/<lab>/devcontainer.json with workspaceFolder = this lab (scripts/export_student_repo.py).
+// Ready check: cd student && source .venv/bin/activate && python check_env.py  (All good)
+{
+  "workspaceFolder": "/workspaces/${localWorkspaceFolderBasename}/pyspark-lab",
+  "name": "PySpark lab (Rodez Day 1)",
+  "image": "mcr.microsoft.com/devcontainers/python:3.12",
+  "features": {
+    "ghcr.io/devcontainers/features/java:1": {
+      "version": "21"
+    }
+  },
+  "hostRequirements": {
+    "cpus": 4,
+    "memory": "16gb",
+    "storage": "32gb"
+  },
+  "forwardPorts": [
+    4040
+  ],
+  "portsAttributes": {
+    "4040": {
+      "label": "Spark UI",
+      "onAutoForward": "notify"
+    }
+  },
+  "postCreateCommand": "cd student && python3 -m venv .venv && .venv/bin/python -m pip install -q --upgrade pip && .venv/bin/python -m pip install -q -r requirements.txt && { [ -d data/raw ] || [ ! -f velib-lab-data.zip ] || python3 -m zipfile -e velib-lab-data.zip data; }",
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "ms-python.python"
+      ],
+      "settings": {
+        "python.defaultInterpreterPath": "student/.venv/bin/python"
+      }
+    }
+  }
+}

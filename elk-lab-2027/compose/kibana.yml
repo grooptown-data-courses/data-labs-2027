@@ -1,0 +1,20 @@
+# Kibana settings for the lab (mounted read-only into the container by docker-compose.yml).
+# ${VAR} values come from the container environment, which docker compose fills from .env.
+server.name: kibana
+server.host: "0.0.0.0"
+elasticsearch.hosts: ["http://es:9200"]
+elasticsearch.username: kibana_system
+elasticsearch.password: "${KIBANA_PASSWORD}"
+
+# 32+ character keys: needed by alerting, connectors and Agent Builder (encrypted saved objects).
+xpack.encryptedSavedObjects.encryptionKey: "${KIBANA_ENCRYPTION_KEY}"
+xpack.security.encryptionKey: "${KIBANA_ENCRYPTION_KEY}"
+xpack.reporting.encryptionKey: "${KIBANA_ENCRYPTION_KEY}"
+
+telemetry.optIn: false
+
+# IMPORTANT on a trial licence: by default Fleet indexes the documentation of every integration
+# into `.integration_knowledge` with a semantic_text field, which makes Elasticsearch download and
+# deploy the ELSER model (~1-2 GB of RAM). On a 3 GB container this got Elasticsearch OOM-killed
+# (exit 137) a few minutes after the first start (seen with 9.5.7 on 2026-11-25). The lab does not need it.
+xpack.fleet.installIntegrationsKnowledge: false

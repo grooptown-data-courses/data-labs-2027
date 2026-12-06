@@ -1,0 +1,10 @@
+data/lab.duckdb
+data/internal.duckdb
+data/*.tmp.duckdb
+data/landing/
+audit.jsonl
+.env
+__pycache__/
+*.egg-info/
+.pytest_cache/
+.llm_cache/

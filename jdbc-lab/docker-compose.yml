@@ -1,0 +1,41 @@
+# ISEP relational Lab 3 (2027): a throw-away PostgreSQL 18 with the EMP/DEPT schema of Lab 1.
+# Same image, port rule and volume layout as Labs 1-2 (../labs-2027/docker-compose.yml).
+#
+#   docker compose up -d --wait                         start (scripts in db/init run on the very first start only)
+#   docker compose exec db psql -U isep -d isep         open a psql session in the container
+#   docker compose down -v && docker compose up -d --wait
+#                                                       ONE-COMMAND RESET: wipe everything, start from scratch
+#   docker compose down                                 stop (your data is kept in the volume)
+#
+# Port already taken (the Labs 1-2 container, or a native PostgreSQL on 5432)? Stop it, or start with another port:
+#   PG_PORT=5433 docker compose up -d --wait            (PowerShell: $env:PG_PORT=5433; docker compose up -d --wait)
+# and use jdbc:postgresql://localhost:5433/isep (DB_URL environment variable, or Db.java / application.yml).
+#
+# Local lab only: user, password and database are all "isep". Never reuse this pattern for a real database.
+name: isep-lab3
+
+services:
+  db:
+    image: postgres:18.7            # pinned, same as Labs 1-2
+    environment:
+      POSTGRES_USER: isep
+      POSTGRES_PASSWORD: isep
+      POSTGRES_DB: isep
+      TZ: Europe/Paris
+      PGTZ: Europe/Paris
+    ports:
+      - "127.0.0.1:${PG_PORT:-5432}:5432"   # reachable from your laptop only, not from the network
+    volumes:
+      - pgdata:/var/lib/postgresql           # PostgreSQL 18 images keep their data UNDER this folder (not .../data)
+      - ./db/init:/docker-entrypoint-initdb.d:ro   # run once, on the very first start only
+    healthcheck:
+      # -h 127.0.0.1: during the first-start initialisation the server only listens on a Unix socket,
+      # so a TCP check stays red until the real server is up.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U isep -d isep"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+      start_period: 5s
+
+volumes:
+  pgdata:

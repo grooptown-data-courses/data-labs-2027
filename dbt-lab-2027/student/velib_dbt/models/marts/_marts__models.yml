@@ -1,0 +1,17 @@
+version: 2
+
+models:
+  - name: dim_stations
+    description: One row per known station (name, position, capacity).
+    columns:
+      - name: station_id
+        description: GBFS station id. Primary key.
+        data_tests: [unique, not_null]
+      - name: capacity
+        description: Number of docks.
+        data_tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 1
+
+# STEP 2.3: describe and test fct_station_status here (see LAB.md).

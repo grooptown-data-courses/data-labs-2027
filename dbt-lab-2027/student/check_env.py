@@ -1,0 +1,129 @@
+"""Pre-flight check of the dbt lab (DuckDB version). Uses only the Python standard library until duckdb is found.
+
+Run it from the student folder, with the lab virtual environment ACTIVATED:
+    python check_env.py
+Teachers: send this file + requirements.txt to the school a week before and ask them to run it on one machine.
+Exit code 0 = ready. Nothing here needs the network, a cloud account or admin rights.
+"""
+import importlib.metadata as md
+import os
+import platform
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+PROJECT = HERE / "velib_dbt"
+problems, warnings = [], []
+
+
+def ok(msg):
+    print(f"[ OK ] {msg}")
+
+
+def bad(msg, fix):
+    problems.append(msg)
+    print(f"[FAIL] {msg}\n       fix: {fix}")
+
+
+def warn(msg):
+    warnings.append(msg)
+    print(f"[WARN] {msg}")
+
+
+# 1. Python ---------------------------------------------------------------------------------------------
+v = sys.version_info
+print(f"Python {platform.python_version()} at {sys.executable} ({platform.system()} {platform.machine()})")
+if (3, 10) <= (v.major, v.minor) <= (3, 13):
+    ok("Python version is supported by dbt-core 1.12 (3.10 to 3.13)")
+else:
+    bad(f"Python {v.major}.{v.minor} is not supported (dbt-core 1.12 needs 3.10 to 3.13)",
+        "install Python 3.12 (python.org or the school's software centre) and recreate the venv")
+if sys.prefix == sys.base_prefix:
+    warn("no virtual environment is active: create one (python -m venv .venv) and activate it before pip install")
+
+# 2. Packages pinned in requirements.txt ----------------------------------------------------------------
+pins = {}
+req = HERE / "requirements.txt"
+if req.exists():
+    for line in req.read_text(encoding="utf-8").splitlines():
+        line = line.split("#", 1)[0].strip()
+        if "==" in line:
+            name, version = line.split("==", 1)
+            pins[name.strip()] = version.strip()
+for name, wanted in pins.items():
+    try:
+        got = md.version(name)
+    except md.PackageNotFoundError:
+        bad(f"{name} is not installed", "pip install -r requirements.txt   (with the venv activated)")
+        continue
+    if got == wanted:
+        ok(f"{name} {got}")
+    else:
+        warn(f"{name} {got} installed, the lab was tested with {wanted} (probably fine; if not: pip install -r requirements.txt)")
+
+# 3. The dbt command ------------------------------------------------------------------------------------
+dbt = shutil.which("dbt")
+if not dbt:
+    bad("the `dbt` command is not on the PATH", "activate the venv (Windows: .venv\\Scripts\\activate) and reinstall")
+else:
+    try:
+        out = subprocess.run([dbt, "--version"], capture_output=True, text=True, timeout=120,
+                             env={**os.environ, "DO_NOT_TRACK": "1"})
+        text = out.stdout + out.stderr
+        if "duckdb" in text.lower():
+            ok(f"`dbt --version` works and lists the duckdb adapter ({dbt})")
+        else:
+            bad("`dbt --version` does not list the duckdb adapter", "pip install -r requirements.txt")
+    except (OSError, subprocess.TimeoutExpired) as e:
+        bad(f"`dbt --version` failed: {e}", "reinstall: pip install --force-reinstall -r requirements.txt")
+
+# 4. DuckDB works offline (Parquet + time zones are built in) -------------------------------------------
+try:
+    import duckdb
+    con = duckdb.connect()
+    paris = con.execute("select (to_timestamp(1794783624) at time zone 'Europe/Paris')::varchar").fetchone()[0]
+    if paris.startswith("2026-11-16 00:00:24"):
+        ok(f"duckdb {duckdb.__version__}: time zones work offline (first poll = {paris} Paris time)")
+    else:
+        bad(f"duckdb time zone conversion gives {paris}", "report it to the teacher (ICU extension problem)")
+    landing = PROJECT / "data" / "landing"
+    for table, rows in [("station_status", 114000), ("station_information", 198)]:
+        f = landing / f"{table}.parquet"
+        if not f.exists():
+            bad(f"dataset file missing: {f}", "unzip the whole lab kit again (the data/landing folder is part of it)")
+            continue
+        n = con.execute(f"select count(*) from '{f.as_posix()}'").fetchone()[0]
+        if n == rows:
+            ok(f"{f.name}: {n} rows")
+        else:
+            bad(f"{f.name}: {n} rows, expected {rows}", "download the lab kit again")
+except ImportError:
+    bad("duckdb is not installed", "pip install -r requirements.txt")
+
+# 5. Project folder and profile -------------------------------------------------------------------------
+if (PROJECT / "dbt_project.yml").exists():
+    ok(f"dbt project found: {PROJECT}")
+    if (PROJECT / "profiles.yml").exists():
+        ok("velib_dbt/profiles.yml exists")
+    else:
+        warn("velib_dbt/profiles.yml does not exist yet: copy profiles.yml.example to profiles.yml (step 0.4)")
+    try:
+        probe = PROJECT / ".write_test"
+        probe.write_text("ok")
+        probe.unlink()
+        ok("the project folder is writable (dbt writes target/, logs/ and velib.duckdb there)")
+    except OSError as e:
+        bad(f"cannot write in {PROJECT}: {e}", "copy the lab kit to a folder you own (home, Desktop), not a network share")
+else:
+    bad(f"no dbt project at {PROJECT}", "run this script from the student folder of the lab kit")
+
+if " " in str(HERE) or not str(HERE).isascii():
+    warn("the path contains spaces or accents: it works, but quote it in commands (\"...\")")
+
+print()
+if problems:
+    print(f"NOT READY: {len(problems)} problem(s), {len(warnings)} warning(s).")
+    sys.exit(1)
+print(f"READY ({len(warnings)} warning(s)). Next: cd velib_dbt, then dbt debug.")

@@ -1,0 +1,33 @@
+part_id,name,kind
+P01,steel tube,raw
+P02,aluminium tube,raw
+P03,rubber,raw
+P04,copper wire,raw
+P05,lithium cell,raw
+P06,plastic pellet,raw
+P07,brake pad,raw
+P08,chain link,raw
+P09,ball bearing,raw
+P10,spoke,raw
+P11,rim strip,raw
+P12,LED,raw
+P13,microcontroller,raw
+P14,magnet,raw
+P15,screw set,raw
+P16,paint,raw
+P17,saddle foam,raw
+P18,cable housing,raw
+P19,glass fibre,raw
+P20,carbon sheet,raw
+P21,frame,assembly
+P22,wheel,assembly
+P23,brake,assembly
+P24,drivetrain,assembly
+P25,battery pack,assembly
+P26,motor,assembly
+P27,light,assembly
+P28,saddle,assembly
+P29,control unit,assembly
+P30,carbon fork,assembly
+P31,e-drive kit,assembly
+P32,wheelset,assembly

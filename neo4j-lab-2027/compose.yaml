@@ -1,0 +1,56 @@
+# Neo4j lab 2027 — one Neo4j Community server (+ an optional PostgreSQL for the comparison box)
+#
+#   docker compose up -d                       # Neo4j only (the lab)
+#   docker compose --profile sql up -d         # + PostgreSQL 18 for the recursive-CTE box (end of Part 4)
+#   docker compose down -v                     # stop and delete everything (data is reloaded from CSV)
+#
+# Browser: http://localhost:7474   Bolt: neo4j://localhost:7687   user neo4j / password neo4j-lab-2027
+# (a classroom-only password: the server listens on 127.0.0.1 only; never reuse it anywhere else)
+#
+# Ports can be changed without editing this file, e.g.  NEO4J_HTTP_PORT=17474 NEO4J_BOLT_PORT=17687 docker compose up -d
+name: ${COMPOSE_PROJECT_NAME:-neo4j-lab}
+
+services:
+  neo4j:
+    image: neo4j:2026.10.2-community          # pinned (released 2026-11-06, calendar versioning since 2025.01)
+    container_name: ${COMPOSE_PROJECT_NAME:-neo4j-lab}-neo4j
+    ports:
+      - "127.0.0.1:${NEO4J_HTTP_PORT:-7474}:7474"
+      - "127.0.0.1:${NEO4J_BOLT_PORT:-7687}:7687"
+    environment:
+      NEO4J_AUTH: neo4j/neo4j-lab-2027
+      # GDS (Community Edition, GPLv3) and APOC Core ship inside the image (/var/lib/neo4j/products and /labs):
+      # NEO4J_PLUGINS copies them into /plugins at start-up, no download needed.
+      NEO4J_PLUGINS: '["graph-data-science", "apoc"]'
+      NEO4J_dbms_security_procedures_unrestricted: "gds.*,apoc.*"
+      NEO4J_server_memory_heap_initial__size: 512m
+      NEO4J_server_memory_heap_max__size: 1G
+      NEO4J_server_memory_pagecache_size: 512m
+      # Cypher 25 = the current Cypher (GQL-aligned features). The neo4j.conf shipped in this image already sets it;
+      # set explicitly so the lab behaves the same with another image.
+      NEO4J_db_query_default__language: CYPHER_25
+      # Backstop for runaway queries (Part 6.5). Measured on 2026.10.2: a runaway shortest-path query is MARKED
+      # terminated at the timeout but only stops minutes later. If a query hangs: docker compose restart neo4j
+      NEO4J_db_transaction_timeout: 120s
+    volumes:
+      - ./data:/import:ro                     # LOAD CSV 'file:///stations.csv' reads data/stations.csv
+    healthcheck:
+      test: ["CMD-SHELL", "cypher-shell -u neo4j -p neo4j-lab-2027 'RETURN 1' >/dev/null 2>&1"]
+      interval: 5s
+      timeout: 10s
+      retries: 30
+      start_period: 20s
+
+  postgres:
+    profiles: ["sql"]
+    image: postgres:18.7                      # pinned; only for the comparison box (end of Part 4)
+    container_name: ${COMPOSE_PROJECT_NAME:-neo4j-lab}-postgres
+    ports:
+      - "127.0.0.1:${PG_PORT:-5432}:5432"
+    environment:
+      POSTGRES_USER: lab
+      POSTGRES_PASSWORD: lab
+      POSTGRES_DB: velib
+    volumes:
+      - ./data:/data:ro
+      - ./student/sql:/sql:ro

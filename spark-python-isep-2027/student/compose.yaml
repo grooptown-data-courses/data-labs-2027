@@ -1,0 +1,37 @@
+# ISEP S13 Spark lab: FALLBACK route (use it only if the venv route of LAB.md Part 0 fails on your laptop).
+# One container = Python 3.12 + Java 17 + requirements.txt (PySpark 4.3.0, pandas, pyarrow): the same versions as the
+# venv route, nothing else to install on your laptop. The first command builds the image from ./Dockerfile
+# (about 1 GB download, a few minutes: do it at home); the next ones start in seconds.
+# (Teacher note 2026-12-04: this file and the Dockerfile were written but NOT run yet; tell your teacher if a command fails.)
+#   docker compose run --rm --service-ports spark python3 tools/check_env.py         -> must end with READY
+#   docker compose run --rm --service-ports shell                                     -> the Python shell of Part 1, UI http://localhost:4040
+#   docker compose run --rm --service-ports spark python3 tools/run_job.py 20261116   -> the Part 2 job (spark-submit)
+# This folder is mounted on /lab in the container: data/datalake/ is your lake, what Spark writes there stays on your disk.
+# Linux only: if Spark cannot write into data/, run  export LAB_USER="$(id -u):$(id -g)"  before docker compose.
+x-spark: &spark
+  build: .                                                    # ./Dockerfile (only requirements.txt is copied in)
+  image: isep-s13-spark:4.3.0                                 # local name of the built image
+  user: "${LAB_USER:-185:185}"                                # 185 = the image's "spark" user
+  entrypoint: ["bash", "/lab/tools/lab_entrypoint.sh"]         # gives a LAB_USER uid a name, else Hadoop fails "Invalid UID"
+  working_dir: /lab
+  volumes:
+    - ./:/lab
+  tmpfs:
+    - /tmp:size=2g,exec,mode=1777   # Spark's scratch space in RAM: works even when Docker's disk is full
+  environment:
+    HOME: /tmp                    # writable home whatever the user id
+    HADOOP_USER_NAME: spark       # Hadoop needs a user name, even for a user id unknown to the image
+    SPARK_USER: spark
+    LAKE: /lab/data/datalake
+    LAB_DOCKER: "1"               # tells tools/check_env.py that no venv is needed here
+    TZ: Europe/Paris
+  ports:
+    - "127.0.0.1:${UI_PORT:-4040}:4040"   # Spark UI
+
+services:
+  shell:
+    <<: *spark
+    command: ["python3", "-i", "tools/shell.py"]
+  spark:
+    <<: *spark
+    command: ["bash"]

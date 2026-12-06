@@ -1,0 +1,123 @@
+# Setup guide (students): Elasticsearch + Kibana 9.5.7 for the ELK lab 2027
+
+Do this **before** the session (30 min, including a ~2 GB download: the Elasticsearch image is 1.04 GB). You are ready when
+`python tools/check_env.py` prints `READY` (core lab) or `python tools/check_env.py --advanced` prints `READY`
+(advanced lab).
+
+Two ways to get a cluster. **Option 1 (local Docker) is the default**: it is free, needs no account and works
+offline. Option 2 (Elastic Cloud trial) is the fallback when your laptop is too small.
+
+## 0. What you need on your laptop
+
+| | Core lab (ISEP) | Advanced lab (Telecom) |
+|---|---|---|
+| RAM given to Docker | ≥ 5 GB | ≥ 6 GB for the stack alone, **8 GB recommended** (local embedding model) |
+| Free disk | ~5 GB | ~6 GB |
+| Software | Docker Desktop (macOS / Windows) or Docker Engine + compose plugin (Linux); Python ≥ 3.10; a browser | same |
+
+Docker Desktop: *Settings > Resources > Memory*. With 8 GB of RAM in total on the laptop, the advanced profile is
+tight: close the browser tabs you do not need, or use option 2.
+
+Check your Python first: `python3 --version` must print **3.10 or newer** (the `elasticsearch` 9.x client requires it).
+**macOS:** the stock `/usr/bin/python3` is 3.9 and pip then fails with "No matching distribution found for
+elasticsearch"; install a newer Python with Homebrew (`brew install python@3.12`, then use `python3.12`) or the
+installer from python.org, and create the venv with that interpreter (`python3.12 -m venv .venv`).
+
+Python packages (in a virtual environment):
+```bash
+python3 -m venv .venv                # or python3.12 / python.exe (Windows): any Python >= 3.10
+source .venv/bin/activate            # Windows: .venv\Scripts\activate
+pip install "elasticsearch>=9.5,<10"
+```
+The lab scripts use only this client and the standard library.
+
+Lab data: the Vélib' replay `velib-lab-data.zip` (3 MB, the same file as the PySpark lab). Put it in `data/` (or keep the
+course repository layout, where it is found in `../pyspark-lab/dataset/`). The other data files are already in `data/`.
+
+## Option 1 (default): local Docker Compose
+
+```bash
+cd compose
+python make_env.py                 # core lab
+# or: python make_env.py --advanced   (advanced lab: ES 4 GB, heap 768 MB, 2 GB for ML models)
+docker compose up -d               # first time: downloads the images, then ~1-2 min to start
+cd ..
+python tools/check_env.py          # or --advanced
+```
+
+- `make_env.py` writes `compose/.env` with **random passwords** (user `elastic`). This file is git-ignored: never commit
+  it and never paste it anywhere. To read your password: open `compose/.env` (`ELASTIC_PASSWORD=…`).
+- Elasticsearch: http://localhost:9200 · **Kibana: http://localhost:5601**, log in as `elastic` with that password.
+- Ports are bound to `127.0.0.1` only: nobody else on the Wi-Fi can reach your cluster. Busy ports? Use
+  `python make_env.py --force --es-port 9201 --kibana-port 5602` and then `docker compose down -v` before `up -d` again.
+- Security is on (user + password), but plain HTTP without TLS. This is the same trade-off as Elastic's own `start-local`
+  script. Fine on localhost, **never in production**.
+- The cluster starts with a **30-day trial licence** (all features). The core lab works on the free Basic licence
+  (tested). The **advanced lab needs a live trial**: on Basic, the local ML model, semantic search, RRF and Agent
+  Builder are refused (HTTP 403). The 30 days run from the first start, so **create the cluster less than 30 days
+  before the session**. `docker compose down -v` deletes the data **and** the trial, and the next `up -d` starts
+  a new one.
+- Cluster on the free Basic licence (your own install, or `LICENSE=basic` in `.env`)? Start the 30-day trial once,
+  in Kibana Dev Tools: `POST _license/start_trial?acknowledge=true` (answer `"trial_was_started": true`; check with
+  `GET _license`). It works only once per cluster: a second call answers HTTP 403 "Trial was already activated".
+
+Daily use:
+```bash
+docker compose stop        # free the RAM, keep everything
+docker compose start
+docker compose down -v     # delete everything (data, trial): start again from scratch
+```
+
+### Troubleshooting
+
+| Symptom | Cause / fix |
+|---|---|
+| `check_env` FAIL on Elasticsearch, `docker compose ps` shows `es` exited with code 137 | out of memory: give Docker more RAM, close other containers, or use option 2 |
+| Kibana "server is not ready yet" | wait 1–2 min after `up -d`; `docker compose logs -f kibana` |
+| `kibana` exited with code 137 or restarts in a loop (`docker compose ps`) | Kibana hit its memory cap. The cap is 2 GiB since 2026-11-28 (it peaked at 1.30 of 1.465 GiB before). An older `.env` still says `KIBANA_MEM_LIMIT=1500m`: change it to `2g`, then `docker compose up -d kibana`. Check with `docker stats --no-stream` |
+| Advanced lab: a second model (ELSER, Elastic Rerank) is refused with HTTP 429, or the node is killed | the lab keeps **one ML model at a time**: E5 (~1.5 GB), ELSER (~2.1 GB) and Elastic Rerank (~1.8 GB) do not fit together. Stop the one you no longer need (`POST _ml/trained_models/<deployment_id>/deployment/_stop`) before starting the next. ELSER and the reranker are shown by the teacher from recorded outputs |
+| `make_env.py` refuses: `.env exists` | you already have one: keep it. `--force` makes new passwords, so then do `docker compose down -v` (the old volume keeps the old passwords) |
+| Advanced lab: model deployment refused (HTTP 429, "not enough memory") | you started with the core profile: `python make_env.py --advanced --force`, `docker compose down -v`, `up -d` |
+| Advanced lab: indexing fails with HTTP 409 "inference canceled as process is stopping" | the laptop ran out of RAM and Linux killed the model process. Free memory (other containers, apps), then redo the step |
+| Apple Silicon / ARM | nothing to do: the images are multi-architecture (arm64 + amd64) |
+
+## Option 2: Elastic Cloud trial (alternative)
+
+- **14-day free trial, no credit card**, from https://www.elastic.co/cloud/cloud-trial-overview (checked 2026-11-25).
+- Create a deployment (hosted Elasticsearch, the same 9.x version as the lab if offered; pick a European region),
+  then in Kibana create an **API key** (Stack Management > API keys) and note the Elasticsearch and Kibana endpoints.
+- Point the lab scripts at it, instead of `compose/.env`:
+  ```bash
+  export ES_URL=https://<your-deployment>.es.<region>.<provider>.elastic.cloud:443
+  export KIBANA_URL=https://<your-deployment>.kb.<region>.<provider>.elastic.cloud:443
+  export ES_API_KEY=<the "encoded" value>        # never commit it
+  python tools/check_env.py --advanced
+  ```
+- Limits we could **not** verify (check them on the trial page when you sign up): the exact size of the trial
+  deployment, the ML capacity it gives for the embedding model, and what happens to the data after 14 days.
+  After the trial the deployment costs money: **delete it** at the end of the course.
+- Some details differ from local: the preconfigured inference endpoints may run on Elastic's managed inference service
+  instead of your own nodes. The lab's `lab-e5-small` endpoint (service `elasticsearch`) needs ML capacity in the
+  deployment.
+
+## Check
+
+```text
+$ python tools/check_env.py --advanced
+[OK  ] Python >= 3.10: 3.12.x
+[OK  ] elasticsearch Python client 9.x: 9.5.1
+[OK  ] Docker memory >= 6 GB: …
+[OK  ] compose/.env exists
+[OK  ] Elasticsearch 9.x: 9.5.7
+[OK  ] cluster health: green
+[OK  ] licence for semantic_text / RRF / local ML: trial
+[OK  ] ML memory for multilingual-e5-small (~1.5 GB): 2048mb
+[OK  ] Kibana at http://127.0.0.1:5601: 9.5.7 available
+[OK  ] Agent Builder API: HTTP 200
+[OK  ] velib-lab-data.zip: …
+…
+READY
+```
+(`yellow` = an index asks for a replica, which a single node can never allocate: harmless here, but every lab
+index sets `"number_of_replicas": 0` to stay `green`.)
+`check_env.py` never prints a password or a key. If something FAILs, its line tells you what to do.

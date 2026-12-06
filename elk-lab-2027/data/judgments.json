@@ -1,0 +1,29 @@
+{
+ "_about": "Graded relevance judgments for tickets.json (0 = not relevant, 3 = exactly the problem). Written by the lab author before running any search engine on the corpus. Unlisted tickets are 0. Use them for nDCG@10 / recall@10 (advanced lab, part B2).",
+ "queries": [
+  {"id": "Q01", "lang": "en", "text": "bike will not unlock from the dock",
+   "ratings": {"T001": 3, "T002": 3, "T012": 3, "T028": 3, "T050": 3, "T056": 3, "T044": 2, "T040": 2, "T018": 1, "T035": 1, "T063": 1}},
+  {"id": "Q02", "lang": "en", "text": "electric bike battery dead",
+   "ratings": {"T003": 3, "T019": 3, "T013": 2, "T033": 2, "T046": 2, "T059": 2, "T029": 1}},
+  {"id": "Q03", "lang": "en", "text": "card payment refused at the kiosk",
+   "ratings": {"T005": 3, "T015": 3, "T047": 3, "T058": 3, "T025": 2, "T037": 2}},
+  {"id": "Q04", "lang": "en", "text": "no bikes available during the morning rush",
+   "ratings": {"T004": 3, "T034": 3, "T038": 3, "T023": 1, "T054": 1, "T029": 1}},
+  {"id": "Q05", "lang": "en", "text": "cannot return my bike because the station is full",
+   "ratings": {"T008": 3, "T017": 3, "T031": 3, "T042": 3, "T051": 3, "T062": 3, "T018": 1, "T035": 1}},
+  {"id": "Q06", "lang": "en", "text": "flat tyre",
+   "ratings": {"T006": 3, "T022": 3, "T030": 1}},
+  {"id": "Q07", "lang": "en", "text": "brakes do not work",
+   "ratings": {"T007": 3, "T036": 3}},
+  {"id": "Q08", "lang": "en", "text": "vandalism, graffiti and broken glass",
+   "ratings": {"T009": 3, "T039": 3, "T053": 3, "T024": 2, "T030": 1}},
+  {"id": "Q09", "lang": "en", "text": "the app shows the wrong number of bikes",
+   "ratings": {"T010": 3, "T027": 3, "T055": 3, "T049": 1}},
+  {"id": "Q10", "lang": "en", "text": "dangerous access to the station",
+   "ratings": {"T011": 3, "T032": 3, "T043": 2, "T057": 2, "T021": 2}},
+  {"id": "Q11", "lang": "fr", "text": "vélo bloqué à la borne",
+   "ratings": {"T001": 3, "T002": 3, "T012": 3, "T028": 3, "T050": 3, "T056": 3, "T044": 2, "T040": 2, "T018": 1, "T035": 1, "T063": 1}},
+  {"id": "Q12", "lang": "en", "text": "chain problem",
+   "ratings": {"T016": 3, "T052": 3}}
+ ]
+}

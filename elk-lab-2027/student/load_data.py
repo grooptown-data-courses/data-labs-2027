@@ -1,0 +1,166 @@
+"""Load the lab data into Elasticsearch with the bulk API (official Python client).
+
+    python load_data.py stations   [--index velib-stations]     # 1 526 real stations (search, geo)
+    python load_data.py station-ref [--index velib-station-ref] # 198 reference rows of the replay dataset (enrich)
+    python load_data.py status     [--target velib-status] [--limit-files N] [--pipeline NAME]
+    python load_data.py tickets    [--index velib-tickets] [--pipeline NAME]
+
+Create the index / template / pipeline FIRST (Dev Tools, see LAB.md): this script only sends documents.
+
+`status` replays the 572 polls of the replay dataset (velib-lab-data.zip, the same data as the PySpark,
+Kafka and Structured Streaming labs) in time order. Every station of every poll becomes one document,
+sent *as the feed gives it* (+ `poll_ts` and `poll_file`): cleaning is the ingest pipeline's job.
+Documents get a deterministic `_id` = "<station_id>-<poll_ts>" and op_type `create`, so a poll that is
+sent twice is refused (HTTP 409) instead of being counted twice: idempotent loading.
+
+Requires: pip install "elasticsearch>=9.5,<10"
+"""
+from __future__ import annotations
+
+import argparse
+import collections
+import json
+import os
+import sys
+import zipfile
+from pathlib import Path
+
+from elasticsearch import helpers
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+import labenv  # noqa: E402
+
+LAB = HERE.parent
+ZIP_CANDIDATES = [
+    os.environ.get("LAB_ZIP", ""),
+    str(LAB / "data" / "velib-lab-data.zip"),
+    str(LAB.parent / "pyspark-lab" / "dataset" / "velib-lab-data.zip"),
+]
+STATIONS_FILE = LAB / "data" / "station_information_2026-11-23.json"
+TICKETS_FILE = LAB / "data" / "tickets.json"
+
+
+def find_zip() -> Path:
+    for c in ZIP_CANDIDATES:
+        if c and Path(c).exists():
+            return Path(c)
+    raise SystemExit("velib-lab-data.zip not found: put it in data/ or set LAB_ZIP=/path/to/velib-lab-data.zip")
+
+
+def station_doc(s: dict) -> dict:
+    return {
+        "station_id": str(s["station_id"]),
+        "station_code": s.get("stationCode"),
+        "name": s["name"].strip(),
+        "location": {"lat": s["lat"], "lon": s["lon"]},
+        "capacity": s["capacity"],
+        "rental_methods": s.get("rental_methods") or [],
+    }
+
+
+def report(results) -> collections.Counter:
+    c: collections.Counter = collections.Counter()
+    first_errors = []
+    for ok, item in results:
+        op = next(iter(item.values()))
+        status = op.get("status")
+        err = op.get("error") or {}
+        if status == 409 and err.get("type") != "version_conflict_engine_exception":
+            status = "409-other"  # NOT a duplicate (e.g. the ML model is busy or restarting): show it
+        c[status] += 1
+        if not ok and status != 409 and len(first_errors) < 3:
+            first_errors.append(err)
+    for e in first_errors:
+        print("  error:", json.dumps(e)[:400])
+    return c
+
+
+def bulk(es, actions):
+    return report(helpers.streaming_bulk(es, actions, chunk_size=2000, raise_on_error=False,
+                                         raise_on_exception=False))
+
+
+def load_stations(es, a):
+    data = json.loads(STATIONS_FILE.read_text(encoding="utf-8"))["data"]["stations"]
+    acts = ({"_index": a.index, "_id": str(s["station_id"]), "_source": station_doc(s)} for s in data)
+    c = bulk(es, acts)
+    es.indices.refresh(index=a.index)
+    print(f"stations: {len(data)} sent -> {dict(c)}; count in {a.index} = {es.count(index=a.index)['count']}")
+
+
+def load_station_ref(es, a):
+    with zipfile.ZipFile(find_zip()) as z:
+        name = next(n for n in z.namelist() if n.endswith("station_information.json"))
+        data = json.loads(z.read(name))["data"]["stations"]
+    acts = ({"_index": a.index, "_id": str(s["station_id"]), "_source": station_doc(s)} for s in data)
+    c = bulk(es, acts)
+    es.indices.refresh(index=a.index)
+    print(f"station-ref: {len(data)} sent -> {dict(c)}; count in {a.index} = {es.count(index=a.index)['count']}")
+
+
+def load_status(es, a):
+    corrupt, polls, docs_sent = [], 0, 0
+
+    def actions():
+        nonlocal polls, docs_sent
+        with zipfile.ZipFile(find_zip()) as z:
+            names = sorted(n for n in z.namelist() if "/station_status/" in n and n.endswith(".json"))
+            if a.limit_files:
+                names = names[: a.limit_files]
+            for n in names:
+                try:
+                    poll = json.loads(z.read(n))
+                except json.JSONDecodeError as e:  # truncated file: report it, keep going
+                    corrupt.append(f"{Path(n).name} ({e.msg})")
+                    continue
+                polls += 1
+                ts = poll["lastUpdatedOther"]
+                for st in poll["data"]["stations"]:
+                    doc = dict(st, poll_ts=ts, poll_file=Path(n).name)
+                    docs_sent += 1
+                    act = {"_op_type": "create", "_index": a.target, "_id": f"{st['station_id']}-{ts}", "_source": doc}
+                    if a.pipeline:
+                        act["pipeline"] = a.pipeline
+                    yield act
+
+    c = bulk(es, actions())
+    es.indices.refresh(index=a.target)
+    print(f"status: {polls} polls read, {docs_sent} documents sent")
+    print(f"  created (201): {c.get(201, 0)}  duplicates refused (409): {c.get(409, 0)}  other: "
+          f"{ {k: v for k, v in c.items() if k not in (201, 409)} }")
+    print(f"  unreadable files skipped: {len(corrupt)} {corrupt}")
+    print(f"  count in {a.target} = {es.count(index=a.target)['count']}")
+
+
+def load_tickets(es, a):
+    data = json.loads(TICKETS_FILE.read_text(encoding="utf-8"))["tickets"]
+
+    def acts():
+        for t in data:
+            act = {"_index": a.index, "_id": t["ticket_id"], "_source": t}
+            if a.pipeline:
+                act["pipeline"] = a.pipeline
+            yield act
+
+    c = bulk(es, acts())
+    es.indices.refresh(index=a.index)
+    print(f"tickets: {len(data)} sent -> {dict(c)}; count in {a.index} = {es.count(index=a.index)['count']}")
+
+
+def main() -> None:
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = p.add_subparsers(dest="cmd", required=True)
+    s = sub.add_parser("stations"); s.add_argument("--index", default="velib-stations")
+    s = sub.add_parser("station-ref"); s.add_argument("--index", default="velib-station-ref")
+    s = sub.add_parser("status"); s.add_argument("--target", default="velib-status")
+    s.add_argument("--limit-files", type=int, default=0); s.add_argument("--pipeline")
+    s = sub.add_parser("tickets"); s.add_argument("--index", default="velib-tickets"); s.add_argument("--pipeline")
+    a = p.parse_args()
+    es = labenv.es_client(request_timeout=300)
+    {"stations": load_stations, "station-ref": load_station_ref, "status": load_status,
+     "tickets": load_tickets}[a.cmd](es, a)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

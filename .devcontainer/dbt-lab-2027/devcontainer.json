@@ -1,0 +1,36 @@
+// Dev container: dbt lab (Rodez Day 2, Telecom 25/01, ISEP S13), DuckDB target.
+// Zero-install fallback (GitHub Codespaces, browser only) and the same tools as on a laptop: the lab commands do not change.
+// Policy, quotas, teacher steps: ONLINE-SETUP-2027.md (course repository, next courses/communications-2027/).
+// The student repository gets a copy of this file in
+// .devcontainer/<lab>/devcontainer.json with workspaceFolder = this lab (scripts/export_student_repo.py).
+// Ready check: cd student && source .venv/bin/activate && python check_env.py  (READY)
+{
+  "workspaceFolder": "/workspaces/${localWorkspaceFolderBasename}/dbt-lab-2027",
+  "name": "dbt lab (Rodez Day 2, Telecom 25/01, ISEP S13), DuckDB target",
+  "image": "mcr.microsoft.com/devcontainers/python:3.12",
+  "hostRequirements": {
+    "cpus": 2,
+    "memory": "8gb",
+    "storage": "32gb"
+  },
+  "forwardPorts": [
+    8080
+  ],
+  "portsAttributes": {
+    "8080": {
+      "label": "dbt docs",
+      "onAutoForward": "notify"
+    }
+  },
+  "postCreateCommand": "cd student && python3 -m venv .venv && .venv/bin/python -m pip install -q --upgrade pip && .venv/bin/python -m pip install -q -r requirements.txt",
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "ms-python.python"
+      ],
+      "settings": {
+        "python.defaultInterpreterPath": "student/.venv/bin/python"
+      }
+    }
+  }
+}

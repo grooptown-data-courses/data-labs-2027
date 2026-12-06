@@ -1,0 +1,30 @@
+# Copy this file to profiles.yml IN THIS FOLDER (next to dbt_project.yml):
+#     cp profiles.yml.example profiles.yml          (Windows: copy profiles.yml.example profiles.yml)
+# dbt looks for profiles.yml in the current folder first, then in ~/.dbt/.
+# profiles.yml is personal (it can hold credentials): never commit it. This one holds NO secret.
+velib_dbt:
+  target: duckdb                # default target. Switch with:  dbt build --target bigquery
+  outputs:
+
+    # 1) DuckDB: a single local file, no account, no network. The default for the lab.
+    duckdb:
+      type: duckdb
+      path: velib.duckdb        # the warehouse is this file; delete it to start from scratch
+      schema: main
+      threads: 4
+
+    # 2) BigQuery on the teacher's GCP project. NOT the default: use it only when the teacher says so.
+    #    Authentication = your own Google account through Application Default Credentials (no key file):
+    #        gcloud auth application-default login
+    #    The teacher must have granted your account BigQuery access on the project (see the teacher README).
+    #    Nothing else in the project changes: the SQL uses cross-database macros where the dialects differ.
+    bigquery:
+      type: bigquery
+      method: oauth                         # = Application Default Credentials. Never a service-account key file.
+      project: grooptown-dbt-tp             # where your models are built and the queries are billed
+      dataset: "{{ env_var('DBT_STUDENT_DATASET') }}"   # YOUR dataset, e.g. export DBT_STUDENT_DATASET=dbt_ada_lovelace
+      location: EU
+      threads: 4
+      job_execution_timeout_seconds: 300
+      priority: interactive
+      maximum_bytes_billed: 1000000000       # 1 GB per query: a safety net (the whole lab reads a few MB)

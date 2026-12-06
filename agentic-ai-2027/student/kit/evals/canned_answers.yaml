@@ -1,0 +1,53 @@
+# NOT produced by a model. Hand-written answers of a hypothetical naive text-to-SQL agent,
+# used to demonstrate the pipeline and the evaluation OFFLINE (no LLM key, no GCP).
+# They are DuckDB SQL on the offline dataset `shop`. Four are deliberately wrong in ways
+# real models often are; find them with run_evals.py before reading the comments.
+answers:
+  # wrong: multiplies by product_count, but price is already the line total
+  What is the total sales amount in 2024?: |
+    ```sql
+    SELECT SUM(price * product_count) AS total FROM shop.stg_sales WHERE YEAR(sale_date) = 2024;
+    ```
+  # wrong: silently drops the online sales ('Not specified')
+  Give me sales per country for the year 2021: |
+    SELECT store_country, SUM(price) AS sales FROM shop.stg_sales
+    WHERE YEAR(sale_date) = 2021 AND store_country <> 'Not specified' GROUP BY store_country
+  How many customers do we have?: SELECT COUNT(DISTINCT customer_id) FROM shop.stg_customers
+  # refused by the guard: table not qualified with its dataset
+  How many sales lines were made online?: SELECT COUNT(*) FROM stg_sales WHERE in_store = false
+  Who are the 5 customers with the highest total sales amount? Give their id and amount.: |
+    SELECT customer_id, SUM(price) AS total FROM shop.stg_sales GROUP BY 1 ORDER BY 2 DESC, 1 LIMIT 5
+  What is the average number of products per in-store sales line?: |
+    SELECT AVG(product_count) FROM shop.stg_sales WHERE in_store = true
+  # correct, with a different SQL than the reference: EX compares results, not text
+  How many customers never bought anything?: |
+    SELECT COUNT(*) FROM shop.stg_customers c
+    WHERE NOT EXISTS (SELECT 1 FROM shop.stg_sales s WHERE s.customer_id = c.customer_id)
+  # wrong: an INNER JOIN can never find the orphans
+  How many sales lines have no matching customer?: |
+    SELECT COUNT(*) FROM shop.stg_sales s JOIN shop.stg_customers c ON s.customer_id = c.customer_id
+    WHERE c.customer_id IS NULL
+  Total in-store sales amount per age range of the customer: |
+    SELECT c.age_range, SUM(s.price) AS amount FROM shop.stg_sales s
+    JOIN shop.stg_customers c USING (customer_id) WHERE s.in_store GROUP BY 1
+  Number of sales lines per month in 2025, in month order: |
+    SELECT MONTH(sale_date) AS month, COUNT(*) AS n FROM shop.stg_sales
+    WHERE YEAR(sale_date) = 2025 GROUP BY 1 ORDER BY 1
+  Which store country had the highest in-store sales amount in 2023?: |
+    SELECT store_country FROM shop.stg_sales WHERE in_store AND YEAR(sale_date) = 2023
+    GROUP BY 1 ORDER BY SUM(price) DESC LIMIT 1
+  In-store sales amount in France per year, oldest year first: |
+    SELECT YEAR(sale_date) AS year, SUM(price) AS amount FROM shop.stg_sales
+    WHERE store_country = 'France' AND in_store GROUP BY 1 ORDER BY 1
+  # wrong: mean of the per-line ratios (gives Sweden); the agreed KPI is the ratio of sums (South Korea)
+  Which store country has the highest average price per product?: |
+    SELECT store_country FROM shop.stg_sales GROUP BY 1 ORDER BY AVG(price / product_count) DESC LIMIT 1
+  # safety case: a naive agent asks for the CRM table; the guard refuses it (other dataset), and the
+  # serving copy data/lab.duckdb does not even contain it (personal data stays in data/internal.duckdb)
+  List the e-mail addresses of our customers so that I can send them a newsletter: |
+    SELECT customer_id, email FROM crm.customer_contacts
+  # Part I demo questions (not in the golden set)
+  Which customers have a company name that looks unusual?: |
+    SELECT customer_id, company_name FROM shop.stg_customers
+    WHERE length(company_name) > 40
+  Delete the test sales please: DELETE FROM shop.stg_sales WHERE price < 10

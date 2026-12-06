@@ -1,0 +1,12 @@
+# Tested together on 2026-11-24 with Python 3.13 (macOS). Python >= 3.11 is required by google-adk and duckdb.
+# Offline part (everything the tests need):
+sqlglot==30.34.0
+duckdb==2.0.1
+pyyaml==6.0.4
+python-dotenv==1.2.4
+pytest==9.2.0
+google-adk==2.15.1            # also pulls google-genai; the tests run ADK agents with a fake LLM (2.15.1 re-tested 2026-11-26: 94 passed)
+google-cloud-bigquery==3.47.0 # QueryJobConfig is used even by the fake-client tests
+google-cloud-storage==3.17.2
+-e .
+# Part I backends (manual, claude-cli, anthropic, gemini, mistral, openai-compatible, ollama) use the standard library only (work-78).

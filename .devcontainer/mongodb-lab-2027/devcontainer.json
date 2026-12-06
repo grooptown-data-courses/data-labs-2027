@@ -1,0 +1,27 @@
+// Dev container: MongoDB lab (ISEP S9).
+// Zero-install fallback (GitHub Codespaces, browser only) and the same tools as on a laptop: the lab commands do not change.
+// Policy, quotas, teacher steps: ONLINE-SETUP-2027.md (course repository, next courses/communications-2027/).
+// The student repository gets a copy of this file in
+// .devcontainer/<lab>/devcontainer.json with workspaceFolder = this lab (scripts/export_student_repo.py).
+// Ready check: python3 tools/check_env.py && docker compose up -d && python3 tools/check_env.py  (All good)
+{
+  "workspaceFolder": "/workspaces/${localWorkspaceFolderBasename}/mongodb-lab-2027",
+  "name": "MongoDB lab (ISEP S9)",
+  "image": "mcr.microsoft.com/devcontainers/python:3.12",
+  "features": {
+    "ghcr.io/devcontainers/features/docker-in-docker:4": {}
+  },
+  "hostRequirements": {
+    "cpus": 2,
+    "memory": "8gb",
+    "storage": "32gb"
+  },
+  "postCreateCommand": "{ [ -d data/raw ] || [ ! -f velib-lab-data.zip ] || python3 -m zipfile -e velib-lab-data.zip data; }",
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "ms-python.python"
+      ]
+    }
+  }
+}

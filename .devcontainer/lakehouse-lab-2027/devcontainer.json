@@ -1,0 +1,41 @@
+// Dev container: Lakehouse lab (Iceberg on S3, Telecom, Rodez, ISEP).
+// Zero-install fallback (GitHub Codespaces, browser only) and the same tools as on a laptop: the lab commands do not change.
+// Policy, quotas, teacher steps: ONLINE-SETUP-2027.md (course repository, next courses/communications-2027/).
+// The student repository gets a copy of this file in
+// .devcontainer/<lab>/devcontainer.json with workspaceFolder = this lab (scripts/export_student_repo.py).
+// Ready check: docker compose up -d --build && python3 tools/check_setup.py  (READY; it also runs tools/check_env.py)
+{
+  "workspaceFolder": "/workspaces/${localWorkspaceFolderBasename}/lakehouse-lab-2027",
+  "name": "Lakehouse lab (Iceberg on S3, Telecom, Rodez, ISEP)",
+  "image": "mcr.microsoft.com/devcontainers/python:3.12",
+  "features": {
+    "ghcr.io/devcontainers/features/docker-in-docker:4": {}
+  },
+  "hostRequirements": {
+    "cpus": 4,
+    "memory": "16gb",
+    "storage": "32gb"
+  },
+  "forwardPorts": [
+    18988,
+    18940
+  ],
+  "portsAttributes": {
+    "18988": {
+      "label": "SeaweedFS file browser",
+      "onAutoForward": "notify"
+    },
+    "18940": {
+      "label": "Spark UI",
+      "onAutoForward": "notify"
+    }
+  },
+  "postCreateCommand": "{ [ -d student/data/raw ] || [ ! -f dataset/velib-lab-data.zip ] || python3 -m zipfile -e dataset/velib-lab-data.zip student/data; }",
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "ms-python.python"
+      ]
+    }
+  }
+}

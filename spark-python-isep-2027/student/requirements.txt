@@ -1,0 +1,7 @@
+# ISEP S13 Spark lab (PySpark). Python 3.11, 3.12 or 3.13, and a Java 17 (or 21) JDK.
+#   python -m venv .venv  ->  activate it  ->  pip install -r requirements.txt
+# Same versions as the Rodez labs (next courses/rodez January 2027/environment-kit/requirements-rodez.txt), so one
+# setup serves both schools. Verified together with Python 3.12 + Temurin 17.0.21 on macOS (2026-12-03).
+pyspark==4.3.0      # bundles Spark 4.3.0 itself (no separate Spark download): spark-submit is in the venv
+pandas==2.3.3       # pandas UDF of Part 1.2 and df.toPandas(); PySpark 4.3 asks pandas >= 2.2, not 3 yet
+pyarrow==26.0.1     # the Arrow transfer used by pandas UDFs

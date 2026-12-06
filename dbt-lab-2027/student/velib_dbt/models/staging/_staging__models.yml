@@ -1,0 +1,56 @@
+version: 2
+
+models:
+  - name: stg_station_status
+    description: >
+      One row per (station, poll), duplicates removed, Paris local time, booleans instead of 0/1.
+      Still contains the invalid rows (negative counters, unknown stations...): they are flagged in the intermediate layer.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [station_id, polled_at_epoch]
+    columns:
+      - name: station_id
+        description: GBFS station id.
+        data_tests: [not_null]
+      - name: polled_at
+        description: Time of the poll, Paris local time (no time zone).
+        data_tests: [not_null]
+      - name: polled_at_epoch
+        description: Time of the poll, epoch seconds (UTC).
+      - name: bikes
+        description: Bikes available (mechanical + electric). Can be wrong in the raw feed (negative, above capacity).
+      - name: mechanical_bikes
+        description: Mechanical bikes available.
+      - name: ebikes
+        description: Electric bikes available.
+      - name: docks
+        description: Free docks.
+      - name: is_installed
+        description: True if the station is installed.
+      - name: is_renting
+        description: True if bikes can be rented (a closed station is not renting).
+      - name: is_returning
+        description: True if bikes can be returned.
+      - name: last_reported_at
+        description: Last time the station itself reported, Paris local time.
+      - name: source_file
+        description: JSON file the row comes from (lineage down to the file).
+
+  - name: stg_station_information
+    description: Station reference data (one row per station).
+    columns:
+      - name: station_id
+        description: GBFS station id. Primary key.
+        data_tests: [unique, not_null]
+      - name: station_code
+        description: The short code printed on the station.
+      - name: station_name
+        description: Station name.
+      - name: lat
+        description: Latitude (WGS84).
+      - name: lon
+        description: Longitude (WGS84).
+      - name: capacity
+        description: Number of docks.
+        data_tests: [not_null]

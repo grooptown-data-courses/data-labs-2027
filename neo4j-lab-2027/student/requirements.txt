@@ -1,0 +1,8 @@
+# Python client side of the Neo4j lab: Python 3.10+ (the neo4j 6 driver needs 3.10+).
+# numpy/scipy/networkx (only for Part 5 without GDS, student/networkx_alt.py) are ranges on purpose (fix-225):
+# pip picks the newest release your Python supports. Tested 2026-11-29 on Python 3.10, 3.11 and 3.12
+# (3.12+ gets numpy 2.5.5, scipy 1.18.1, networkx 3.7, the versions of 2026-11-25).
+neo4j==6.4.1
+networkx>=3.2,<4
+numpy>=2,<3
+scipy>=1.13,<2

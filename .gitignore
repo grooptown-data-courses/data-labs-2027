@@ -1,0 +1,22 @@
+# local environments and outputs of the labs
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.env
+compose/.env
+*.duckdb
+*.duckdb.wal
+target/
+logs/
+dbt_packages/
+profiles.yml
+spark-warehouse/
+pyspark-lab/student/data/
+structured-streaming-lab/student/data/
+lakehouse-lab-2027/student/data/
+lakehouse-lab-2027/student/out/
+mongodb-lab-2027/data/
+elk-lab-2027/data/build/
+*.tar.gz
+.DS_Store

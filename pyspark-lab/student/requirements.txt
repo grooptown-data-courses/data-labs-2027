@@ -1,0 +1,8 @@
+# RODEZ 2027: do not use the ranges below. Install the exact versions tested together for all Rodez labs
+# (one venv): next courses/rodez January 2027/environment-kit/requirements-rodez.txt (setup-vm.sh uses it).
+# The ranges below are for other schools / self-study and may drift as new versions come out.
+pyspark>=3.5,<5
+# pandas + pyarrow: only needed for df.toPandas() (used in the PySpark handout). PySpark 4.3 requires pandas >= 2.2.0
+# and pyarrow >= 18.0.0, and warns that pandas 3 is "not yet fully supported": stay on pandas 2.x.
+pandas>=2.2,<3
+pyarrow>=18

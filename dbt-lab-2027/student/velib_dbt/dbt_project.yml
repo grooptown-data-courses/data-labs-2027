@@ -1,0 +1,31 @@
+# Velib' dbt lab (Rodez 2027). Same data as the Day 1 PySpark lab, now transformed IN the warehouse with dbt.
+name: velib_dbt
+version: "1.0.0"
+config-version: 2
+profile: velib_dbt              # the name looked up in profiles.yml
+
+model-paths: ["models"]
+seed-paths: ["seeds"]
+test-paths: ["tests"]
+macro-paths: ["macros"]
+analysis-paths: ["analyses"]
+clean-targets: ["target", "dbt_packages", "logs"]
+
+# Same layer idea as Day 1 (raw -> fmt -> agg), with dbt's usual names:
+#   landing (sources, loaded by an EL tool) -> staging (clean 1:1) -> intermediate (business rules) -> marts (what people query)
+models:
+  velib_dbt:
+    staging:
+      +materialized: view       # cheap, always up to date, never queried by end users
+    intermediate:
+      +materialized: view
+    marts:
+      +materialized: table      # what dashboards read: computed once per run
+    live:                       # PART 4 (live feed, incremental models): enabled by the var part4_live below
+      +materialized: view
+
+# PART 4 switch: set part4_live to true when you start Part 4 (live feed, incremental models, snapshot).
+# With part4_live true, deliver a batch FIRST (`python live_feed.py next`, path from student/): the live models
+# and snap_stations read data/live/, and `dbt build` fails with "No files found ... data/live" while it is empty.
+vars:
+  part4_live: false

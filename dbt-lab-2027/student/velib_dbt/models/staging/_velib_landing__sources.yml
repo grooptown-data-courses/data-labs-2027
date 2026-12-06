@@ -1,0 +1,72 @@
+version: 2
+
+# Sources = the tables dbt READS but does not build. Here: what the EL tool loaded, untouched (duplicates included).
+# In SQL, write {{ source('velib_landing', 'station_status') }}, never the physical name: dbt resolves it per target.
+#   - DuckDB target:   config.meta.external_location -> dbt-duckdb reads the Parquet file directly (no loading step)
+#   - BigQuery target: the table <project>.velib_landing.station_status, loaded once by the teacher
+#                      (meta is only documentation for BigQuery, it is ignored)
+sources:
+  - name: velib_landing
+    description: >
+      Velib' Metropole GBFS feed (Paris bike sharing), polled every 5 minutes on Mon 16 and Tue 17 Nov 2026.
+      Same data as the Day 1 PySpark lab, flattened by the loader (one row per station per poll), NOT cleaned.
+    schema: velib_landing
+    config:
+      meta:
+        external_location: "data/landing/{name}.parquet"
+    tables:
+      - name: station_status
+        description: >
+          One row per (poll, station) as delivered by the loader. Known problems: retried polls are delivered twice,
+          some counters are negative or above the capacity, some stations are not in the reference table.
+        data_tests:
+          - dbt_utils.unique_combination_of_columns:
+              arguments:
+                combination_of_columns: [station_id, feed_last_updated]
+              config:
+                severity: warn          # we KNOW the landing has duplicates: warn here, fix them in staging
+        columns:
+          - name: _source_file
+            description: Name of the JSON file of the poll (a *_retry.json file is a second delivery of the same poll).
+          - name: feed_last_updated
+            description: Time of the poll, epoch seconds (UTC). Field lastUpdatedOther of the feed.
+            data_tests: [not_null]
+          - name: station_id
+            description: GBFS station id (a big integer).
+            data_tests: [not_null]
+          - name: station_code
+            description: The short code printed on the station.
+          - name: num_bikes_available
+            description: Bikes available (mechanical + electric).
+          - name: num_mechanical
+            description: Mechanical bikes available.
+          - name: num_ebike
+            description: Electric bikes available.
+          - name: num_docks_available
+            description: Free docks.
+          - name: is_installed
+            description: 1 if the station is installed, else 0.
+          - name: is_renting
+            description: 1 if bikes can be rented, else 0.
+          - name: is_returning
+            description: 1 if bikes can be returned, else 0.
+          - name: last_reported
+            description: Last time the station itself reported, epoch seconds (UTC).
+
+      - name: station_information
+        description: Reference data of the stations (name, position, capacity), one snapshot taken on 16 Nov 2026.
+        columns:
+          - name: station_id
+            description: GBFS station id.
+            data_tests: [unique, not_null]
+          - name: station_code
+            description: The short code printed on the station.
+          - name: name
+            description: Station name.
+          - name: lat
+            description: Latitude (WGS84).
+          - name: lon
+            description: Longitude (WGS84).
+          - name: capacity
+            description: Number of docks of the station.
+            data_tests: [not_null]

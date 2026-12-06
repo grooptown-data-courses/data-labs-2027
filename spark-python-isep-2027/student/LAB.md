@@ -1,0 +1,357 @@
+# Session 13: Apache Spark in Python (PySpark), then Spark in your project
+
+**ISEP, Big Data / Data management, session 13 (3 h).** Spark 4.3.0 through PySpark 4.3.0, Python 3.11+ and Java 17, in a Python virtual environment on your laptop (the same setup as the rest of the course's Python labs). A Docker route exists if your laptop refuses (Part 0).
+
+By the end of the session you can:
+1. explain what Spark does when you call an action (jobs, stages, tasks), using the Spark UI as evidence;
+2. read a physical plan, find the shuffles in it, say when caching helps, and say what a Python UDF costs;
+3. change a join strategy and show the before/after in the plan;
+4. replace one step of your project with a Spark job run by `spark-submit`: `formatted` layer in, `usage` layer (Parquet) out, then query it with Spark SQL.
+
+| Part | What | Time |
+|---|---|---|
+| 0 | Start Spark, check the data | 10 min |
+| 1 | PySpark on the Vélib' data: RDD, DataFrame, Python UDF vs Column, SQL, UI, shuffle, cache, one optimisation | 80 min |
+| | break | 10 min |
+| 2 | Your project's Spark step: `formatted` → `usage`, run with `spark-submit`, checked, queried | 70 min |
+| | Wrap-up: what goes in your project report | 10 min |
+
+The data is the Vélib' feed of your project (Episodes V and VII of the Airflow lab): every 5 minutes, the status of 200 Paris stations (bikes, free docks, open or not), for two days, **already converted to the `formatted` layer by the pandas code of Episode VII**. It looks exactly like what your own DAG writes in `~/datalake/formatted/velib/`.
+
+---
+
+## Part 0. Start (10 min)
+
+**Before the session** (at home, on a good network), from this `student/` folder:
+
+```bash
+python3 -m venv .venv                       # Python 3.11, 3.12 or 3.13 (python3 --version)
+source .venv/bin/activate                   # Windows PowerShell: .venv\Scripts\Activate.ps1
+pip install -r requirements.txt             # PySpark 4.3.0 (it contains Spark itself), pandas, pyarrow: ~500 MB download, ~700 MB on disk
+unzip ../dataset/velib-formatted-lake.zip -d data   # -> data/datalake/formatted/velib/{StationStatus,StationInformation}/<day>/
+python tools/check_env.py                   # must end with READY
+```
+
+Spark runs on the **Java** virtual machine: you also need a **JDK 17** (Temurin from adoptium.net, or `brew install --cask temurin@17`, or `sudo apt install openjdk-17-jdk`). Every command of this sheet runs in a terminal where the venv is **activated** (`(.venv)` in the prompt).
+
+If `check_env.py` says `FAIL`, it prints the fix under the line. The usual ones:
+- **Java**: `java -version` says 11 or 16, or "not found". Spark 4 needs 17 (21 also works). Install JDK 17 and point `JAVA_HOME` at it (macOS: `export JAVA_HOME=$(/usr/libexec/java_home -v 17)`; Linux: `export JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64`), then open a new terminal. If `JAVA_HOME` is set, Spark uses it and ignores the `java` of your PATH.
+- **`PYSPARK_PYTHON`**: Spark starts separate Python processes (the "Python workers") to run your Python functions. If they use another Python than your venv (another version, no pyspark), you get `PYTHON_VERSION_MISMATCH` or `ModuleNotFoundError` inside a task. The lab scripts set `PYSPARK_PYTHON` to the venv's Python; if you exported it yourself, unset it.
+- **Versions**: the `pyspark` package **is** Spark: the version you install is the version you run. A `SPARK_HOME` left by an older Spark install makes PySpark start that other Spark instead: unset it. Use the versions of `requirements.txt` (other versions give other plans and numbers than this sheet).
+- **Windows**: the simplest route is **WSL 2** (Ubuntu): do everything above inside the WSL terminal, with this folder in your WSL home (`~/`), not under `/mnt/c/`. Native Windows needs `winutils.exe` and `HADOOP_HOME` to write files (Part 2); this was not tested for this lab, so prefer WSL 2.
+- **Still stuck**: the Docker route (one container with Python 3.12, Java 17 and the same `requirements.txt`; the first command builds the image from the `Dockerfile` of this folder, about 1 GB to download, do it at home): `docker compose run --rm --service-ports spark python3 tools/check_env.py` must end with `READY`. Then replace `python` by `docker compose run --rm --service-ports spark python3` in the commands below (and use `docker compose run --rm --service-ports shell` for the shell). On Linux, `export LAB_USER="$(id -u):$(id -g)"` first, so that Spark can write into `data/`. Or open the lab in **GitHub Codespaces** from the student repository: same commands, in the browser.
+
+In class, start the shell of Part 1:
+
+```bash
+python -i tools/shell.py
+```
+
+After a few seconds you get the Python prompt `>>>`, with `spark`, `sc`, `F` (= `pyspark.sql.functions`), `lake` and a small `timed()` helper ready. Open **http://localhost:4040** in your browser: this is the **Spark UI** of your session. Keep it open next to the terminal for the whole of Part 1.
+
+> **Pasting into the Python prompt.** Paste one block at a time. A block that defines a function (`def …:` or `@F.udf`) must be followed by an **empty line** before the next statement: press Enter once more after pasting it. The long chains of this sheet are wrapped in parentheses so that they paste as one statement. To quit, type `exit()`; your variables are lost when you quit.
+
+---
+
+## Part 1. Spark in Python (80 min)
+
+For every step: **predict first** (write your guess in your notes), then run, then check in the UI. The questions marked **Q** go in your report.
+
+### 1.1 RDDs: lazy transformations, actions, tasks (15 min)
+
+RDDs (resilient distributed datasets) are Spark's low-level API. You will rarely write them, but every DataFrame runs as RDDs underneath. That is what you see in the UI.
+
+```python
+numbers = sc.parallelize(range(1, 11))
+doubled = numbers.map(lambda x: x * 2)
+big_ones = doubled.filter(lambda x: x > 4)
+```
+
+**Q1.** Look at the **Jobs** tab. How many jobs ran? Why?
+
+```python
+big_ones.collect()
+big_ones.getNumPartitions()
+print(big_ones.toDebugString().decode())
+```
+
+**Q2.** Now how many jobs, stages and **tasks**? (Click the job, then the stage.) Where does the number of tasks come from? Hint: the shell runs with `local[4]`. Why is there only one stage for a `map` followed by a `filter`? (In the lineage, PySpark shows the two Python lambdas as one `PythonRDD`: it runs them together, in the same Python worker.)
+
+Now a word count on the station names. A `reduceByKey` has to bring every occurrence of the same word to the same place: a **shuffle**.
+
+```python
+import re
+names = spark.read.parquet(f"{lake}/formatted/velib/StationInformation/20261116").select("name").rdd.map(lambda row: row.name)
+word_counts = (names
+  .flatMap(lambda name: re.split(r"[\W_]+", name.lower()))
+  .filter(lambda word: word != "")
+  .map(lambda word: (word, 1))
+  .reduceByKey(lambda a, b: a + b))
+word_counts.takeOrdered(10, key=lambda wn: (-wn[1], wn[0]))
+print(word_counts.toDebugString().decode())
+```
+
+**Q3.** How many stages does the `takeOrdered` job have? Find the line of `toDebugString` where the indentation changes (`+-`): what is there, and why is that where a stage ends? What is the most frequent word in Paris station names?
+
+### 1.2 DataFrames, and what a Python function costs (15 min)
+
+Your project lake is organised as `<layer>/<group>/<entity>/<day>/`. Read the whole `StationStatus` entity, all days:
+
+```python
+status = spark.read.option("recursiveFileLookup", "true").parquet(f"{lake}/formatted/velib/StationStatus")
+status.printSchema()
+status.count()
+len(status.inputFiles())
+status.rdd.getNumPartitions()
+```
+
+**Q4.** The schema comes from the Parquet files that pandas wrote: you declared nothing. Which type did `fetched_at` get? There are 570 files (one per call of the API). Predict the number of tasks of the scan, then check `getNumPartitions()` and the Stages tab. Why is it much less than 570? (Spark packs small files together: see `spark.sql.files.maxPartitionBytes` and `spark.sql.files.openCostInBytes` in the [Spark SQL performance tuning guide](https://spark.apache.org/docs/latest/sql-performance-tuning.html).)
+
+```python
+(status.groupBy(F.to_date("fetched_at").alias("day"))
+  .agg(F.count(F.lit(1)).alias("rows"), F.countDistinct("fetched_at").alias("polls"), F.countDistinct("station_id").alias("stations"))
+  .orderBy("day").show())
+```
+
+**Q5.** 200 stations × 288 polls (one every 5 minutes) = 57,600 rows per day. Do you get that? Explain both numbers.
+
+Now the same filter written twice: once as a **Python function** (a UDF, user-defined function), once as a **Column expression**.
+
+```python
+@F.udf(returnType="boolean", useArrow=False)
+def is_empty(bikes, renting):
+    return bikes == 0 and renting == 1
+
+empty_udf = status.filter(is_empty("num_bikes_available", "is_renting"))
+empty_col = status.filter((F.col("num_bikes_available") == 0) & (F.col("is_renting") == 1))
+empty_udf.count()
+empty_col.count()
+empty_udf.explain()
+empty_col.explain()
+```
+
+Then the cost, on 10 million generated rows (the Vélib' data is too small to see it):
+
+```python
+big = spark.range(10_000_000)
+div7_python = F.udf(lambda x: x % 7 == 0, "boolean", useArrow=False)
+div7_arrow = F.udf(lambda x: x % 7 == 0, "boolean")
+div7_pandas = F.pandas_udf(lambda s: s % 7 == 0, "boolean")
+for name, cond in [("Python UDF", div7_python("id")), ("Arrow UDF", div7_arrow("id")),
+                   ("pandas UDF", div7_pandas("id")), ("Column", F.col("id") % 7 == 0)]:
+    _ = big.filter(cond).count()                    # warm-up: starts the Python workers
+    print(name); _ = timed(big.filter(cond).count)
+
+```
+
+**Q6.** Same count, different plans. (a) Compare `PushedFilters:` in the two plans of the Vélib' filter, and find the `BatchEvalPython` operator. Why can Spark push the Column filter into the Parquet reader and not the UDF? (b) Rank the four timings. A UDF moves every row out of the JVM to a Python worker and back: what do the Arrow and pandas versions change in that trip, and what do they not change? (c) When is a Python UDF still worth it? What should you look for first in `pyspark.sql.functions`? (Since PySpark 4, a plain `@F.udf` is Arrow-optimised by default: `spark.conf.get("spark.sql.execution.pythonUDF.arrow.enabled")`.)
+
+### 1.3 Spark SQL (15 min)
+
+Give the DataFrame a SQL name, then use plain SQL:
+
+```python
+status.createOrReplaceTempView("station_status")
+spark.sql("""
+  SELECT COUNT(*) AS all_rows, COUNT(DISTINCT station_id, fetched_at) AS distinct_station_polls
+  FROM station_status""").show()
+```
+
+**Q7.** The two numbers differ. Look at the file names in `data/datalake/formatted/velib/StationStatus/20261116/` (`_retry`) to explain why. Your project has the same problem.
+
+Clean view: one row per station and per poll, and no impossible counts:
+
+```python
+spark.sql("""
+  CREATE OR REPLACE TEMP VIEW station_poll AS
+  SELECT DISTINCT station_id, fetched_at, num_bikes_available, num_docks_available, is_renting
+  FROM station_status
+  WHERE num_bikes_available >= 0 AND num_docks_available >= 0""")
+```
+
+**Q8.** Write the query **"the 5 stations most often empty"** on `station_poll`. Count open stations only (`is_renting = 1`). Columns: `station_id`, `polls`, `empty_polls`, `empty_pct` (rounded to 1 decimal). Order by `empty_pct` descending, then `station_id`. **Keep this query: it is blank 2 of Part 2.** (Expected first row: `20636368032 | 558 | 128 | 22.9`.)
+
+### 1.4 Shuffles and caching (20 min)
+
+```python
+by_hour = spark.sql("""
+  SELECT HOUR(fetched_at) AS hour, COUNT(*) AS rows
+  FROM station_poll WHERE is_renting = 1 GROUP BY HOUR(fetched_at) ORDER BY hour""")
+by_hour.explain()
+```
+
+**Q9.** Read the plan from the **bottom up**. Each `Exchange` is a shuffle. How many are there, and which part of the query causes each one (`DISTINCT`, `GROUP BY`, `ORDER BY`)? They say `200`: that is `spark.sql.shuffle.partitions`.
+
+```python
+by_hour.collect()
+by_hour.explain()
+```
+
+**Q10.** Open the **SQL / DataFrame** tab, then the last query. Spark 4 runs with **Adaptive Query Execution** (AQE): one query is split into *query stages*, and you see **several small jobs** in the Jobs tab for one `collect()`. How many tasks did the stages after a shuffle really run: 200? Find `AQEShuffleRead coalesced` in the final plan (`isFinalPlan=true`, in the SQL tab or in the second `explain()`) and explain it.
+*Rule for the rest of the course: for DataFrames and SQL, read the **SQL / DataFrame** tab. The Jobs tab is for RDDs.*
+
+Caching: `station_poll` is recomputed from the files every time you use it.
+
+```python
+polls_df = spark.table("station_poll")
+timed(polls_df.count)
+timed(polls_df.count)
+polls_df.cache()
+timed(polls_df.count)
+timed(polls_df.count)
+spark.sql("SELECT HOUR(fetched_at) AS hour, COUNT(*) AS rows FROM station_poll GROUP BY 1").explain()
+```
+
+**Q11.** Explain the four times. Why is the third run the slowest? Open the **Storage** tab: what is cached, how many partitions, how much memory? In the last plan, what replaced `FileScan parquet`? (A new query is needed: `by_hour` keeps the plan it was given before the cache existed.) Give one case in your project where you would cache, and one where caching is useless.
+
+Then clean up before 1.5, so that the cache does not change the plans you are about to compare:
+
+```python
+spark.catalog.clearCache()
+```
+
+### 1.5 One optimisation, with the before/after plan (15 min)
+
+Join the polls with the station reference table to get the station names. The station table is small (about 200 rows), so Spark broadcasts it automatically. To see what happens with a big table, switch automatic broadcasting **off**:
+
+```python
+spark.conf.set("spark.sql.autoBroadcastJoinThreshold", "-1")
+stations = spark.read.parquet(f"{lake}/formatted/velib/StationInformation/20261116").select("station_id", "name", "capacity")
+def emptiest(st):
+    return (spark.table("station_poll").filter(F.col("is_renting") == 1).join(st, "station_id")
+            .groupBy("station_id", "name", "capacity")
+            .agg(F.round(F.avg(F.when(F.col("num_bikes_available") == 0, 1).otherwise(0)) * 100, 1).alias("empty_pct"))
+            .orderBy(F.col("empty_pct").desc(), "station_id").limit(3))
+
+before = emptiest(stations)
+timed(lambda: before.show(truncate=False))
+before.explain()
+```
+
+**BEFORE.** Find the join operator in the plan. Count the `Exchange hashpartitioning(station_id...)` and the `Sort` under it. Both sides of the join are shuffled and sorted: that is a **sort-merge join**.
+
+```python
+after = emptiest(F.broadcast(stations))
+timed(lambda: after.show(truncate=False))
+after.explain()
+spark.conf.unset("spark.sql.autoBroadcastJoinThreshold")
+spark.conf.get("spark.sql.autoBroadcastJoinThreshold")
+```
+
+**AFTER.** **Q12.** Which join now? What happened to the shuffle of the big side? Put the two relevant plan fragments side by side in your report and explain the gain in one sentence. What is the default threshold, and why does Spark not broadcast everything?
+
+**Q13.** Station `102343591` was 3rd in Q8, but it is not in this top 3. Where did it go? (`spark.table("station_poll").join(stations, ["station_id"], "left_anti").select("station_id").distinct().show()`.) Which kind of join keeps it? You need the answer in Part 2.
+
+Type `exit()`.
+
+---
+
+## Part 2. Spark in your project: `formatted` → `usage` (70 min)
+
+Until now, your DAG goes `raw` → `formatted` with pandas. Your **combine** step (Episode VIII of the Airflow lab) builds the `usage` layer that Elasticsearch indexes. Now you turn it into a **Spark application run with `spark-submit`**. This is the real deployment mode: the same `combine_velib.py` runs on a laptop with `--master local[4]` and on a cluster with a cluster URL, and nothing in the code changes. (Episode VIII §3 of the Airflow lab ran Spark *inside* the Airflow task, with two tables; this job is the standalone version, with the third table the project grid asks for.)
+
+The job reads **one day** of `formatted/velib/StationStatus` and `StationInformation` and writes three entities:
+
+| `usage/velibAnalysis/…/<day>/` | Content | From |
+|---|---|---|
+| `StationsMostOftenEmpty` | the 10 stations most often without bikes (Q8) | Episode VIII |
+| `OccupancyByHour` | per hour: polls, % of docks used by bikes, % of empty stations | Episode VIII |
+| `StationDailyReport` | one row per station: name, capacity, % empty, % full, average bikes, `known_station` | **new: the JOIN the project grid asks for** |
+
+### 2.1 Fill the blanks (35 min)
+
+Open `combine_velib.py` in your editor. Every blank is a `raise NotImplementedError("BLANK n …")`: the job runs up to the first blank you have not filled, and the error names it. Replace the whole `raise` line with your code, then run the job again.
+
+```bash
+python tools/run_job.py 20261116
+```
+
+`run_job.py` prints the `spark-submit` command it runs; you could type it yourself:
+`spark-submit --master local[4] --driver-memory 2g combine_velib.py data/datalake 20261116`.
+Python has no compile step: a typo in blank 4 shows up only when the job reaches blank 4, after the work of blanks 1–3. `python -m py_compile combine_velib.py` catches syntax errors in one second, before you start Spark.
+
+| Blank | What | Where you saw it |
+|---|---|---|
+| 1 | read the two Parquet folders, register the views `station_status` and `station_information` | 1.2, 1.3 |
+| 2 | the "most often empty" query, `LIMIT 10` | Q8 |
+| 3 | the hour-by-hour query (follow the comment; `NULLIF` avoids a division by zero) | 1.4 |
+| 4 | the join that **keeps** unknown stations, broadcasting the small side, plus `known_station` and `day` | 1.5, Q13 |
+| 5 | `write`: one Parquet file per folder, and a second run for the same day must **replace** the folder | `coalesce`, `mode(...)` |
+
+Why blank 5 matters: Airflow retries a failed task. A job that fails because "the path already exists" can never be retried. Rerunning a task must give the same result: the task must be **idempotent**.
+
+### 2.2 Run both days and check (10 min)
+
+```bash
+python tools/run_job.py 20261116
+python tools/run_job.py 20261117
+python tools/check_part2.py
+ls -R data/datalake/usage
+```
+
+`check_part2.py` compares what you wrote with the reference numbers. Each `FAIL` line says which blank to look at. Go on when it prints `ALL CHECKS PASSED`. Then rerun one day: it must still pass (blank 5).
+
+### 2.3 Query the usage layer with Spark SQL (15 min)
+
+The `usage` layer is what your dashboards read. Spark SQL can query Parquet folders directly, without loading them into a database. Start the shell again: `python -i tools/shell.py`.
+
+```python
+usage = f"{lake}/usage/velibAnalysis"
+spark.sql(f"""CREATE OR REPLACE TEMP VIEW station_daily_report USING parquet
+              OPTIONS (path '{usage}/StationDailyReport', recursiveFileLookup 'true')""")
+spark.sql("SELECT day, COUNT(*) AS stations, SUM(polls) AS polls FROM station_daily_report GROUP BY day ORDER BY day").show()
+```
+
+Then write, in SQL only:
+- **Q14.** The stations that were empty more than 15% of the time on **both** days, with their name and both percentages (5 rows). Hint: join the table with itself on `station_id`, with `d2.day = d1.day + 1`.
+- **Q15.** The emptiest hour of each day, from `OccupancyByHour`. This folder has no `day` column, so you need a trick to know which day folder a row comes from: look up `input_file_name()`. Use a window function (`RANK() OVER (PARTITION BY … ORDER BY …)`).
+- **Q16.** The stations unknown to the reference file, per day. Who should you tell about them in a real company, and why is a LEFT join right in the job?
+
+### 2.4 Plug it into your DAG (10 min, finish at home)
+
+In your DAG, the combine task becomes a call to `spark-submit`. If Airflow runs on your laptop (`airflow standalone`) and your lake is `~/datalake`:
+
+```python
+from airflow.providers.standard.operators.bash import BashOperator   # Airflow 3 path
+
+combine_velib = BashOperator(
+    task_id="combine_velib_spark",
+    # the day of the run, e.g. 20261116: the job processes exactly that day.
+    # A manual run (Trigger button) has no logical date in Airflow 3, so fall back to run_after
+    bash_command=(
+        "cd /path/to/student && "
+        ".venv/bin/spark-submit --master 'local[4]' --driver-memory 2g "
+        "combine_velib.py $HOME/datalake "
+        "{{ (dag_run.logical_date or dag_run.run_after).strftime('%Y%m%d') }}"
+    ),
+    # Spark needs Java 17, and its Python workers must be the lab venv (not Airflow's Python)
+    env={"JAVA_HOME": "/path/to/jdk-17", "PYSPARK_PYTHON": "/path/to/student/.venv/bin/python"},
+    append_env=True,
+)
+```
+
+Check the job on your own lake first, outside Airflow:
+`LAKE=$HOME/datalake python tools/run_job.py <a day you have>`.
+
+Points to discuss with your teammate (and to write in the report):
+- Your `formatted` files come from your own pandas code. If you renamed or dropped a column, the job fails at blank 1 or 2 with a clear `AnalysisException`. Read it.
+- The template makes the task process **its** day, so a backfill of last week works. Using "today" would not.
+- Why not the shorter `{{ ds_nodash }}`? In Airflow 3 a run started with the *Trigger* button has no logical date: `ds_nodash` is missing and the task fails with `UndefinedError: 'ds_nodash' is undefined`. Scheduled and backfill runs have it; the template above works for both.
+- Why `env=`: the task runs in Airflow's environment, not in your terminal. Without `JAVA_HOME`, Spark may find an old Java and stop with `UnsupportedClassVersionError` (Spark 4 needs Java 17 or 21). Without `PYSPARK_PYTHON`, `spark-submit` may pick a Python without pyspark and stop with `Could not find valid SPARK_HOME`, or its Python workers may run another Python version. `append_env=True` keeps the rest of Airflow's environment.
+- `run_after` is in UTC. A manual run triggered between midnight and 1 a.m. in Paris (2 a.m. in summer) processes the day before.
+- If Airflow itself runs in Docker, the Airflow image has no Java (see Episode VIII §3 of the Airflow lab): install it in your Airflow image, or use the `SparkSubmitOperator` of the Spark provider against a Spark container. Ask before doing it.
+
+### 2.5 The other way: the same step in dbt
+
+The project grid accepts **Spark or dbt** for the engine step. The three Spark SQL queries of this job are plain SQL, so they move almost unchanged into dbt models. With dbt-duckdb, a source reads `formatted/velib/StationStatus/<day>/*.parquet` with `read_parquet(...)`, `station_poll` becomes a staging model, and the three `usage` entities become three models materialised as `external` Parquet files. The same queries were run on DuckDB over the same files and gave exactly the same rows as this Spark job. For a complete dbt project on this Vélib' dataset (staging, facts, marts, tests, docs), see the dbt lab of the course (`dbt-lab-2027`).
+
+Spark or dbt? Spark is the better fit if your data no longer fits on one machine, or if your step needs code (Python functions, streaming). dbt is the better fit if the step is SQL on a warehouse and you want tests, documentation and lineage for free. Choose one for your project and justify the choice in your report in three lines.
+
+---
+
+## What goes in your report (project deliverable)
+
+- Answers to Q1–Q16. Keep them short; screenshots of the UI are welcome for Q2, Q10, Q11 and Q12.
+- The before/after plan fragments of 1.5, with one sentence explaining the gain.
+- Your `combine_velib.py`, and the output of `check_part2.py` on the reference data.
+- The DAG with the Spark (or dbt) task, run on **your** lake for at least one day.

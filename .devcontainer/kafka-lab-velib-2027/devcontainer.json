@@ -1,0 +1,33 @@
+// Dev container: Kafka lab (Rodez Day 2), also runs ../structured-streaming-lab.
+// Zero-install fallback (GitHub Codespaces, browser only) and the same tools as on a laptop: the lab commands do not change.
+// Policy, quotas, teacher steps: ONLINE-SETUP-2027.md (course repository, next courses/communications-2027/).
+// The student repository gets a copy of this file in
+// .devcontainer/<lab>/devcontainer.json with workspaceFolder = this lab (scripts/export_student_repo.py).
+// Ready check: docker compose up -d && source .venv/bin/activate && python check_kafka.py  (OK: round trip works)
+{
+  "workspaceFolder": "/workspaces/${localWorkspaceFolderBasename}/kafka-lab-velib-2027",
+  "name": "Kafka lab (Rodez Day 2), also runs ../structured-streaming-lab",
+  "image": "mcr.microsoft.com/devcontainers/python:3.12",
+  "features": {
+    "ghcr.io/devcontainers/features/java:1": {
+      "version": "21"
+    },
+    "ghcr.io/devcontainers/features/docker-in-docker:4": {}
+  },
+  "hostRequirements": {
+    "cpus": 4,
+    "memory": "16gb",
+    "storage": "32gb"
+  },
+  "postCreateCommand": "python3 -m venv .venv && .venv/bin/python -m pip install -q --upgrade pip && .venv/bin/python -m pip install -q -r requirements.txt && { [ ! -d ../structured-streaming-lab/student ] || (cd ../structured-streaming-lab/student && python3 -m venv .venv && .venv/bin/python -m pip install -q -r requirements.txt); }",
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "ms-python.python"
+      ],
+      "settings": {
+        "python.defaultInterpreterPath": ".venv/bin/python"
+      }
+    }
+  }
+}
