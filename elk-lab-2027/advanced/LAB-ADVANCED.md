@@ -3,12 +3,22 @@
 **Level:** advanced (Telecom Paris, 6th year). **Duration:** 3 h. **Stack:** Elasticsearch + Kibana 9.5.7, **trial
 licence**, local Docker with the **advanced memory profile** (or an Elastic Cloud trial: see `../SETUP.md`).
 **Before the session**, from the lab root (the folder that contains `compose/` and `tools/`):
-`python compose/make_env.py --advanced`, then `docker compose -f compose/docker-compose.yml up -d` (the compose file
+Python **3.10 or newer** first (`python3 --version`, step 1 of `../SETUP.md`), then `python compose/make_env.py --advanced`, then `docker compose -f compose/docker-compose.yml up -d` (the compose file
 and its `.env` live in `compose/`; `cd compose && docker compose up -d && cd ..` is equivalent), then
 `python tools/check_env.py --advanced` must print `READY`. Docker Desktop needs **≥ 6 GB** (8 GB recommended).
 
 Everything runs **on your machine**: the embedding model is an open model executed *inside* Elasticsearch. No API key
 and no paid service; no LLM is needed.
+
+Requests go in **Kibana Dev Tools**: <http://localhost:5601/app/dev_tools#/console> (user `elastic`, password in
+`compose/.env`; another port if you changed it: `python tools/check_env.py` prints your links). Part C also uses
+Agent Builder (<http://localhost:5601/app/agent_builder/tools>) and API keys
+(<http://localhost:5601/app/management/security/api_keys>).
+
+**How you know you are right.** Paste the requests of A.4 and A.5 under their `###` headers in
+`student/my_queries.es`, then run `python student/check.py --advanced` (or `A`, `B`, `C`): ✓ / ✗ per step with a
+hint, and a progress line `Part A: 4 / 6 steps done (67%)`. It is read-only. The explained answers of every question
+(`0.1` … `D`) are in `advanced/ANSWERS.md`, folded: open them after you tried.
 
 | Time | Part | Question it answers |
 |---|---|---|
@@ -32,10 +42,10 @@ You know the concepts (or read `../student/LAB.md`). Do not write the core lab a
 python tools/verify_lab.py          # PASS 01_analysis_mapping … PASS 06_tickets_text, ALL PASSED
 ```
 
-1. **Analyzers.** The standard analyzer does **not** stem (`foxes` stays `foxes`); `english` stems and drops stop words.
+1. **0.1 Analyzers.** The standard analyzer does **not** stem (`foxes` stays `foxes`); `english` stems and drops stop words.
    **In a corpus mixing English and French, which analyzer do you put on the text field?** (Episode 6 shows the
    answer used here: one field, three analyses, `text` / `text.en` / `text.fr`.)
-2. **Ingestion path (decided for this lab: read the reasoning, you will defend yours in the project).** We load with the
+2. **0.2 Ingestion path (decided for this lab: read the reasoning, you will defend yours in the project).** We load with the
    official Python client (`helpers.streaming_bulk`) and clean **server-side** with an ingest pipeline attached to the
    data stream as `index.default_pipeline` (episode 3). Every producer gets the same cleaning, a duplicate is refused
    (deterministic `_id` + `op_type: create`, 2 400 duplicates refused, 111 600 created), and the pipeline is tested with
@@ -48,7 +58,7 @@ python tools/verify_lab.py          # PASS 01_analysis_mapping … PASS 06_ticke
    | Logstash | heavy transformations, many outputs, on-prem pipelines already running Logstash | one more JVM; ingest pipelines cover our cleaning |
    | Kafka Connect Elasticsearch sink | the data is already in Kafka (see the Kafka lab) | same pipeline could be the sink's target: a good project extension |
 
-3. **Data stream + ILM (index lifecycle management)**: `GET _data_stream/velib-status`. **Why is `velib-status` append-only, and what does a
+3. **0.3 Data stream + ILM (index lifecycle management)**: `GET _data_stream/velib-status`. **Why is `velib-status` append-only, and what does a
    rollover do to an aggregation's cost?**
 
 ---
@@ -98,6 +108,8 @@ Load: `python student/load_data.py tickets --index velib-tickets-sem` (64 docume
 instead of the RRF one, or just read the teacher's recorded output (slide D2) and say so in your notes rather than
 crashing the cluster. *(Not tested by the teacher: optional.)*
 
+> **Check Part A:** `python student/check.py A` → `Part A: 6 / 6 steps done (100%)`.
+
 ---
 
 ## Part B: relevance evaluation (45 min)
@@ -129,11 +141,11 @@ python advanced/eval_relevance.py -v
 > Your `client_rrf` must equal the server's `hybrid_rrf`: same formula, Σ 1 / (60 + rank).
 
 **Discuss (write 3 sentences each):**
-1. Semantic has the best mean nDCG, yet hybrid has the best MRR (the first good answer is always at rank 1).
+1. **B.2a** Semantic has the best mean nDCG, yet hybrid has the best MRR (the first good answer is always at rank 1).
    **Which one do you ship for a support search box? For an agent that reads the top 10?**
-2. Look at the per-query table: semantic **loses** Q05 (0.385 vs 0.597 for BM25 multi, "cannot return my bike because
+2. **B.2b** Look at the per-query table: semantic **loses** Q05 (0.385 vs 0.597 for BM25 multi, "cannot return my bike because
    the station is full"). Read its top 10 with a quick `semantic` query: why?
-3. With 12 queries, is the 0.04 gap between semantic and hybrid meaningful? What would you need (number of queries,
+3. **B.2c** With 12 queries, is the 0.04 gap between semantic and hybrid meaningful? What would you need (number of queries,
    a paired test, more judges)?
 
 **B.3 Know what your metric divides by.** Elasticsearch has a built-in evaluation API:
@@ -157,6 +169,9 @@ still answers 200, re-tested 2026-11-28). Hybrid search is still possible on Bas
 expensive parts yourself: compute the embeddings outside (e.g. in Python), run the two queries, and fuse them
 client-side with your `client_side_rrf`. *(That kNN on a self-filled `dense_vector` field works on Basic was not
 tested by the teacher.)* **Discuss:** build or buy? What does that choice look like for a data platform team?
+
+> **Check Part B:** `python student/check.py B` → `Part B: 2 / 2 steps done (100%)` (it runs your
+> `eval_relevance.py --self-test`, then the evaluation).
 
 ---
 
@@ -218,9 +233,13 @@ in the tool, in Kibana or in Elasticsearch?
 privilege (document-level security, trial licence) and show that the same tool returns different answers for two
 keys. *(Not tested by the teacher.)*
 
+> **Check Part C:** `python student/check.py C` → `Part C: 3 / 3 steps done (100%)`.
+
 ---
 
 ## Debrief (10 min): what would you put in production?
+
+**D.** Prepare one sentence per line:
 
 - Retrieval: BM25 multi-analyzer, semantic, hybrid or hybrid + rerank, and which metric proves it on **your** queries.
 - Cost: the E5 model needs ~1.5 GB of RAM per allocation. ELSER and rerankers need more. Who pays for idle allocations?

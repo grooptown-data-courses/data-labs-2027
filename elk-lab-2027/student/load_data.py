@@ -25,11 +25,15 @@ import sys
 import zipfile
 from pathlib import Path
 
-from elasticsearch import helpers
-
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-import labenv  # noqa: E402
+import labenv  # noqa: E402  (first: stops with a clear message on Python < 3.10)
+
+try:
+    from elasticsearch import helpers  # noqa: E402
+except ImportError:
+    sys.exit('The elasticsearch client is missing: activate the lab venv (source .venv/bin/activate), then '
+             'pip install "elasticsearch>=9.5,<10" (SETUP.md step 2).')
 
 LAB = HERE.parent
 ZIP_CANDIDATES = [

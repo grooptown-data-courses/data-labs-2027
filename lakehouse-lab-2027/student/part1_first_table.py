@@ -4,6 +4,7 @@ Run:  docker compose exec lab python part1_first_table.py      (re-runnable: it 
 Engine: PyIceberg (the Python API of Iceberg) + DuckDB to read Avro/Parquet files.
 """
 # %%
+import common  # noqa: F401  (first import: stops early with a clear message on a too-old Python)
 from pyiceberg.partitioning import PartitionField, PartitionSpec
 from pyiceberg.schema import Schema
 from pyiceberg.transforms import DayTransform

@@ -17,12 +17,14 @@ The operator wants to know: **which stations are empty most often, at what time 
 The station list and the starting state are **real** (Paris Vélib' Métropole open data, © Smovengo / Syndicat Autolib' Vélib' Métropole, ODbL licence). The two days of history are **simulated** and contain the mess you meet in real life: a retry that duplicated polls, truncated files, impossible values, a hole in the feed, a station list that does not match.
 
 ## Setup (10 min, do it now: **before the lab day if you can**, PySpark is a ~400 MB download)
-You need Python 3.11 or newer (3.12 recommended; with Python 3.9 or 3.10 only the fallback of the Troubleshooting section works; it was tested with Python 3.9, 3.10 and 3.11 and Java 11), a Java JDK 17 and PySpark (`check_env.py` tells you if a version is too old). Check with `python3 --version`: on macOS the stock `python3` is 3.9; install a newer Python with Homebrew (`brew install python@3.12`) or python.org and create the venv with `python3.12 -m venv .venv`.
+You need **Python 3.11 or newer** (3.12 recommended; stuck on Python 3.9 or 3.10: use the PySpark 3.5 fallback of the Troubleshooting section), a Java JDK 17 and PySpark (`check_env.py` tells you if a version is too old). Check with `python3 --version`: on macOS the stock `python3` is 3.9; install a newer Python with Homebrew (`brew install python@3.12`) or python.org and create the venv with `python3.12 -m venv .venv`.
 If your kit already contains a `data/raw/` folder, skip the `unzip` line. Otherwise put `velib-lab-data.zip` (given by the teacher with this folder) **in this folder** (next to `LAB.md`). Then, in a terminal opened in this folder:
 
+**Python first**: check the version and create the venv *before* any `pip install` (activate the venv in EVERY new terminal):
 ```bash
-python3 -m venv .venv                  # a private Python for the lab (Windows: py -m venv .venv)
-source .venv/bin/activate              # Windows PowerShell: .venv\Scripts\Activate.ps1   (do this in EVERY new terminal)
+python3 --version                                   # must print 3.11 or newer (macOS stock /usr/bin/python3 is 3.9: brew install python@3.12)
+python3 -m venv .venv && source .venv/bin/activate  # older python3? python3.12 -m venv .venv · Windows: py -3.12 -m venv .venv; .venv\Scripts\Activate.ps1
+python -c "import sys; v = sys.version_info; print('Python', sys.version.split()[0], 'OK' if v >= (3, 11) else 'TOO OLD: delete .venv, recreate it with python3.12, or see Troubleshooting for the 3.9/3.10 fallback'); sys.exit(v < (3, 11))"
 python -m pip install -r requirements.txt   # pyspark, pandas, pyarrow (several minutes on a slow network)
 unzip -q velib-lab-data.zip -d data    # 573 JSON files   (Windows, no unzip: mkdir data, then tar -xf velib-lab-data.zip -C data)
 python check_env.py                    # must end with "All good"

@@ -2,7 +2,7 @@
 
 Students run it at home before the first session (pre-class setup e-mail, Telecom 04/01/2027, TODO #339),
 on the HOST, from the lab folder, after `docker compose up -d --build`:
-    python3 tools/check_setup.py              (python 3.9+, standard library only)
+    python3 tools/check_setup.py              (Python 3.9 or newer, standard library only)
     python3 tools/check_setup.py --project lh-w39-lake   (if the stack runs under another compose project name)
 It checks: Docker engine, Compose v2, memory given to Docker (>= 4 GB), free disk (>= 2 GB left after
 the build), the 3 images of the lab present locally; then it runs tools/check_env.py (services, ports,
@@ -14,6 +14,12 @@ import os
 import shutil
 import subprocess
 import sys
+
+# Runs on the laptop with the standard library only: Python 3.9 or newer (the stock macOS python3 is 3.9).
+if sys.version_info < (3, 9):
+    sys.exit(f"Python {sys.version_info.major}.{sys.version_info.minor} is too old for this check: Python 3.9 or newer "
+             "is needed on the laptop (macOS: the stock /usr/bin/python3 is fine; Windows: the python3 of the Ubuntu "
+             "WSL 2 terminal; Linux: the system python3). The lab scripts themselves run inside the container.")
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PROJECT_ARGS = sys.argv[1:]

@@ -50,11 +50,14 @@ with the reference numbers and gives a hint when something is wrong. Do not move
 **0.1 Create a virtual environment** (in the `student/` folder of the lab kit). Python **3.10 to 3.13** (3.12 is best;
 3.9 does **not** work: dbt 1.12 needs 3.10+). Check with `python3 --version`. **macOS:** the stock `/usr/bin/python3` is 3.9 and pip then fails with "No matching distribution found"; install a newer Python with Homebrew (`brew install python@3.12`, then use `python3.12`) or the installer from python.org, and create the venv with that interpreter (`python3.12 -m venv .venv`).
 
+**Python first**: check the version and create the venv *before* any `pip install`:
 ```bash
 cd student
-python3 -m venv .venv
-source .venv/bin/activate            # Windows (PowerShell): .venv\Scripts\Activate.ps1   (cmd: .venv\Scripts\activate.bat)
+python3 --version                                   # must print 3.10 or newer (macOS stock /usr/bin/python3 is 3.9: brew install python@3.12)
+python3 -m venv .venv && source .venv/bin/activate  # older python3? python3.12 -m venv .venv · Windows: py -3.12 -m venv .venv; .venv\Scripts\Activate.ps1
+python -c "import sys; v = sys.version_info; print('Python', sys.version.split()[0], 'OK' if v >= (3, 10) else 'TOO OLD: delete .venv, recreate it with python3.12'); sys.exit(v < (3, 10))"
 ```
+(Windows cmd instead of PowerShell: `.venv\Scripts\activate.bat`.)
 
 **0.2 Install the pinned packages** (dbt-core, the DuckDB adapter, DuckDB):
 

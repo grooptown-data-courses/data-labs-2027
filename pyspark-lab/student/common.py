@@ -7,6 +7,8 @@ from pathlib import Path
 from pyspark.sql import SparkSession
 from pyspark.sql import types as T
 
+from find_java import use_good_java
+
 # Everything lives under ./data (unzip velib-lab-data.zip next to this file). Override with VELIB_DATA=/other/path
 DATA = Path(os.environ.get("VELIB_DATA", Path(__file__).resolve().parent / "data"))
 
@@ -25,6 +27,8 @@ def get_spark(app_name: str = "velib-lab") -> SparkSession:
     """Local Spark session: all cores of this machine, Paris time zone (the data is Paris data)."""
     # Python workers (used by UDFs) must run the SAME Python as this script, not whatever `python3` is first in the PATH
     os.environ.setdefault("PYSPARK_PYTHON", sys.executable)
+    # PySpark 4 needs Java 17+: if the active Java is older but a JDK 17+ is installed, use it (one line printed)
+    use_good_java(17)
     spark = (
         SparkSession.builder.appName(app_name)
         .master("local[*]")
@@ -39,6 +43,18 @@ def get_spark(app_name: str = "velib-lab") -> SparkSession:
     for name in ("DataFrameQueryContextLogger", "SQLQueryContextLogger"):
         logging.getLogger(name).setLevel(logging.CRITICAL)
     return spark
+
+
+def wait_for_enter(message: str) -> None:
+    """Keep Spark (and its UI) alive until you press Enter. Skipped when nobody can press Enter (Google Colab
+    `!python ...`, a script run with < /dev/null, LAB_NO_WAIT=1)."""
+    if os.environ.get("LAB_NO_WAIT") or not sys.stdin or not sys.stdin.isatty():
+        print(message.split(", then press Enter")[0] + " (no terminal: not waiting)")
+        return
+    try:
+        input(message)
+    except EOFError:
+        pass
 
 
 # One poll of the feed = one JSON file:

@@ -15,10 +15,13 @@ Kafka velib-stations ──► fmt (clean Parquet) ──► agg (hourly windows
 The goal is to get **the same numbers as yesterday from a stream**. When they match, you have shown that the batch job and the streaming job are the same logic.
 
 ## Setup (done before the lab: pre-flight)
-Needs Python 3.11+ (pip then installs the newest PySpark 4; with Python 3.9 or 3.10 you get an older PySpark 4.0/4.2, not tested), a JDK 17 (PySpark 4 refuses Java 8-16), this morning's Kafka broker (`docker compose up -d` in the Kafka lab folder), yesterday's dataset, and an internet connection for the **first** run (Spark downloads the Kafka connector, about 1 minute). Check with `python3 --version`: on macOS the stock `python3` is 3.9; install a newer Python with Homebrew (`brew install python@3.12`) or python.org and create the venv with `python3.12 -m venv .venv`.
+Needs **Python 3.11 or newer** (3.12 recommended; on Python 3.9 or 3.10 pip would install an older PySpark 4.0/4.2, not tested, so recreate the venv with `python3.12`), a JDK 17 (PySpark 4 refuses Java 8-16), this morning's Kafka broker (`docker compose up -d` in the Kafka lab folder), yesterday's dataset, and an internet connection for the **first** run (Spark downloads the Kafka connector, about 1 minute). Check with `python3 --version`: on macOS the stock `python3` is 3.9; install a newer Python with Homebrew (`brew install python@3.12`) or python.org and create the venv with `python3.12 -m venv .venv`.
 
+**Python first**: check the version and create the venv *before* any `pip install` (Ubuntu/WSL: `sudo apt install python3-venv` first):
 ```bash
-python3 -m venv .venv && source .venv/bin/activate   # Windows PowerShell: .venv\Scripts\Activate.ps1; Ubuntu/WSL: sudo apt install python3-venv first
+python3 --version                                   # must print 3.11 or newer (macOS stock /usr/bin/python3 is 3.9: brew install python@3.12)
+python3 -m venv .venv && source .venv/bin/activate  # older python3? python3.12 -m venv .venv · Windows: py -3.12 -m venv .venv; .venv\Scripts\Activate.ps1
+python -c "import sys; v = sys.version_info; print('Python', sys.version.split()[0], 'OK' if v >= (3, 11) else 'TOO OLD: delete .venv, recreate it with python3.12'); sys.exit(v < (3, 11))"
 pip install -r requirements.txt        # pyspark + pandas + pyarrow (about 450 MB: do it at home, not at 10:50)
 python -m zipfile -e velib-lab-data.zip data    # same zip as yesterday; works without the unzip tool (skip if ./data/raw already exists)
 docker exec kafka /opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9092 --create --partitions 1 --replication-factor 1 --topic velib-live

@@ -12,6 +12,7 @@ shorter than yours would be, the rows and the table layout are the same.
 """
 import sys
 
+import common  # noqa: F401  (first import: stops early with a clear message on a too-old Python)
 import pyarrow.fs as pafs
 
 from common import DATA_DIR, INFO_SQL, catalog, check, duck, s3, spark, stage

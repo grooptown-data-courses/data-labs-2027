@@ -6,6 +6,7 @@ Not re-runnable as is (it changes the table): to start Part 2 again, run `python
 Spark session time zone = Europe/Paris, so TIMESTAMP '2026-11-17 00:00:00' is Paris midnight.
 """
 # %%
+import common  # noqa: F401  (first import: stops early with a clear message on a too-old Python)
 from pyspark.sql import functions as F
 
 from common import catalog, check, duck, spark, sql, stage, start_part, title, todo

@@ -13,7 +13,9 @@ Everything runs **offline**: a DuckDB copy of the warehouse, and replayed answer
 You need **Python >= 3.11** (tested with 3.13): `python3 --version`. The macOS system Python (3.9) is too old; install a newer one (python.org, Homebrew or `uv`).
 ```bash
 cd kit
-python3 -m venv .venv && . .venv/bin/activate      # Python >= 3.11 (tested 3.13)
+python3 --version                                   # must print 3.11 or newer (macOS stock /usr/bin/python3 is 3.9: brew install python@3.12)
+python3 -m venv .venv && source .venv/bin/activate  # older python3? python3.12 -m venv .venv · Windows: py -3.12 -m venv .venv; .venv\Scripts\Activate.ps1
+python -c "import sys; v = sys.version_info; print('Python', sys.version.split()[0], 'OK' if v >= (3, 11) else 'TOO OLD: delete .venv, recreate it with python3.12'); sys.exit(v < (3, 11))"
 python -m pip install -U pip                        # an old pip fails on the `-e .` line
 pip install -r requirements.txt
 python data/make_offline_db.py                      # builds data/lab.duckdb (+ data/internal.duckdb)

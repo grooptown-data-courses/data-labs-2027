@@ -4,7 +4,7 @@ import time
 
 from pyspark.sql import functions as F
 
-from common import FMT_INFO, FMT_STATUS, RAW_STATUS, STATUS_SCHEMA, get_spark
+from common import FMT_INFO, FMT_STATUS, RAW_STATUS, STATUS_SCHEMA, get_spark, wait_for_enter
 
 spark = get_spark("part4-understand")
 status = spark.read.parquet(FMT_STATUS)
@@ -63,4 +63,4 @@ print(f"3 questions, cached, 1st round            : {three_questions(polls):.2f}
 print(f"3 questions, cached, 2nd round            : {three_questions(polls):.2f}s")
 # Q5 ★. Why does the cache pay here and not in Q4? (What does each action redo without the cache? Look at the
 #      Jobs tab: how many jobs scan the JSON files in each round?) What would you lose if `polls` did not fit in memory?
-input("Explore the Spark UI (Jobs, Stages, SQL, Storage), then press Enter to stop Spark...")
+wait_for_enter("Explore the Spark UI (Jobs, Stages, SQL, Storage), then press Enter to stop Spark...")

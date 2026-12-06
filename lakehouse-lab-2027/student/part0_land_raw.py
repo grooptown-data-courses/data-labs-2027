@@ -4,6 +4,7 @@ Run:  docker compose exec lab python part0_land_raw.py
 Nothing to fill in: read the code and the output, answer the questions at the bottom (in LAB.md).
 """
 # %%
+import common  # noqa: F401  (first import: stops early with a clear message on a too-old Python)
 import os
 import pyarrow.fs as pafs
 from common import DATA_DIR, check, duck, ls, s3, start_part, title

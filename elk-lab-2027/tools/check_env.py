@@ -2,6 +2,7 @@
 
     python tools/check_env.py              # ISEP lab (episodes 1-6)
     python tools/check_env.py --advanced   # + what the advanced lab needs (trial licence, ML memory, Agent Builder)
+    python tools/check_env.py --python     # SETUP step 1: only the Python version (run it BEFORE pip install)
 
 Works with the local Docker Compose stack (reads compose/.env) or Elastic Cloud (ES_URL, KIBANA_URL,
 ES_API_KEY). Prints OK / WARN / FAIL lines and exits 1 if anything FAILs. Never prints a secret.
@@ -19,7 +20,7 @@ from pathlib import Path
 
 LAB = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(LAB / "student"))
-import labenv  # noqa: E402
+# labenv is imported in main(), AFTER the Python check: it stops on Python < 3.10.
 
 FAILS: list[str] = []
 
@@ -48,11 +49,18 @@ def get(url: str, headers: dict) -> tuple[int, dict | str]:
 def main() -> None:
     p = argparse.ArgumentParser()
     p.add_argument("--advanced", action="store_true")
+    p.add_argument("--python", action="store_true", help="only check the Python version (SETUP step 1)")
     a = p.parse_args()
 
     # 1. Python and client
     v = sys.version_info
-    line("OK" if v >= (3, 10) else "FAIL", "Python >= 3.10", f"{v.major}.{v.minor}.{v.micro}")
+    line("OK" if v >= (3, 10) else "FAIL", "Python >= 3.10", f"{v.major}.{v.minor}.{v.micro}"
+         + ("" if v >= (3, 10) else " -> delete .venv, create it again with a newer python (SETUP.md step 1),"
+            " e.g. python3.12 -m venv .venv"))
+    if a.python:
+        print("\nPython OK: now pip install \"elasticsearch>=9.5,<10\" (SETUP.md step 2)" if not FAILS
+              else "\nNOT READY: do NOT pip install with this Python (SETUP.md step 1)")
+        sys.exit(1 if FAILS else 0)
     try:
         import elasticsearch
         ver = elasticsearch.__versionstr__
@@ -61,7 +69,15 @@ def main() -> None:
         line("FAIL", "elasticsearch Python client 9.x", 'pip install "elasticsearch>=9.5,<10"')
 
     # 2. Docker (only for the local stack)
-    s = labenv.settings()
+    import labenv  # noqa: E402  (here, not at the top: see above)
+
+    try:
+        s = labenv.settings()
+    except SystemExit:
+        line("FAIL", "compose/.env exists", "not started yet: follow SETUP.md Option 1 "
+             "(cd compose && python make_env.py && docker compose up -d), or export ES_URL + ES_API_KEY (Option 2)")
+        print(f"\nNOT READY: {len(FAILS)} failure(s): " + ", ".join(FAILS))
+        sys.exit(1)
     local = "127.0.0.1" in s["es_url"] or "localhost" in s["es_url"]
     if local:
         if shutil.which("docker"):
@@ -127,6 +143,9 @@ def main() -> None:
     for f in ("station_information_2026-11-23.json", "tickets.json", "judgments.json"):
         line("OK" if (LAB / "data" / f).exists() else "FAIL", f"data/{f}")
 
+    kb = s["kibana_url"].replace("127.0.0.1", "localhost")
+    print(f"\nYour links: Kibana {kb} (user elastic, password in compose/.env) · Dev Tools {kb}/app/dev_tools#/console"
+          f" · Discover {kb}/app/discover")
     print("\nREADY" if not FAILS else f"\nNOT READY: {len(FAILS)} failure(s): " + ", ".join(FAILS))
     sys.exit(1 if FAILS else 0)
 

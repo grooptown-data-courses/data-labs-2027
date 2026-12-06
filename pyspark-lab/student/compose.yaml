@@ -1,0 +1,30 @@
+# PySpark lab, Docker route (RECOMMENDED): no Java, no Python, no pip on your laptop, only Docker.
+# This folder is mounted on /lab in the container: you edit the .py files with your usual editor, the container runs
+# them, and everything Spark writes into data/ stays on your disk.
+#
+#   docker compose build                                                       (once, at home: ~600 MB, a few minutes)
+#   docker compose run --rm lab python -m zipfile -e velib-lab-data.zip data   (once, if there is no data/raw/ folder)
+#   docker compose run --rm --service-ports lab python check_env.py            -> must end with "All good"
+#   docker compose run --rm --service-ports lab python part1_raw_to_fmt.py     (Spark UI: http://localhost:4040)
+#
+# Shorter: define once per terminal   alias lab='docker compose run --rm --service-ports lab'          (macOS, Linux)
+#                                     function lab { docker compose run --rm --service-ports lab @args }  (PowerShell)
+# then type   lab python part1_raw_to_fmt.py
+# Port 4040 already used on your laptop? Run with another one:  UI_PORT=4050 docker compose run ...  (then :4050)
+name: pyspark-lab
+services:
+  lab:
+    build: ./docker
+    image: pyspark-lab:4.3.0
+    working_dir: /lab
+    volumes:
+      - ./:/lab
+    tmpfs:
+      - /tmp:size=2g,exec,mode=1777     # Spark's scratch space
+    environment:
+      LAB_DOCKER: "1"                    # tells check_env.py it runs in this container
+      TZ: Europe/Paris
+    ports:
+      - "127.0.0.1:${UI_PORT:-4040}:4040"   # Spark UI (only with --service-ports)
+    stdin_open: true                     # Part 0 and Part 4 wait for Enter
+    tty: true

@@ -5,6 +5,7 @@ Run:  docker compose exec lab python part3_writers_and_files.py
 To start Part 3 again from a clean state: `python catchup.py 3`.
 """
 # %%
+import common  # noqa: F401  (first import: stops early with a clear message on a too-old Python)
 from datetime import datetime, timezone
 
 import pyarrow as pa

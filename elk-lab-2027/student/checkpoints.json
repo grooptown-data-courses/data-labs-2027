@@ -1,0 +1,186 @@
+{
+ "2.1a": {
+  "query": "match:name.std",
+  "total": 2
+ },
+ "2.1b": {
+  "query": "match:name",
+  "total": 23
+ },
+ "2.2": {
+  "query": "match:name",
+  "total": 65
+ },
+ "2.3": {
+  "first_id": "1064000778",
+  "match_in_must": true,
+  "range_in_filter": true,
+  "total": 24
+ },
+ "2.4a": {
+  "query": "term:name",
+  "total": 0
+ },
+ "2.4b": {
+  "query": "term:name.keyword",
+  "total": 1
+ },
+ "2.5": {
+  "first_distance_m": 105,
+  "ids": [
+   "84958519",
+   "27269170",
+   "653050378",
+   "6294",
+   "6295"
+  ],
+  "total": 13
+ },
+ "2.6": {
+  "id": "1063984816",
+  "matched": true
+ },
+ "4.1": {
+  "negative_value": 18,
+  "over_capacity": 14,
+  "unknown_station": 1116,
+  "valid_false": 1148,
+  "valid_true": 110452
+ },
+ "4.2": {
+  "buckets": 24,
+  "h00": 0.403,
+  "h10": 0.448
+ },
+ "4.3": {
+  "first": "Victor Cousin - Cujas",
+  "first_share": 0.229,
+  "top4_set": [
+   "Mairie du 12ème",
+   "Mornay - Sully",
+   "Victor Cousin - Cujas",
+   "Édouard Vaillant - Place Jean Jaurès"
+  ]
+ },
+ "4.4": {
+  "p5": 0.006,
+  "p50": 0.428,
+  "p95": 0.955,
+  "stations": 198
+ },
+ "4.5a": {
+  "first": "Victor Cousin - Cujas",
+  "first_share": 0.229,
+  "top4_set": [
+   "Mairie du 12ème",
+   "Mornay - Sully",
+   "Victor Cousin - Cujas",
+   "Édouard Vaillant - Place Jean Jaurès"
+  ]
+ },
+ "4.5b": {
+  "first_hour": 9,
+  "first_share": 0.1019
+ },
+ "4.5c": {
+  "names_set": [
+   "Hôtel de ville de Fontenay-sous-Bois",
+   "Louis Pasteur - Albert Petit"
+  ],
+  "records": [
+   558
+  ]
+ },
+ "6.2a": {
+  "ids_set": [],
+  "query": "match:text",
+  "total": 0
+ },
+ "6.2b": {
+  "ids_set": [
+   "T003",
+   "T013",
+   "T019",
+   "T046"
+  ],
+  "query": "match:text.en",
+  "total": 4
+ },
+ "6.3a": {
+  "ids_set": [],
+  "operator_and": true,
+  "query": "match:text",
+  "total": 0
+ },
+ "6.3b": {
+  "ids_set": [
+   "T002",
+   "T040"
+  ],
+  "operator_and": true,
+  "query": "match:text.fr",
+  "total": 2
+ },
+ "6.4": {
+  "category_facet": true,
+  "filter": true,
+  "highlight_shown": true,
+  "multi_match": true
+ },
+ "A.4a": {
+  "top": [
+   "T012",
+   "T002",
+   "T035"
+  ]
+ },
+ "A.4b": {
+  "top": [
+   "T012",
+   "T056",
+   "T042"
+  ]
+ },
+ "A.4c": {
+  "top": [
+   "T012",
+   "T056",
+   "T002"
+  ]
+ },
+ "A.5": {
+  "top": [
+   "T003",
+   "T033",
+   "T036",
+   "T019",
+   "T006"
+  ]
+ },
+ "_source": {
+  "2.1a": "computed on the cluster",
+  "2.1b": "computed on the cluster",
+  "2.2": "computed on the cluster",
+  "2.3": "computed on the cluster",
+  "2.4a": "computed on the cluster",
+  "2.4b": "computed on the cluster",
+  "2.5": "computed on the cluster",
+  "2.6": "computed on the cluster",
+  "4.1": "computed on the cluster",
+  "4.2": "computed on the cluster",
+  "4.3": "computed on the cluster",
+  "4.4": "computed on the cluster",
+  "4.5a": "computed on the cluster",
+  "4.5b": "computed on the cluster",
+  "4.5c": "computed on the cluster",
+  "6.2a": "computed on the cluster",
+  "6.2b": "computed on the cluster",
+  "6.3a": "computed on the cluster",
+  "6.3b": "computed on the cluster",
+  "6.4": "computed on the cluster",
+  "A.4a": "computed on the cluster",
+  "A.4b": "computed on the cluster",
+  "A.4c": "computed on the cluster",
+  "A.5": "computed on the cluster"
+ }
+}

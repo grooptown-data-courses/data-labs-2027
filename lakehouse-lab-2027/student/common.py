@@ -8,8 +8,32 @@ plus small helpers to look at the object storage: s3(), ls(), cat_json().
 """
 import json
 import os
+import sys
 import time
 from contextlib import contextmanager
+
+# The lab scripts run INSIDE the lab container (Python 3.12). DuckDB and PyArrow need Python >= 3.11,
+# PySpark 4.1 and PyIceberg >= 3.10: stop early with a clear message instead of an ImportError.
+# Outside the container (e.g. `python part1_first_table.py` on the laptop with a recent Python but no lab
+# packages), stop with the same hint instead of a raw ModuleNotFoundError.
+_RUN_IN_CONTAINER = ("The lab scripts run inside the lab container, which has Python 3.12 and every package: on your laptop, in "
+                     "the lab folder, run `docker compose exec lab bash`, then `python <script>.py` there (LAB.md, Setup).")
+if sys.version_info < (3, 11):
+    sys.exit(f"Python {sys.version_info.major}.{sys.version_info.minor} is too old for the lab scripts (Python 3.11 or "
+             f"newer is needed). {_RUN_IN_CONTAINER}")
+
+
+def _in_lab_container():
+    """True inside the lab container: compose sets LH_S3_ENDPOINT there, and Docker creates /.dockerenv."""
+    return "LH_S3_ENDPOINT" in os.environ or os.path.exists("/.dockerenv")
+
+
+if not _in_lab_container():
+    import importlib.util
+    _missing = [m for m in ("pyarrow", "duckdb", "pyiceberg", "pyspark") if importlib.util.find_spec(m) is None]
+    if _missing:
+        sys.exit(f"This looks like your laptop, not the lab container: Python package(s) {', '.join(_missing)} "
+                 f"missing. {_RUN_IN_CONTAINER}")
 
 S3_ENDPOINT = os.environ.get("LH_S3_ENDPOINT", "http://s3:8333")
 CATALOG_URI = os.environ.get("LH_CATALOG_URI", "http://catalog:8181")

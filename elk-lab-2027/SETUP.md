@@ -18,18 +18,28 @@ offline. Option 2 (Elastic Cloud trial) is the fallback when your laptop is too 
 Docker Desktop: *Settings > Resources > Memory*. With 8 GB of RAM in total on the laptop, the advanced profile is
 tight: close the browser tabs you do not need, or use option 2.
 
-Check your Python first: `python3 --version` must print **3.10 or newer** (the `elasticsearch` 9.x client requires it).
-**macOS:** the stock `/usr/bin/python3` is 3.9 and pip then fails with "No matching distribution found for
-elasticsearch"; install a newer Python with Homebrew (`brew install python@3.12`, then use `python3.12`) or the
-installer from python.org, and create the venv with that interpreter (`python3.12 -m venv .venv`).
+### Step 1: Python 3.10 or newer, in a venv, BEFORE any `pip install`
 
-Python packages (in a virtual environment):
+The `elasticsearch` 9.x client needs **Python >= 3.10**: with an older Python, `pip` fails with "No matching
+distribution found for elasticsearch". So check the version and create the venv **first**, from the lab folder:
 ```bash
-python3 -m venv .venv                # or python3.12 / python.exe (Windows): any Python >= 3.10
-source .venv/bin/activate            # Windows: .venv\Scripts\activate
+python3 --version                    # must print 3.10 or newer
+python3 -m venv .venv                # macOS stock Python is 3.9: brew install python@3.12, then python3.12 -m venv .venv
+source .venv/bin/activate && python tools/check_env.py --python   # Windows: .venv\Scripts\activate, then the same check
+```
+- **macOS**: `/usr/bin/python3` is 3.9 on many Macs. Install a newer one (Homebrew `brew install python@3.12`, or the
+  installer from python.org) and create the venv with it: `python3.12 -m venv .venv`.
+- **Ubuntu / WSL**: `python3 -m venv .venv` (if it fails: `sudo apt install python3-venv`). Ubuntu 22.04+ has 3.10+.
+- **Windows**: `py -3.12 -m venv .venv` (any 3.10+), then `.venv\Scripts\activate`.
+- `check_env.py --python` must print `[OK  ] Python >= 3.10`. If it says FAIL, delete `.venv` and create it again with
+  the newer interpreter: the venv keeps the Python it was created with.
+
+### Step 2: the client, in the activated venv
+
+```bash
 pip install "elasticsearch>=9.5,<10"
 ```
-The lab scripts use only this client and the standard library.
+The lab scripts use only this client and the standard library. In every new terminal: `source .venv/bin/activate`.
 
 Lab data: the Vélib' replay `velib-lab-data.zip` (3 MB, the same file as the PySpark lab). Put it in `data/` (or keep the
 course repository layout, where it is found in `../pyspark-lab/dataset/`). The other data files are already in `data/`.
@@ -47,7 +57,9 @@ python tools/check_env.py          # or --advanced
 
 - `make_env.py` writes `compose/.env` with **random passwords** (user `elastic`). This file is git-ignored: never commit
   it and never paste it anywhere. To read your password: open `compose/.env` (`ELASTIC_PASSWORD=…`).
-- Elasticsearch: http://localhost:9200 · **Kibana: http://localhost:5601**, log in as `elastic` with that password.
+- Elasticsearch: http://localhost:9200 · **Kibana: <http://localhost:5601>**, log in as `elastic` with that password.
+  The lab works in **Dev Tools**: <http://localhost:5601/app/dev_tools#/console>. `python tools/check_env.py` prints
+  the exact links of your stack at the end (other ports if you changed them).
 - Ports are bound to `127.0.0.1` only: nobody else on the Wi-Fi can reach your cluster. Busy ports? Use
   `python make_env.py --force --es-port 9201 --kibana-port 5602` and then `docker compose down -v` before `up -d` again.
 - Security is on (user + password), but plain HTTP without TLS. This is the same trade-off as Elastic's own `start-local`
@@ -58,7 +70,7 @@ python tools/check_env.py          # or --advanced
   before the session**. `docker compose down -v` deletes the data **and** the trial, and the next `up -d` starts
   a new one.
 - Cluster on the free Basic licence (your own install, or `LICENSE=basic` in `.env`)? Start the 30-day trial once,
-  in Kibana Dev Tools: `POST _license/start_trial?acknowledge=true` (answer `"trial_was_started": true`; check with
+  in Kibana Dev Tools (<http://localhost:5601/app/dev_tools#/console>): `POST _license/start_trial?acknowledge=true` (answer `"trial_was_started": true`; check with
   `GET _license`). It works only once per cluster: a second call answers HTTP 403 "Trial was already activated".
 
 Daily use:
@@ -85,7 +97,7 @@ docker compose down -v     # delete everything (data, trial): start again from s
 
 - **14-day free trial, no credit card**, from https://www.elastic.co/cloud/cloud-trial-overview (checked 2026-11-25).
 - Create a deployment (hosted Elasticsearch, the same 9.x version as the lab if offered; pick a European region),
-  then in Kibana create an **API key** (Stack Management > API keys) and note the Elasticsearch and Kibana endpoints.
+  then in Kibana create an **API key** (Stack Management > API keys, `<your Kibana URL>/app/management/security/api_keys`) and note the Elasticsearch and Kibana endpoints.
 - Point the lab scripts at it, instead of `compose/.env`:
   ```bash
   export ES_URL=https://<your-deployment>.es.<region>.<provider>.elastic.cloud:443

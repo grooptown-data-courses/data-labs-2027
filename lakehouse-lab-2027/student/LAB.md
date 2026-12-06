@@ -63,6 +63,8 @@ python3 tools/check_env.py          # must end with READY
 docker compose exec lab bash        # a shell inside the lab container, in /lab/work (= student/)
 ```
 
+**Python versions.** On your laptop you only need `python3` **3.9 or newer** for the two check scripts in `tools/` (the stock macOS `python3` is fine; nothing to install). The lab scripts (`part*.py`, `catchup.py`) run **inside the container**, which has Python 3.12: run them there (`docker compose exec lab bash`), not on the laptop; they stop with a clear message on a Python older than 3.11. The optional `mesh-pair-task/` needs Python 3.10 or newer (its README).
+
 The stack:
 
 | Service | What it is | From your laptop |

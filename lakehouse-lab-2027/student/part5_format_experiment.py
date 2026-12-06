@@ -6,6 +6,7 @@ Run:  docker compose exec lab python part5_format_experiment.py     (re-runnable
 First write your PREDICTIONS in LAB.md (table 5.0), then run, then explain the gaps.
 """
 # %%
+import common  # noqa: F401  (first import: stops early with a clear message on a too-old Python)
 import statistics
 import time
 

@@ -24,9 +24,11 @@ The data is the Vélib' feed of your project (Episodes V and VII of the Airflow 
 
 **Before the session** (at home, on a good network), from this `student/` folder:
 
+**Python first** (3.11, 3.12 or 3.13): check the version and create the venv *before* any `pip install`:
 ```bash
-python3 -m venv .venv                       # Python 3.11, 3.12 or 3.13 (python3 --version)
-source .venv/bin/activate                   # Windows PowerShell: .venv\Scripts\Activate.ps1
+python3 --version                                   # must print 3.11 or newer (macOS stock /usr/bin/python3 is 3.9: brew install python@3.12)
+python3 -m venv .venv && source .venv/bin/activate  # older python3? python3.12 -m venv .venv · Windows: py -3.12 -m venv .venv; .venv\Scripts\Activate.ps1
+python -c "import sys; v = sys.version_info; print('Python', sys.version.split()[0], 'OK' if v >= (3, 11) else 'TOO OLD: delete .venv, recreate it with python3.12'); sys.exit(v < (3, 11))"
 pip install -r requirements.txt             # PySpark 4.3.0 (it contains Spark itself), pandas, pyarrow: ~500 MB download, ~700 MB on disk
 unzip ../dataset/velib-formatted-lake.zip -d data   # -> data/datalake/formatted/velib/{StationStatus,StationInformation}/<day>/
 python tools/check_env.py                   # must end with READY

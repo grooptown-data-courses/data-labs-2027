@@ -2,7 +2,7 @@
 Run:  python part0_first_look.py"""
 from pyspark.sql import functions as F
 
-from common import RAW_STATUS, get_spark
+from common import RAW_STATUS, get_spark, wait_for_enter
 
 spark = get_spark("part0-first-look")
 print("Spark", spark.version, "- Spark UI:", spark.sparkContext.uiWebUrl)
@@ -26,4 +26,4 @@ stations.show(5, truncate=False)
 busy = stations.filter(F.col("num_bikes_available") == 0)      # transformation: no job yet
 print("empty stations in this poll:", busy.count())              # action: a job appears in the UI
 # Q3. How many jobs do you see for this whole script? Which line created each one?
-input("Look at http://localhost:4040 (Jobs, then SQL/DataFrame tab), then press Enter to stop Spark...")
+wait_for_enter("Look at http://localhost:4040 (Jobs, then SQL/DataFrame tab), then press Enter to stop Spark...")

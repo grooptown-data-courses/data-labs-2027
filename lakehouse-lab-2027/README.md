@@ -19,6 +19,8 @@ python3 tools/check_setup.py                       # must end with READY (Docker
 docker compose exec lab bash                       # then, inside: python part0_land_raw.py
 ```
 
+**Python versions.** On your laptop you only need `python3` **3.9 or newer** for the two check scripts in `tools/` (the stock macOS `python3` is fine; nothing to install). The lab scripts (`part*.py`, `catchup.py`) run **inside the container**, which has Python 3.12: run them there (`docker compose exec lab bash`), not on the laptop; they stop with a clear message on a Python older than 3.11. The optional `mesh-pair-task/` needs Python 3.10 or newer (its README).
+
 **Your laptop cannot run Docker?** Open the lab in **GitHub Codespaces** (in the browser, from the student repository
 given in the setup e-mail): same commands, same `READY`. Do it before the first session too: the first start takes a few minutes.
 
@@ -32,8 +34,8 @@ tables when its container is recreated. When you are done: `docker compose down 
 | `student/` | the lab text (`LAB.md`), the scripts you fill in (`part0` … `part5`), `ANSWERS.md` (answers to every question and TODO: open them only after you tried), `catchup.py`, `reset.py`, helpers (`common.py`) |
 | `dataset/velib-lab-data.zip` | the dataset (3 MB, 573 JSON files), unzip it into `student/data` |
 | `compose.yaml`, `seaweedfs/`, `lab-image/` | the 3 containers: object store, Iceberg REST catalog, lab (Spark, PyIceberg, DuckDB) |
-| `tools/check_setup.py` | pre-class check: run it at home before the first session; it ends with READY or lists what is missing (Python 3.9+, no package to install) |
-| `tools/check_env.py` | running-stack check (called by `check_setup.py`), run on your laptop (Python 3.9+, no package to install) |
+| `tools/check_setup.py` | pre-class check: run it at home before the first session; it ends with READY or lists what is missing (Python 3.9 or newer on the laptop, no package to install) |
+| `tools/check_env.py` | running-stack check (called by `check_setup.py`), run on your laptop (Python 3.9 or newer, no package to install) |
 | `tools/offline_images.sh` (if present) | optional, not needed for the lab: loads a prebuilt image file **only if** your teacher publishes one (then `docker compose up -d` without `--build`) |
 | `mesh-pair-task/` (if present) | optional: the data-contract + policy-as-code exercise of the data mesh lesson (see its `README.md`) |
 

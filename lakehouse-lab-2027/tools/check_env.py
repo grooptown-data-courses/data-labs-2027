@@ -1,7 +1,7 @@
 """Check that the lakehouse lab environment works, before the session (teacher) or at its start (students).
 
 Run on the HOST, from the lab folder, after `docker compose up -d --build`:
-    python3 tools/check_env.py            (python 3.9+, standard library only)
+    python3 tools/check_env.py            (Python 3.9 or newer, standard library only)
     python3 tools/check_env.py --project lh-w39-lake    (if the stack runs under another compose project name)
 It checks: Docker + Compose, the 3 services, the host ports, then INSIDE the lab container the versions,
 the S3 API, the Iceberg REST catalog, DuckDB and a 1-row Spark write/read on Iceberg.
@@ -11,6 +11,12 @@ import os
 import subprocess
 import sys
 import urllib.request
+
+# Runs on the laptop with the standard library only: Python 3.9 or newer (the stock macOS python3 is 3.9).
+if sys.version_info < (3, 9):
+    sys.exit(f"Python {sys.version_info.major}.{sys.version_info.minor} is too old for this check: Python 3.9 or newer "
+             "is needed on the laptop (macOS: the stock /usr/bin/python3 is fine; Windows: the python3 of the Ubuntu "
+             "WSL 2 terminal; Linux: the system python3). The lab scripts themselves run inside the container.")
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PROJECT = sys.argv[sys.argv.index("--project") + 1] if "--project" in sys.argv else None

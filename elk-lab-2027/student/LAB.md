@@ -2,9 +2,14 @@
 
 **Level:** core (ISEP 4th year). **Duration:** 3 h. **Stack:** Elasticsearch + Kibana 9.5.7 on your laptop (Docker).
 **Before the session:** follow [`../SETUP.md`](../SETUP.md) until `python tools/check_env.py` prints `READY`.
+It starts with **Python 3.10 or newer** (step 1 of SETUP.md: check it *before* any `pip install`).
 The Docker image download is ~2 GB, so do not do it on the school Wi-Fi at 8:30.
 
-You work in **Kibana > Dev Tools** (the Console) for the requests, and in a terminal for the loading scripts.
+You work in **Kibana Dev Tools** (the Console) for the requests: open
+**<http://localhost:5601/app/dev_tools#/console>** and log in as `elastic` with the password of `compose/.env`
+(`ELASTIC_PASSWORD=…`). Type a request on the left, run it with the ▶ button or Ctrl/Cmd + Enter, read the answer
+on the right. The loading and checking scripts run in a **terminal**, in the lab venv.
+*(Changed the Kibana port in SETUP.md? Replace `5601` in every link: `python tools/check_env.py` prints your links.)*
 
 **You will be able to:** **predict** what an analyzer does to a text and **choose** `text` vs `keyword` in a mapping (Episode 1) · **write** full-text and filtered searches in Query DSL and **explain** a ranking (Episode 2) · **build** an ingest pipeline and a data stream with a lifecycle (Episode 3) · **answer** a question with aggregations and ES|QL (Episode 4) · **design** a Kibana dashboard that answers one question (Episode 5, reused in the project) (mapping to activities and checks: `review/05-alignment-map.md`).
 Every command below is run **from the lab folder** (`elk-lab-2027/`).
@@ -35,6 +40,21 @@ Kafka and Structured Streaming labs: you can compare your numbers with theirs.
 
 Rules of the game: **predict before you run** (write your guess down, it is the fastest way to learn), and compare with
 the "Check" lines. When a request fails, read the error: Elasticsearch error messages are precise.
+
+### How you know you are right
+
+- **`student/my_queries.es`**: when a step asks a *question to the data* (a search, an aggregation, an ES|QL query),
+  copy your request from the Console (the `GET …` line and its JSON body) and paste it under the step's `###`
+  header in this file.
+- **`python student/check.py 2`** (the episode number; no number = the whole lab) checks your cluster and the
+  requests of `my_queries.es`, step by step: `✓` or `✗` with a one-line hint, then a progress line such as
+  `Episode 2: 6 / 8 steps done (75%)`. It compares your results (hit counts, first documents, aggregation values) with
+  reference values computed on the lab dataset. It is **read-only**: it never changes your cluster.
+- **`student/ANSWERS.md`**: the explained answer of every question (`1.1` … `Q5`, `W`, `6.4`), folded. Open one
+  **after** you tried: a wrong guess you correct teaches more than an answer you read first. Nothing here is graded.
+- **Stuck because an earlier episode is not finished?** `python student/catchup.py 4` (the episode you want to start)
+  rebuilds what it needs with the reference solution. It only rebuilds the episodes whose checks fail and asks
+  before replacing anything.
 
 ---
 
@@ -98,13 +118,19 @@ python student/load_data.py stations
 **1.6** Try to index `{ "station_id": "x", "name": "Test", "colour": "green" }` with `POST velib-stations/_doc`.
 > Check: HTTP 400 `strict_dynamic_mapping_exception`. Good: a typo in a producer will not silently create a field.
 
-**Question 1.** Why is `station_id` a `keyword` and not an `integer`? Give two reasons.
+**Q1.** Why is `station_id` a `keyword` and not an `integer`? Give two reasons.
+
+> **Check your episode:** `python student/check.py 1` → `Episode 1: 4 / 4 steps done (100%)`.
+> Questions 1.1, 1.2, 1.4, 1.6 and Q1: compare with `student/ANSWERS.md`.
 
 ---
 
 ## Episode 2: Query DSL (30 min)
 
-**2.1** Search `republique` (no accent) in `name.std`, then in `name`. How many hits each? Why?
+From now on, paste each request that answers a step under its header in `student/my_queries.es` (`### 2.1a`,
+`### 2.1b`, …): the checker runs it and compares your result with the reference.
+
+**2.1** Search `republique` (no accent) in `name.std` (**2.1a**), then in `name` (**2.1b**). How many hits each? Why?
 > Check: 2 hits on `name.std` (only the names written without an accent), 23 on `name`.
 
 **2.2** `GET velib-stations/_search?q=name:gare` is *URI search* (Lucene syntax in the URL). Write the same question
@@ -115,7 +141,7 @@ in the Query DSL (JSON body, `match`). Same total?
 in `must` and the number condition in `filter`. What is the difference for the score and for the cache?
 > Check: 24 hits; first: `Gare d'Austerlitz - Pont Charles de Gaulle`.
 
-**2.4 The classic trap.** Run `term` on `name` with `"Gare du Nord - La Chapelle"`, then on `name.keyword`.
+**2.4 The classic trap.** Run `term` on `name` with `"Gare du Nord - La Chapelle"` (**2.4a**), then on `name.keyword` (**2.4b**).
 > Check: 0 hits, then 1. `term` does not analyse its input, but `name` was analysed at index time.
 
 **2.5 Geo.** The 5 stations closest to Notre-Dame (48.8530, 2.3499) within 500 m, nearest first, with the distance
@@ -125,7 +151,9 @@ in metres (`geo_distance` filter + `_geo_distance` sort).
 **2.6** `GET velib-stations/_explain/1063984816` with a `match` on `"gare nord"`. Find the three ingredients of
 BM25 in the explanation (term frequency, inverse document frequency, field length).
 
-**Question 2.** `from` + `size` cannot go beyond 10 000 hits. How do you page through all the stations? (Hint: `search_after`.)
+**Q2.** `from` + `size` cannot go beyond 10 000 hits. How do you page through all the stations? (Hint: `search_after`.)
+
+> **Check your episode:** `python student/check.py 2` → `Episode 2: 8 / 8 steps done (100%)`.
 
 ---
 
@@ -201,8 +229,11 @@ python student/load_data.py status
 Run the script a second time. What happens? Then explore:
 `GET _data_stream/velib-status`, `GET .ds-velib-status-*/_ilm/explain`, and one document of station `1063984816`.
 
-**Question 3.** Data stream vs a plain index: name two operations that a data stream forbids or changes, and why that
+**Q3.** Data stream vs a plain index: name two operations that a data stream forbids or changes, and why that
 is right for logs and metrics.
+
+> **Check your episode:** `python student/check.py 3` → `Episode 3: 8 / 8 steps done (100%)` (the checker runs
+> your pipeline on the two test records of 3.4 itself, with `_simulate`: nothing is written).
 
 ---
 
@@ -225,10 +256,11 @@ Hint: `terms` on `station.name.keyword` → sub-aggregations `filter` (0 bikes) 
 > Mairie du 12ème 0.188.
 
 **4.4** `percentiles` (5, 50, 95) of `fill_rate` and the `cardinality` of `station_id` on valid records.
-> Check: ≈ 0.006 / 0.429 / 0.956, and 198 stations. Note: `cardinality` is an *estimate* (HyperLogLog++), exact here
+> Check: ≈ 0.003–0.008 / 0.429 / 0.955, and 198 stations (percentiles are estimates: the 5th moves between runs). Note: `cardinality` is an *estimate* (HyperLogLog++), exact here
 > because the count is small.
 
-**4.5 ES|QL**, the piped query language (Kibana > Discover > ES|QL, or `POST _query?format=txt` in the Console):
+**4.5 ES|QL**, the piped query language (Discover <http://localhost:5601/app/discover>, then *Query in ES|QL* in the
+toolbar, or `POST _query?format=txt` in the Console):
 ```text
 POST _query?format=txt
 { "query": """
@@ -237,50 +269,57 @@ POST _query?format=txt
     | SORT records DESC
 """ }
 ```
-1. Rewrite 4.3 in ES|QL (`WHERE`, `EVAL empty = CASE(num_bikes_available == 0, 1, 0)`, `STATS … BY`, `EVAL`, `SORT`, `LIMIT`).
+1. **4.5a** Rewrite 4.3 in ES|QL (`WHERE`, `EVAL empty = CASE(num_bikes_available == 0, 1, 0)`, `STATS … BY`, `EVAL`, `SORT`, `LIMIT`).
    Compute the share as `empty_polls / polls` first: why is it 0 everywhere? Fix it with `TO_DOUBLE`.
-2. Hour of the day (Paris) with the highest share of empty stations: `DATE_EXTRACT("hour_of_day", @timestamp)` and the
+2. **4.5b** Hour of the day (Paris) with the highest share of empty stations: `DATE_EXTRACT("hour_of_day", @timestamp)` and the
    request parameter `"time_zone": "Europe/Paris"`.
    > Check: 09:00 (0.1019), 10:00 (0.0902), 21:00 (0.0842): the morning commute empties the stations.
-3. **LOOKUP JOIN.** The `unknown_station` records have no name. Create `velib-station-lookup` with
+3. **4.5c LOOKUP JOIN.** The `unknown_station` records have no name. Create `velib-station-lookup` with
    `"index.mode": "lookup"` (and 0 replicas), `_reindex` `station_id`, `name`, `capacity` from `velib-stations` into it, then
    `… | STATS records = COUNT(*) BY station_id | LOOKUP JOIN velib-station-lookup ON station_id`.
    > Check: 2 stations (558 records each): Hôtel de ville de Fontenay-sous-Bois and Louis Pasteur - Albert Petit.
    > They exist in today's catalogue but not in the reference file of the replay: the reference was stale.
 
-**Question 4.** Query DSL aggregations or ES|QL: which one would you put in a Python job, which one in a notebook?
+**Q4.** Query DSL aggregations or ES|QL: which one would you put in a Python job, which one in a notebook?
 What can't ES|QL do here that the enrich pipeline did?
+
+> **Check your episode:** `python student/check.py 4` → `Episode 4: 8 / 8 steps done (100%)`.
 
 ---
 
 ## Episode 5: Kibana dashboard (35 min)
 
-**5.1 By hand.** Kibana > Stack Management > Data views > create `velib-status` (time field `@timestamp`).
-Discover: set the time range to **16 Nov 2026 00:00 → 18 Nov 2026 00:00** (the replay is in the past: with the
-default "Last 15 minutes" you see nothing). Then Dashboards > Create > **Lens**: the average `fill_rate` over time.
-Add a filter `is_valid : true`.
+**5.1 By hand.** Data views (<http://localhost:5601/app/management/kibana/dataViews>) > *Create data view*:
+name and index pattern `velib-status`, time field `@timestamp`.
+Discover (<http://localhost:5601/app/discover>): set the time range to **16 Nov 2026 00:00 → 18 Nov 2026 00:00** (the replay is in the past: with the
+default "Last 15 minutes" you see nothing). Then Dashboards (<http://localhost:5601/app/dashboards>) > *Create
+dashboard* > *Create visualization* (**Lens**): the average `fill_rate` over time. Add a filter `is_valid : true`.
+**Save** the dashboard (any name): the checker looks for a dashboard of your own.
 
 **5.2 Import the shipped dashboard** (saved objects exported as NDJSON, the format Kibana uses to move dashboards
 between environments):
 ```bash
 python tools/kibana_dashboard.py check
 ```
-or Stack Management > Saved objects > Import > `kibana/velib-dashboard.ndjson`.
+or Saved objects (<http://localhost:5601/app/management/kibana/objects>) > *Import* > `kibana/velib-dashboard.ndjson`.
 > Check: `"successCount": 6` (1 data view, 4 Lens, 1 dashboard) and `CHECK OK`. Open *Vélib' network - ELK lab 2027*:
 > records (110 452 valid), fill rate over time, top 10 empty stations, quality flags. It should look like
 > `kibana/dashboard-preview.png`.
 
-**5.3** Edit one panel (e.g. split the fill-rate line by `bikes_ebike > 0`, or add a map of `station.location`), save,
-then export the dashboard again (Saved objects > Export, *include related objects*). Open the NDJSON: what links the
+**5.3** Edit one panel of the imported dashboard (e.g. split the fill-rate line by `bikes_ebike > 0`, or add a map of
+`station.location`), **save the dashboard**, then export it again (Saved objects > select it > *Export*, *include
+related objects*). Open the NDJSON: what links the
 dashboard to its panels and the panels to the data view?
 
-**Question 5.** Why ship a dashboard as NDJSON in Git rather than "build it again by clicking" for each environment?
+**Q5.** Why ship a dashboard as NDJSON in Git rather than "build it again by clicking" for each environment?
+
+> **Check your episode:** `python student/check.py 5` → `Episode 5: 4 / 4 steps done (100%)`.
 
 ---
 
 ## Wrap-up (10 min)
 
-For your **project**: which fields of your data are `text`, which are `keyword`? Which cleaning belongs in an ingest
+**W.** For your **project**: which fields of your data are `text`, which are `keyword`? Which cleaning belongs in an ingest
 pipeline and which in Spark/Airflow? Which 3 panels would your dashboard need?
 
 Stop the stack when you are done: `cd compose && docker compose down` (data kept) or `docker compose down -v` (reset).
@@ -290,16 +329,19 @@ Stop the stack when you are done: `cd compose && docker compose down` (data kept
 ## Episode 6 (stretch): full-text search on maintenance tickets
 
 `data/tickets.json` = 64 **synthetic** maintenance tickets (English and French). One text, three analyses:
-1. mapping `velib-tickets`: `title` and `body` `copy_to` a field `text` (standard) with sub-fields `text.en`
+1. **6.1** mapping `velib-tickets`: `title` and `body` `copy_to` a field `text` (standard) with sub-fields `text.en`
    (`english`) and `text.fr` (`french`); `ticket_id`, `station_id`, `lang`, `category` keyword; `created_at` date.
    Load: `python student/load_data.py tickets` (64 documents).
-2. `"batteries drained"` on `text` then on `text.en`. > Check: 0 hits vs 4 (T013, T046, T003 and… T019, a French one!).
+2. **6.2** `"batteries drained"` on `text` (**6.2a**) then on `text.en` (**6.2b**). > Check: 0 hits vs 4 (T013, T046, T003 and… T019, a French one!).
    Use `_analyze` with `"field": "text.en"` on "batteries" and on "batterie" to see why (stemmers are rules, not dictionaries).
-3. `"vélos bloqués"` with `"operator": "and"` on `text` then `text.fr`. > Check: 0 vs 2 (T040, T002).
-4. One `multi_match` (`most_fields`) over the three fields, a `filter` on a station, `highlight` on `"payment refused"`,
+3. **6.3** `"vélos bloqués"` with `"operator": "and"` on `text` (**6.3a**) then `text.fr` (**6.3b**). > Check: 0 vs 2 (T040, T002).
+4. **6.4** One `multi_match` (`most_fields`) over the three fields, a `filter` on a station, `highlight` on `"payment refused"`,
    then a `terms` aggregation on `category` in the **same** request (search + facets).
+
+> **Check your episode:** `python student/check.py 6` → `Episode 6: 6 / 6 steps done (100%)`.
 
 This episode is the starting point of the advanced lab (semantic search: what if the words do not match at all?).
 
 ---
-*Solutions: the teacher has them (`solutions/*.es`); real outputs of every request: `expected/*.out`.*
+*Explained answers: `student/ANSWERS.md` (open after you tried). Progress: `python student/check.py`. The teacher
+has the solution files and the real output of every request.*

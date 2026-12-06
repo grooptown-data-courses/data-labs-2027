@@ -14,7 +14,15 @@ from __future__ import annotations
 
 import base64
 import os
+import sys
 from pathlib import Path
+
+# The elasticsearch 9.x client needs Python >= 3.10: stop early with a clear message (SETUP.md step 1).
+if sys.version_info < (3, 10):
+    sys.exit(f"Python {sys.version_info.major}.{sys.version_info.minor} is too old for this lab: Python 3.10 or newer "
+             "is needed (the elasticsearch 9.x client does not install on 3.9).\n"
+             "Delete .venv and create it again with a newer python, e.g. python3.12 -m venv .venv "
+             "(SETUP.md step 1), then pip install \"elasticsearch>=9.5,<10\".")
 
 HERE = Path(__file__).resolve().parent
 DEFAULT_ENV_FILE = HERE.parent / "compose" / ".env"
