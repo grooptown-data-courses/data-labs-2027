@@ -47,6 +47,11 @@ for line in out.splitlines():
         continue
     for item in d if isinstance(d, list) else [d]:
         states[item.get("Service")] = item.get("State")
+if ok and not states:
+    # Docker runs but no container of the lab exists: the normal state BEFORE the setup, not 8 failures.
+    print("\nThe lab is not started yet: this is normal before the setup. Follow the Setup section of "
+          "student/LAB.md (`docker compose up -d --build`), then run check_env.py again.")
+    sys.exit(1)
 for svc in ("s3", "catalog", "lab"):
     report(states.get(svc) == "running", f"service {svc} running", states.get(svc, "not found: run `docker compose up -d --build`"))
 

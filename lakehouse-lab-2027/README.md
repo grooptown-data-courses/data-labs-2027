@@ -29,7 +29,7 @@ tables when its container is recreated. When you are done: `docker compose down 
 
 | Path | What |
 |---|---|
-| `student/` | the lab text (`LAB.md`), the scripts you fill in (`part0` … `part5`), `catchup.py`, `reset.py`, helpers (`common.py`) |
+| `student/` | the lab text (`LAB.md`), the scripts you fill in (`part0` … `part5`), `ANSWERS.md` (answers to every question and TODO: open them only after you tried), `catchup.py`, `reset.py`, helpers (`common.py`) |
 | `dataset/velib-lab-data.zip` | the dataset (3 MB, 573 JSON files), unzip it into `student/data` |
 | `compose.yaml`, `seaweedfs/`, `lab-image/` | the 3 containers: object store, Iceberg REST catalog, lab (Spark, PyIceberg, DuckDB) |
 | `tools/check_setup.py` | pre-class check: run it at home before the first session; it ends with READY or lists what is missing (Python 3.9+, no package to install) |
@@ -44,7 +44,9 @@ tables when its container is recreated. When you are done: `docker compose down 
 | `check_env.py` FAIL on a port | Another program uses it. Set another port, e.g. `LH_S3_PORT=28933 docker compose up -d` (variables: `LH_S3_PORT`, `LH_FILER_PORT`, `LH_CATALOG_PORT`, `LH_SPARK_UI_PORT`), and run `check_env.py` with the same variables |
 | `Dataset not found` | `unzip dataset/velib-lab-data.zip -d student/data` (you must get `student/data/raw/stationfeed/...`) |
 | Spark `NotFoundException` / `Table does not exist` | `python catchup.py N` (inside the container), then run the part again |
+| A part says "The lake is not at the start of Part N" | Expected when you run a part again or skipped one: answer `Y` (or run `python catchup.py N`), it resets the lake to the start of that part in about 20 s |
 | A part fails half-way / wrong counts | `python catchup.py N`, then run the part again |
+| `check_setup.py` says "The lab is not started yet" | Normal before the setup: `docker compose up -d --build`, then run it again |
 | Out of memory (exit 137) | Give Docker at least 4 GB of memory (Docker Desktop: Settings > Resources > Memory) |
 | Every table is gone after `docker compose up -d` | The catalog container was recreated and forgot the tables: `python catchup.py N` |
 | Everything is broken | `docker compose down -v && docker compose up -d`, then `python catchup.py N` |

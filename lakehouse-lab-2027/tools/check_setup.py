@@ -66,6 +66,18 @@ free_gb = shutil.disk_usage(ROOT).free / 1024 ** 3
 report(free_gb >= MIN_FREE_DISK_GB, f"free disk: {free_gb:.1f} GB (need {MIN_FREE_DISK_GB:.0f} GB after the build)",
        "free some space (the images themselves take about 1.5 GB)")
 
+project = PROJECT_ARGS[PROJECT_ARGS.index("--project") + 1] if "--project" in PROJECT_ARGS else None
+rc, out = run(["docker", "compose"] + (["-p", project] if project else []) + ["ps", "-a", "-q"])
+if docker_ok and rc == 0 and not out.strip():
+    # No container of the lab at all: the normal state BEFORE the setup. One clear line, not a list of failures.
+    print("\nThe lab is not started yet: this is normal before the setup. Follow the Setup section of "
+          "student/LAB.md (`docker compose up -d --build`), then run check_env.py (or this script) again.")
+    if missing:
+        print("Fix these first:")
+        for m in missing:
+            print(f"  - {m}")
+    sys.exit(1)
+
 if docker_ok:
     for image in IMAGES:
         rc, _ = run(["docker", "image", "inspect", image])

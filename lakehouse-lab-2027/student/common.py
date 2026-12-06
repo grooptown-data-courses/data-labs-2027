@@ -201,13 +201,15 @@ def check(name, value):
     except FileNotFoundError:
         expected = None
     if value is None:
-        print(f"  [ ] {name}: TODO not done yet")
+        mark, line = " ", f"  [ ] {name}: TODO not done yet"
     elif expected is None:
-        print(f"  [?] {name} = {value} (no reference value)")
+        mark, line = "?", f"  [?] {name} = {value} (no reference value)"
     elif value == expected:
-        print(f"  [OK] {name} = {value}")
+        mark, line = "OK", f"  [OK] {name} = {value}"
     else:
-        print(f"  [!!] {name} = {value}, expected {expected}")
+        mark, line = "!!", f"  [!!] {name} = {value}, expected {expected}"
+    print(line)
+    _tally[mark] += 1
     return value
 
 
@@ -225,6 +227,140 @@ def http_bytes(con):
                    FROM duckdb_logs_parsed('HTTP') WHERE request.type = 'GET'""").fetchone()[0]
     con.execute("CALL truncate_duckdb_logs()")
     return n
+
+
+# --------------------------------------------------------------------------- start of a part: lake state + progress
+# What the lake must look like at the START of Part N (= the state left by `python catchup.py N`). Read-only checks
+# with PyIceberg (fast, no Spark). A part script that starts from another state would fail or give wrong counts
+# half-way, so start_part() says so in one line and offers the catch-up first.
+TAG = "published-2026-11-17"
+_tally = {"OK": 0, "!!": 0, " ": 0, "?": 0}
+
+
+def _status(name):
+    """(PyIceberg table or None, one-line reason when it is missing)."""
+    cat = catalog()
+    if not cat.table_exists(name):
+        return None, f"the table {name} does not exist"
+    return cat.load_table(name), ""
+
+
+def lake_problem(part):
+    """None if the lake is in the state expected at the start of Part `part`, else a one-line description."""
+    if part == 0:
+        return None
+    if part == 1:
+        n = len(ls("lake/raw", show=False))
+        return None if n == 573 else f"{n} raw files on the object store instead of 573 (Part 0 not done)"
+    t, why = _status("fmt.station_status")
+    if t is None:
+        return why
+    if part == 2 and not catalog().table_exists("fmt.station_info"):
+        return "the table fmt.station_info does not exist"
+    snap = t.current_snapshot()
+    rows = int(snap.summary["total-records"]) if snap else 0
+    cols = set(t.schema().column_names)
+    refs = {name: ref.snapshot_ref_type.value for name, ref in t.metadata.refs.items()}
+    want = {2: 56808, 3: 68884, 4: 81950, 5: 110452}[part]
+    if rows != want:
+        return f"fmt.station_status has {rows:,} rows, the start of Part {part} has {want:,}"
+    if part == 2 and (len(t.metadata.snapshots) != 1 or "docks" not in cols or len(t.specs()) != 1):
+        return "fmt.station_status was already changed by a run of Part 2"
+    if part == 3 and ("docks_available" not in cols or len(t.specs()) != 2):
+        return "fmt.station_status does not have the schema and partitioning of the end of Part 2"
+    if part == 4 and set(refs) != {"main"}:
+        return f"a run of Part 4 already left a branch or a tag ({', '.join(sorted(set(refs) - {'main'}))})"
+    if part == 4 and len(t.metadata.snapshots) != 1:
+        return "Part 3 is not finished (after compaction and snapshot expiry the table has 1 snapshot)"
+    if part == 5 and TAG not in refs:
+        return f"the tag {TAG} of Part 4 is missing"
+    return None
+
+
+def offer_catchup(part, problem):
+    """Say what is wrong and offer `python catchup.py N` (y/n, default yes). Never runs it without asking:
+    it empties the whole lake, including your own extra tables (e.g. Part 7)."""
+    import subprocess
+    import sys
+    cmd = f"python catchup.py {part}"
+    print(f"\n>>> The lake is not at the start of Part {part}: {problem}.")
+    print(f"    `{cmd}` resets the lake and replays the reference up to the start of Part {part} (about 20 s).")
+    print(f"    It deletes every table of the lab (yours too, including any Part 7 table) and rebuilds them.")
+    answer = os.environ.get("LH_CATCHUP", "").strip().lower()      # yes / no: for scripts and tests
+    if not answer:
+        if not sys.stdin.isatty():
+            print(f"    Not an interactive terminal: run `{cmd}`, then run this part again.")
+            raise SystemExit(1)
+        try:
+            answer = input(f"    Run `{cmd}` now? [Y/n] ").strip().lower() or "y"
+        except EOFError:
+            answer = "n"
+    if not answer.startswith("y"):
+        print(f"    Nothing changed. Run `{cmd}` when you are ready, then run this part again.")
+        raise SystemExit(1)
+    here = os.path.dirname(os.path.abspath(__file__))
+    rc = subprocess.run([sys.executable, os.path.join(here, "catchup.py"), str(part)], cwd=here).returncode
+    if rc != 0:
+        raise SystemExit(f"catchup.py {part} failed (exit {rc}): read the error above.")
+    print(f">>> Caught up: Part {part} starts now.\n", flush=True)
+
+
+def _todo_status(path):
+    """{todo id: done?} read from the code of a part script: a TODO is open while its placeholder
+    (`x = None  # TODO 1.3`, `pass  # TODO 2.5`, `"key": None,  # TODO 4.2`) is still there."""
+    import re
+    ids, still_open = [], set()
+    for line in open(path, encoding="utf-8"):
+        for tid in re.findall(r"TODO\s+(\d+\.\d+)", line):
+            if tid not in ids:
+                ids.append(tid)
+        m = re.match(r"^([^#]*)#\s*TODO\s+(\d+\.\d+)", line)
+        if m and re.search(r"(^\s*pass\s*$)|([=:]\s*None\s*,?\s*$)", m.group(1)):
+            still_open.add(m.group(2))
+    ids.sort(key=lambda s: tuple(int(x) for x in s.split(".")))
+    return {tid: tid not in still_open for tid in ids}
+
+
+def _progress_line(part, path, state):
+    if state.get("skip"):
+        return
+    todos = _todo_status(path)
+    done = [t for t, d in todos.items() if d]
+    left = [t for t, d in todos.items() if not d]
+    checks = f"checks: {_tally['OK']} right, {_tally['!!']} wrong, {_tally[' ']} empty"   # no [..]: verify.sh greps them
+    print("\n" + "-" * 78)
+    if todos:
+        pct = round(100 * len(done) / len(todos))
+        print(f"Part {part}: {len(done)} / {len(todos)} TODOs done ({pct}%)"
+              + (f" · still open: {', '.join(left)}" if left else "") + f" · {checks}")
+    else:
+        print(f"Part {part}: worked example, no TODO · {checks}")
+    if not left and _tally["!!"] == 0 and _tally[" "] == 0:
+        print(f"Part {part} complete. Now answer the questions of Part {part} in LAB.md, "
+              f"then compare with ANSWERS.md (open it only after you tried).")
+    else:
+        print(f"Fill the open TODOs; a wrong value says what was expected. Stuck? ANSWERS.md, Part {part}.")
+    print("-" * 78)
+
+
+def start_part(part):
+    """Call first in every part script: checks the lake state (offers the catch-up) and prints the progress
+    line of the part when the script ends (also when it stops at a TODO)."""
+    import atexit
+    import inspect
+    path = os.path.abspath(inspect.stack()[1].filename)
+    state = {"skip": True}                       # no progress line if we stop before the part starts
+    atexit.register(_progress_line, part, path, state)
+    try:
+        problem = lake_problem(part)
+    except Exception as e:  # noqa: BLE001 - catalog or object store not reachable
+        print(f"\n>>> Cannot read the lake ({type(e).__name__}: {str(e).splitlines()[0][:120] if str(e) else ''}).")
+        print("    Is the stack running? On your laptop, in the lab folder: `docker compose up -d`, "
+              "then `python3 tools/check_env.py`.")
+        raise SystemExit(1)
+    if problem:
+        offer_catchup(part, problem)
+    state["skip"] = False
 
 
 # --------------------------------------------------------------------------- misc

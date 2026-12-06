@@ -8,7 +8,9 @@ Spark session time zone = Europe/Paris, so TIMESTAMP '2026-11-17 00:00:00' is Pa
 # %%
 from pyspark.sql import functions as F
 
-from common import catalog, check, duck, spark, sql, stage, title, todo
+from common import catalog, check, duck, spark, sql, stage, start_part, title, todo
+
+start_part(2)   # checks the lake is at the start of Part 2 (else offers `python catchup.py 2`); progress line at the end
 
 spark()    # starts Spark (10-20 s the first time)
 count = lambda ref="fmt.station_status": spark().sql(f"SELECT count(*) FROM {ref}").first()[0]
@@ -62,9 +64,12 @@ title("2.5 DO IT RIGHT: replace exactly Monday (Paris) with an overwrite BY FILT
 monday = (F.col("polled_at") >= F.lit("2026-11-16 00:00:00").cast("timestamp")) & \
          (F.col("polled_at") < F.lit("2026-11-17 00:00:00").cast("timestamp"))
 rerun = spark().table("fmt.station_status").where(monday).localCheckpoint()   # the "re-run" of Monday
+current = lambda: spark().sql("SELECT snapshot_id FROM fmt.station_status.refs WHERE name = 'main'").first()[0]
+snap_before_overwrite = current()
 # TODO 2.5: write `rerun` back with DataFrameWriterV2: spark_df.writeTo(<table>).overwrite(<condition>)
 pass  # TODO 2.5
-check("rows_after_overwrite_by_filter", count())
+# (the count is already 67,696 after the rollback: the check only counts once your overwrite made a new snapshot)
+check("rows_after_overwrite_by_filter", count() if current() != snap_before_overwrite else None)
 snapshots()
 print("Question 2.5: why would `partitionOverwriteMode=dynamic` have been WRONG here? (hint: Question 1.7)")
 

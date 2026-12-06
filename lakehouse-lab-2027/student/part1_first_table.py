@@ -9,7 +9,9 @@ from pyiceberg.schema import Schema
 from pyiceberg.transforms import DayTransform
 from pyiceberg.types import BooleanType, IntegerType, LongType, NestedField, StringType, TimestamptzType
 
-from common import INFO_SQL, cat_json, catalog, check, duck, feed, ls, read_avro, s3, title
+from common import INFO_SQL, cat_json, catalog, check, duck, feed, ls, read_avro, s3, start_part, title
+
+start_part(1)   # checks the lake is at the start of Part 1 (else offers `python catchup.py 1`); progress line at the end
 
 title("1.1 Declare the table: schema with field IDs + a hidden partition on the day of polled_at")
 # Every column gets a permanent numeric ID. Iceberg tracks columns by ID, never by name or position:

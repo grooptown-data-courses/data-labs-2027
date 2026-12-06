@@ -8,7 +8,9 @@ The idea: the new batch is written to a branch that readers of `main` do not see
 only if the gate passes, `main` is moved (fast-forwarded) to the audited snapshot: an atomic publish.
 """
 # %%
-from common import check, spark, sql, stage, title, todo
+from common import check, spark, sql, stage, start_part, title, todo
+
+start_part(4)   # checks the lake is at the start of Part 4 (else offers `python catchup.py 4`); progress line at the end
 
 BRANCH = "audit_20261117"
 count = lambda ref="fmt.station_status": spark().sql(f"SELECT count(*) FROM {ref}").first()[0]

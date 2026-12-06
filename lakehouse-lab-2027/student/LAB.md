@@ -1,4 +1,4 @@
-student/LAB.md # Lab: a lakehouse on your laptop (open table formats, Apache Iceberg)
+# Lab: a lakehouse on your laptop (open table formats, Apache Iceberg)
 
 **Duration:** about 110 minutes, plus an open task at the end.
 
@@ -23,11 +23,15 @@ You will build a small data lake on an S3-compatible object store. On top of it 
 
 Every script prints `[OK]` when your value matches the reference, `[!!]` when it does not, and `[ ]` when a TODO is still empty. A `TODO` stops the script with a message: fill it in and run the script again.
 
+- **Progress line.** At the end of every run, the script prints where you are, for example `Part 2: 3 / 5 TODOs done (60%) · still open: 2.6, 2.7 · checks: 4 right, 0 wrong, 1 empty`.
+- **Automatic catch-up.** A part script first checks that the lake is in the state that part starts from. If not (a previous part not finished, a part run twice, tables lost after `docker compose down`), it says so in one line and asks `Run python catchup.py N now? [Y/n]`: press Enter to reset the lake to the start of the part (about 20 s), or `n` to stop without changing anything. Parts 2, 3 and 4 change the table, so running them again always goes through this catch-up; that is expected.
+- **Answers.** `ANSWERS.md` (in this folder) has an answer for every question and every TODO, one per id, folded: open it **only after you tried**.
+
 > **Telecom Paris 2027: what to do.** **Parts 0–5 recommended, Part 6 to read (5 min), Part 7 optional.** Nothing is graded and there is no deadline. Parts 0–4 are done in class, over two sessions:
 > - **Mon 04/01:** Parts 0–1 (about 30 min, right after the lakehouse lecture).
 > - **Wed 20/01:** Parts 2–4 (about 60 min). Everybody starts with `python catchup.py 2` (see "Keep your lakehouse for 20/01" below).
 > - **At home, no deadline (easiest after 20/01):** Part 5 (recommended, 15 min, predict then measure), Part 6 (to read, 5 min) and Part 7 (optional: one open task, if you want to go further). `python catchup.py 5` puts the lake at the start of Part 5.
-> - **Get the lab:** clone the course's student repository, `git clone <STUDENT_REPO_URL>` (or *Code > Download ZIP* on its GitHub page; the link is in the setup e-mail), then work in its `lakehouse-lab-2027/` folder. Later fixes: `git pull`. The dataset is in that folder (`dataset/velib-lab-data.zip`, see Setup).
+> - **Get the lab:** clone the course's student repository, `git clone https://github.com/grooptown-data-courses/data-labs-2027` (or *Code > Download ZIP* on its GitHub page; the link is in the setup e-mail), then work in its `lakehouse-lab-2027/` folder. Later fixes: `git pull`. The dataset is in that folder (`dataset/velib-lab-data.zip`, see Setup).
 > - **Set up at home before 04/01** (the setup e-mail gives the deadline): the first build downloads about 1.5 GB, so do it on your home network, not on the school Wi-Fi, and check that `python3 tools/check_env.py` prints `READY`. Nothing is installed in class.
 > - **Your laptop cannot run Docker?** Open the lab in **GitHub Codespaces** (in the browser, from the student repository given in the setup e-mail): same commands, same `READY`. Do it before 04/01 too: the first start takes a few minutes.
 > - **You have not had Spark yet** (it comes on 03/02): before 20/01, read "Spark in 10 lines for this lab" below (3 min). Parts 0, 1 and 5 use no Spark at all.
@@ -51,7 +55,7 @@ Every script prints `[OK]` when your value matches the reference, `[!!]` when it
 ## Setup (before the session if you can: the first build downloads about 1.5 GB)
 
 ```bash
-cd lakehouse-lab-2027               # the folder of the student repository (git clone <STUDENT_REPO_URL>)
+cd lakehouse-lab-2027               # the folder of the student repository (git clone https://github.com/grooptown-data-courses/data-labs-2027)
 unzip dataset/velib-lab-data.zip -d student/data   # student repository (or zip); gives student/data/raw/...
 # (in the course repository the file is elsewhere: unzip ../pyspark-lab/dataset/velib-lab-data.zip -d student/data)
 docker compose up -d --build        # 3 containers: s3, catalog, lab
@@ -115,6 +119,8 @@ Run `python part0_land_raw.py` and read the code.
 - **Q0.1:** Which DuckDB option stops one corrupt file from breaking the query? What is the price of using it?
 - **Q0.2:** In the raw layer, what is a "table"? What prevents two jobs from writing half-finished files that a reader would see?
 
+> Done? Check your answers in `ANSWERS.md`, Part 0 (open each answer only after you tried).
+
 ## Part 1: a table is files + metadata (20 min)
 
 `python part1_first_table.py`. Fill TODOs 1.3, 1.4 and 1.6.
@@ -125,9 +131,11 @@ Follow the chain on paper as you go: **catalog → metadata JSON → manifest li
 - **Q1.6:** Which query can be answered without opening any data file? Which statistics make it possible?
 - **Q1.7:** The table holds one Paris day but two partitions. Why? (Hint: the `day()` transform works on UTC timestamps.)
 
+> Done? Check your answers in `ANSWERS.md`, Part 1 (open each answer only after you tried).
+
 ## Part 2: the time machine (25 min)
 
-`python part2_time_machine.py`. If you need to start again: `python catchup.py 2`.
+`python part2_time_machine.py`. If the lake is not at the start of Part 2 (for example the second time you run it, after filling a TODO), the script offers `python catchup.py 2` first: answer `Y`.
 
 - **Q2.2:** After the accident, which files were deleted from the bucket? (Look with `ls()` or the file browser.)
 - **Q2.4:** Run a rollback, then look at `fmt.station_status.history`: is the bad snapshot gone? Is the rollback itself a new snapshot?
@@ -135,9 +143,11 @@ Follow the chain on paper as you go: **catalog → metadata JSON → manifest li
 - **Q2.6:** The old Parquet files still contain a column named `docks`. How does Iceberg read them as `docks_available`? What would happen with Hive-style tables that match columns by name?
 - **Q2.7:** After the partition change, which files does a filter on 16 November read? Do you need to rewrite the old files?
 
+> Done? Check your answers in `ANSWERS.md`, Part 2 (open each answer only after you tried).
+
 ## Part 3: writers and files (15 min)
 
-`python part3_writers_and_files.py` (to restart: `python catchup.py 3`).
+`python part3_writers_and_files.py` (it offers `python catchup.py 3` when the lake is not at the start of Part 3).
 
 - **Q3.1:** Both appends succeeded although B started from a stale snapshot. Who detected the conflict, and why could it be solved automatically?
 - **Q3.2:** Why could B's overwrite not be solved automatically? What does "optimistic concurrency" mean here?
@@ -146,13 +156,17 @@ Follow the chain on paper as you go: **catalog → metadata JSON → manifest li
 - **Q3.5:** After `expire_snapshots`, can you still time travel to the accident of Part 2? Try it. What is the trade-off?
 - **Q3.6:** Who wrote the orphan file? Why does Iceberg refuse to delete orphan files younger than 24 hours?
 
+> Done? Check your answers in `ANSWERS.md`, Part 3 (open each answer only after you tried).
+
 ## Part 4: write, audit, publish (20 min)
 
-`python part4_write_audit_publish.py` (to restart: `python catchup.py 4`).
+`python part4_write_audit_publish.py` (it offers `python catchup.py 4` when the lake is not at the start of Part 4).
 
 - **Q4.1:** During the audit, what do readers of `main` see? What would they have seen if the batch had been written to `main` and then deleted?
 - **Q4.4:** A tag is a named snapshot. Why does `expire_snapshots` not delete it? What would you use tags for in a real platform?
 - **Q4.5:** Name two things that a gate on a branch gives you and a gate on a staging table does not.
+
+> Done? Check your answers in `ANSWERS.md`, Part 4 (open each answer only after you tried).
 
 ## Part 5: what does the format change? (15 min, predict, then measure)
 
@@ -171,6 +185,8 @@ Then run `python part5_format_experiment.py` (re-runnable). Fill TODO 5.2, then 
 - **Q5.4:** On a cloud bill, which columns of your results table do you pay for, and for which service? Why is the Iceberg time on Q1 a bit higher than the Parquet time?
 
 The numbers vary from one laptop to another, and even between runs (±30% on times). The orders of magnitude are what matter.
+
+> Done? Check your answers in `ANSWERS.md`, Part 5 (open each answer only after you tried).
 
 ## Part 6: the same ideas on Google Cloud (read only, 5 min)
 
@@ -202,6 +218,8 @@ Sources (official, opened 2026-11-25):
 
 - **Q6.1:** Which three things you did today have no direct equivalent on BigQuery managed Iceberg tables? What would you do instead?
 
+> Done? Check your answers in `ANSWERS.md`, Part 6 (open each answer only after you tried).
+
 ## Part 7: open task (choose one; optional, at home or with extra time)
 
 Write a short `part7_<topic>.py` and 10 lines in a `NOTES.md`: what you did, what you measured, and what you would decide.
@@ -218,3 +236,5 @@ Write a short `part7_<topic>.py` and 10 lines in a `NOTES.md`: what you did, wha
    - create a table with a `VARIANT` column (`parse_json(...)`, then `variant_get(payload, '$.types.ebike', 'int')`), and try to load it with PyIceberg.
 
    Which of these features would you use in a real lake today, and what does the last test tell you about upgrading a shared table to v3?
+
+> Hints and expected results for each option: `ANSWERS.md`, Q7.1–Q7.6 (option N = Q7.N).

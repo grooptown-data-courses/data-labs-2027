@@ -10,7 +10,9 @@ from datetime import datetime, timezone
 import pyarrow as pa
 from pyiceberg.exceptions import CommitFailedException, ValidationException
 
-from common import catalog, check, ls, spark, sql, stage, title, todo
+from common import catalog, check, ls, spark, sql, stage, start_part, title, todo
+
+start_part(3)   # checks the lake is at the start of Part 3 (else offers `python catchup.py 3`); progress line at the end
 
 title("3.1 TWO WRITERS: both load the table at the same snapshot, then both commit")
 # Each writer has its own catalog client, like two jobs on two machines.
@@ -92,7 +94,7 @@ title("3.6 ORPHAN FILES: objects in the table folder that NO snapshot references
 live = {r.file_path for r in spark().sql("SELECT file_path FROM fmt.station_status.files").collect()}
 orphans = [p for p, _ in after if "s3://" + p not in live]
 print("data objects not referenced by the table:", ["s3://" + p for p in orphans])
-# TODO 3.6: who wrote this file? (hint: a writer that failed in 3.2 had already uploaded its Parquet file)
+# Question 3.6 (LAB.md): who wrote this file? (hint: a writer that failed in 3.2 had already uploaded its Parquet file)
 # The procedure remove_orphan_files deletes such files, but only those older than `older_than`
 # (default: 3 days), so that it never deletes the file of a write that is still in progress.
 # With a cut-off of "now" it refuses (safety rule of Iceberg): read the message.

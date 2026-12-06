@@ -11,7 +11,9 @@ import time
 
 from pyiceberg.transforms import DayTransform
 
-from common import catalog, check, duck, http_bytes, ls, s3, title, todo
+from common import catalog, check, duck, http_bytes, ls, s3, start_part, title, todo
+
+start_part(5)   # checks the lake is at the start of Part 5 (else offers `python catchup.py 5`); progress line at the end
 
 COPIES = 10           # 10 shifted copies of the 2 days -> 20 days, ~1.1 M rows
 RUNS = 3              # every query is run 3 times, we keep the median

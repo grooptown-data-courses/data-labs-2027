@@ -6,7 +6,9 @@ Nothing to fill in: read the code and the output, answer the questions at the bo
 # %%
 import os
 import pyarrow.fs as pafs
-from common import DATA_DIR, check, duck, ls, s3, title
+from common import DATA_DIR, check, duck, ls, s3, start_part, title
+
+start_part(0)   # prints the progress line of the part at the end
 
 title("0.1 Create the bucket and land the raw files (= the raw / bronze layer)")
 fs = s3()
