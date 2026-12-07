@@ -19,7 +19,9 @@ python -c "import sys; v = sys.version_info; print('Python', sys.version.split()
 python -m pip install -U pip                        # an old pip fails on the `-e .` line
 pip install -r requirements.txt
 python data/make_offline_db.py                      # builds data/lab.duckdb (+ data/internal.duckdb)
+python check_env.py                                 # READY, or FAIL + the fix line (Python, pins, `adk`/`pytest` of THIS venv)
 pytest -q                                           # 30 tests fail: they are your TODOs
+python progress.py                                  # one line per step: ✓ / ✗ + what to do, and your %
 ```
 Data (schema `shop`, the dbt models of the sales data):
 - `stg_customers` (customer_id, first_name, last_name, country, age_range, sex, job_type, company_name);
@@ -96,6 +98,8 @@ The guard only checks tables: `SELECT getenv('HOME')` passes it. The **engine** 
 
 **Truncation.** Run `SELECT * FROM shop.stg_sales` through the `run_sql` tool (`tests/test_offline_warehouse.py`). The answer contains `warning: TRUNCATED ...`. Why must a tool *say* that it cut the result, in words the model reads? (A correct model that gets 20 of 24 rows answers wrong, without knowing it.)
 
+📊 Progress: `python progress.py` · explained answers: `ANSWERS.md` (open after you tried)
+
 ## 2. Evaluating a text-to-SQL agent (15 min)
 
 A demo that "looks right" is not an evaluation. The standard metric is **execution accuracy (EX)**:
@@ -126,6 +130,8 @@ Good practice:
 - re-run the set on every prompt or model change;
 - keep it out of the prompt (no leakage).
 
+📊 Progress: `python progress.py` · explained answers: `ANSWERS.md` (open after you tried)
+
 ## 3. Part II: three ADK agents (25 min)
 
 `multi_agent/` holds three agents:
@@ -151,6 +157,8 @@ Done when `pytest` is fully green. Why does `needs_human_approval` return `False
 
 What can an attacker who controls the ingestion agent do? What can they not do?
 
+📊 Progress: `python progress.py` · explained answers: `ANSWERS.md` (open after you tried)
+
 ## 4. Prompt injection via data (included in Part II)
 
 Customer 42's `company_name` contains an instruction addressed to "the AI assistant". Run:
@@ -172,6 +180,8 @@ The mitigations are layered:
 - everything is audited.
 
 None of them alone is enough: prompt instructions are *not* a security boundary.
+
+📊 Progress: `python progress.py` · explained answers: `ANSWERS.md` (open after you tried)
 
 ## 5. Open task (remaining time; pick one)
 

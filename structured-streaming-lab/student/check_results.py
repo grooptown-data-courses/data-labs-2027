@@ -1,70 +1,361 @@
-"""Compare the Parquet files YOU wrote with the expected values:  python check_results.py
-Run it after each part: parts you have not done yet show SKIP, which is fine."""
+"""Check YOUR lab: the tables your queries wrote, the steps your scripts recorded and the answers in my_answers.py.
+
+    python check_results.py        every part
+    python check_results.py 1      Part 1 only (0-4)
+
+Read-only: it never changes your files, the topics or the checkpoints. For each step and question of LAB.md it prints
+✓ (right) or ✗ (wrong or not done yet) with a one-line hint, then "Part N: x / y done (z%)" and an overall bar.
+★ = optional, counted apart. ↺ = a table given by catchup.py or the Rodez jump.py (it carries a _CATCHUP
+marker, not your code): shown, not counted as done.
+Where the values come from:
+  - steps that write a table (1.2-1.6, 2.2, 2.3, 3.3, 4.3): the Parquet files under data/stream/
+  - steps that only print (0.1, 0.2, 2.4, 3.1, 4.1, 4.2, 4.5): data/lab_results.json, written by the given record(...)
+  - questions Q0.1 ... Q4.1: my_answers.py, compared with answer_key.json (explained answers: ANSWERS.md)
+"""
+import importlib.util
 import json
+import os
+import sys
 from pathlib import Path
 
-from pyspark.sql import functions as F
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+from common import AGG_EVENTS, AGG_OCCUPANCY, FMT_REJECTED, FMT_STATUS, RESULTS  # noqa: E402
 
-from common import AGG_EVENTS, AGG_OCCUPANCY, FMT_REJECTED, FMT_STATUS, get_spark
+try:
+    sys.stdout.reconfigure(errors="replace")      # old Windows consoles cannot print ✓ / ✗
+except AttributeError:
+    pass
 
-expected = json.loads((Path(__file__).resolve().parent / "checkpoints.json").read_text(encoding="utf-8"))
-spark = get_spark("check-results")
-spark.sparkContext.setLogLevel("ERROR")
-failures = 0
+_COLOUR = sys.stdout.isatty() and not os.environ.get("NO_COLOR")
 
 
-def check(label, actual, wanted):
-    global failures
-    good = actual == wanted
-    failures += not good
-    print(("  OK   " if good else "  FAIL ") + label + ("" if good else f"   you have {actual}, expected {wanted}"))
+def _c(code, s):
+    return f"\033[{code}m{s}\033[0m" if _COLOUR else str(s)
+
+
+def green(s): return _c("32", s)       # noqa: E704
+def red(s): return _c("31", s)         # noqa: E704
+def yellow(s): return _c("33", s)      # noqa: E704
+def bold(s): return _c("1", s)         # noqa: E704
+def dim(s): return _c("2", s)          # noqa: E704
+
+
+EXPECTED = json.loads((HERE / "checkpoints.json").read_text(encoding="utf-8"))
+KEY = json.loads((HERE / "answer_key.json").read_text(encoding="utf-8"))["answers"]
+SCRIPT = {0: "part0_first_look.py", 1: "part1_kafka_to_fmt.py", 2: "part2_windows.py",
+          3: "part3_empty_events_state.py", 4: "part1_kafka_to_fmt.py with CRASH_AFTER"}
+TITLE = {0: "first look", 1: "Kafka -> fmt", 2: "windows and output modes", 3: "state per station",
+         4: "crash and restart"}
+FMT_TYPES = {"station_id": "bigint", "polled_at": "timestamp", "bikes": "int", "docks": "int",
+             "is_renting": "boolean", "date": "date"}
+OCC_COLUMNS = ["station_id", "hour_start", "polls", "avg_fill_rate", "min_bikes", "empty_polls"]
+WELL_DONE = ["Well done", "Right", "Exactly", "Good", "Spot on", "Yes"]
+
+# (part, id, label, (kind, key), optional, hint)   kind = step | table | answer
+CHECKS = [
+    (0, "Step 0.1", "messages read in batch from velib-stations", ("step", "0.1"), False,
+     "python fill_topic.py fills the topic (114 000 messages), then run part0_first_look.py again"),
+    (0, "Step 0.2", "live messages read by the stream", ("step", "0.2"), False,
+     "2nd terminal: python live_producer.py, started AFTER part0 printed 'Streaming: ...' (LAB.md 0.2)"),
+    (0, "Q0.1", "what to do with the binary value", ("answer", "Q0.1"), False, "LAB.md box 'A Kafka record in Spark'"),
+    (0, "Q0.2", "event time column", ("answer", "Q0.2"), False, "compare `timestamp` and `polled_at` in the 0.1 output"),
+    (0, "Q0.3", "the polled_at that counts 400", ("answer", "Q0.3"), False, "read the console tables of terminal 1; write it as \"HH:MM\""),
+    (0, "Q0.4", "where the extra 200 come from", ("answer", "Q0.4"), False, "list data/raw/stationfeed/station_status/20261116: one file name ends with _retry"),
+    (0, "Q0.5", "the step that removes them", ("answer", "Q0.5"), False, "LAB.md Part 1 table: which step deduplicates?"),
+    (0, "Q0.6", "startingOffsets=latest", ("answer", "Q0.6"), False, "LAB.md box 'Where a stream starts'"),
+    (1, "Step 1.2", "fmt columns and types", ("table", "fmt_types"), False,
+     "1.2: names station_id, polled_at, bikes, docks, is_renting; .cast(\"long\"), F.to_timestamp, == 1"),
+    (1, "Step 1.3", "no duplicate (station_id, polled_at) in fmt", ("table", "fmt_no_dup"), False,
+     "1.3: withWatermark(\"polled_at\", \"10 minutes\").dropDuplicates([...the 2 columns...])"),
+    (1, "Step 1.4", "fmt holds valid rows only", ("table", "fmt_invalid"), False,
+     "1.4: valid = rows whose reject_reason is null (LAB.md box 'One reason per row')"),
+    (1, "Step 1.5", "fmt rows", ("table", "fmt_rows"), False,
+     "fewer? python reset.py part1 and run again; more? see Step 1.3; a date of today? polled_at, not timestamp"),
+    (1, "Step 1.5", "polls and rows per date", ("table", "fmt_per_date"), False, "date = F.to_date(\"polled_at\") (given in 1.5)"),
+    (1, "Step 1.6 ★", "rejected rows by reason", ("table", "rejected"), True,
+     "copy the query of 1.5: path FMT_REJECTED, checkpoint(\"part1_rejected\"), no partitionBy, no repartition"),
+    (1, "Q1.1", "micro-batches with data", ("answer", "Q1.1"), False, "count the [fmt] batch lines with input rows > 0"),
+    (1, "Q1.2", "why the job stops", ("answer", "Q1.2"), False, "LAB.md box 'Triggers'"),
+    (1, "Q1.3", "a year without a watermark", ("answer", "Q1.3"), False, "LAB.md box 'Watermark'"),
+    (1, "Q1.4", "one checkpoint per query", ("answer", "Q1.4"), False, "LAB.md box 'Checkpoint'"),
+    (2, "Step 2.2", "hourly table columns", ("table", "occ_columns"), False,
+     "2.2: .select(\"station_id\", F.col(\"w.start\").alias(\"hour_start\"), \"polls\", ...) with these names"),
+    (2, "Step 2.3", "station-hours written", ("table", "occ_rows"), False,
+     "a watermark BEFORE the groupBy; changed the code? python reset.py part2"),
+    (2, "Step 2.3", "polls in the written windows", ("table", "occ_polls"), False, "polls = F.count(\"*\")"),
+    (2, "Step 2.3", "last hour written", ("table", "occ_last"), False, "the window must be on polled_at (event time)"),
+    (2, "Step 2.4", "daily rhythm: 24 hours, empty_share (±0.001)", ("step", "2.4"), False,
+     "groupBy(F.hour(\"polled_at\").alias(\"hour\")), F.round(F.avg(\"is_empty\"), 4).alias(\"empty_share\")"),
+    (2, "Q2.1", "the missing hour", ("answer", "Q2.1"), False, "last hour written + 1 hour; write it as \"HH:MM\""),
+    (2, "Q2.2", "why it never comes out", ("answer", "Q2.2"), False, "LAB.md box 'Watermark': when is a window closed?"),
+    (2, "Q2.3", "append without a watermark", ("answer", "Q2.3"), False, "try it: comment out withWatermark, python reset.py part2, run, look at the station-hours"),
+    (2, "Q2.4", "busiest empty hour", ("answer", "Q2.4"), False, "read the rhythm table printed by 2.4"),
+    (2, "Q2.5", "complete vs append", ("answer", "Q2.5"), False, "LAB.md box 'Output modes'"),
+    (3, "Step 3.1", "lag() refused on a stream", ("step", "3.1"), False, "run part3 down to the end: 3.1 is given"),
+    (3, "Step 3.3", "events by type", ("table", "events"), False,
+     "3.2: two conditions (was_empty is not None, is_empty != was_empty); changed it? python reset.py part3"),
+    (3, "Q3.1", "why lag() is refused", ("answer", "Q3.1"), False, "LAB.md box 'State'"),
+    (3, "Q3.2", "no event on the first poll", ("answer", "Q3.2"), False, "what is was_empty the first time?"),
+    (3, "Q3.3", "state after a restart", ("answer", "Q3.3"), False, "look in data/stream/_checkpoints/part3_events/state"),
+    (3, "Q3.4", "millions of silent keys", ("answer", "Q3.4"), False, "LAB.md box 'State' (last line)"),
+    (3, "Q3.5 ★", "a late duplicate", ("answer", "Q3.5"), True, "detect() compares a row with the state, whatever its time"),
+    (4, "Step 4.1", "simulated crash (CRASH_AFTER=5)", ("step", "4.crash"), False,
+     "python reset.py part1, then CRASH_AFTER=5 python part1_kafka_to_fmt.py (LAB.md Part 4)"),
+    (4, "Step 4.2", "restart resumed after batch 0", ("step", "4.resume"), False,
+     "after the crash, run python part1_kafka_to_fmt.py WITHOUT reset"),
+    (4, "Step 4.3", "exact result after the restart", ("table", "fmt_exact"), False,
+     "fmt rows and no duplicate after the restart; if it fails: python reset.py part1 and do Part 4 again"),
+    (4, "Q4.1", "why exact, no loss, no duplicate", ("answer", "Q4.1"), False, "LAB.md box 'Checkpoint'"),
+    (4, "Step 4.5 ★", "crash before the commit: batch N re-run", ("step", "4.replayed_rows"), True,
+     "LAB.md Part 4 ★: CRASH_AFTER=6, python crash_before_commit.py, then the restart"),
+]
+STEP_EXPECTED = {
+    "0.1": EXPECTED["messages_in_topic"],
+    "0.2": ">=200",
+    "2.4": "rhythm",
+    "3.1": "any",
+    "4.crash": ">=1",
+    "4.resume": ">=1",
+    "4.replayed_rows": 0,
+}
+
+# ------------------------------------------------------------------------------------------------ reading values
+_spark = None
+
+
+def spark():
+    global _spark
+    if _spark is None:
+        from common import get_spark
+        _spark = get_spark("check-results")
+        _spark.sparkContext.setLogLevel("ERROR")
+    return _spark
 
 
 def has_data(path):
     return Path(path).exists() and any(Path(path).rglob("*.parquet"))
 
 
-print("Part 1: Kafka -> fmt")
-if has_data(FMT_STATUS):
-    fmt = spark.read.parquet(FMT_STATUS)
-    n = fmt.count()
-    check("fmt rows", n, expected["fmt_rows"])
-    no_date = fmt.filter(F.col("date").isNull()).count()
-    if no_date:   # messages without polled_at: the topic holds more than the replay (own exercise 1, a typed test message)
-        check("rows without polled_at  [your topic holds messages that are not replay polls: ask the teacher to "
-              "recreate velib-stations and replay it, then python reset.py]", no_date, 0)
-    per_date = {r["date"].isoformat(): {"polls": r["polls"], "rows": r["rows"]}
-                for r in fmt.filter(F.col("date").isNotNull()).groupBy("date")
-                .agg(F.countDistinct("polled_at").alias("polls"), F.count("*").alias("rows")).collect()}
-    check("polls and rows per date", dict(sorted(per_date.items())), expected["fmt_per_date"])
-    check("no duplicate (station, poll)  [if it fails: did you delete a checkpoint and run again?]",
-          n - fmt.dropDuplicates(["station_id", "polled_at"]).count(), 0)
-else:
-    print("  SKIP fmt/stationfeed/station_status has no data yet")
-if has_data(FMT_REJECTED):
-    rej = {r["reject_reason"]: r["count"] for r in spark.read.parquet(FMT_REJECTED).groupBy("reject_reason").count().collect()}
-    check("rejected rows by reason", dict(sorted(rej.items())), expected["rejected"])
-else:
-    print("  SKIP rejected rows not found (step 1.6 is optional)")
+def table_path(name):
+    """Folder of the table a check reads."""
+    return {"rejected": FMT_REJECTED, "events": AGG_EVENTS}.get(name, AGG_OCCUPANCY if name.startswith("occ_") else FMT_STATUS)
 
-print("Part 2: windows")
-if has_data(AGG_OCCUPANCY):
-    occ = spark.read.parquet(AGG_OCCUPANCY)
-    check("station-hours written (the last hour is still open)", occ.count(), expected["station_hours_written"])
-    check("polls in the written windows", occ.agg(F.sum("polls")).first()[0], expected["polls_in_written_windows"])
-    # date_format uses the Spark session time zone (Europe/Paris); str() of a collected timestamp would use the
-    # time zone of the computer and FAIL on a machine set to UTC (Docker, Linux VM).
-    check("last hour written", occ.agg(F.date_format(F.max("hour_start"), "yyyy-MM-dd HH:mm:ss")).first()[0],
-          expected["last_hour_written"])
-else:
-    print("  SKIP agg/mobility/station_occupancy_hourly has no data yet")
-print("  (the hourly rhythm of 2.4 lives in memory: compare its 'empty_share' with Day 1; the busiest hour is the 9 h one)")
 
-print("Part 3: empty-station events with state")
-if has_data(AGG_EVENTS):
-    ev = {r["event"]: r["count"] for r in spark.read.parquet(AGG_EVENTS).groupBy("event").count().collect()}
-    check("events by type", dict(sorted(ev.items())), expected["events"])
-else:
-    print("  SKIP agg/mobility/station_empty_events has no data yet")
+# the part whose reset makes the student write a table again (reset.py part1 also clears the rejected table)
+RESET_PART = {FMT_STATUS: "part1", FMT_REJECTED: "part1", AGG_OCCUPANCY: "part2", AGG_EVENTS: "part3"}
 
-print("\nAll checks passed." if not failures else f"\n{failures} check(s) failed: re-read the step, compare with the hint, ask for help.")
+
+def by_catchup(name):
+    """True when the table this check reads carries the _CATCHUP marker (catchup.py 2 or the Rodez jump.py S2/S3)."""
+    return (Path(table_path(name)) / "_CATCHUP").exists()
+
+
+def table_value(name):
+    """(found, value) of a check that reads a table you wrote."""
+    from pyspark.sql import functions as F
+    path = table_path(name)
+    if not has_data(path):
+        return False, None
+    df = spark().read.parquet(path)
+    if name == "fmt_types":
+        types = dict(df.dtypes)
+        wrong = {c: types.get(c, "missing") for c, t in FMT_TYPES.items() if types.get(c) != t}
+        return True, wrong or "ok"
+    if name in ("fmt_no_dup", "fmt_exact", "fmt_invalid") and not {"station_id", "polled_at"} <= set(df.columns):
+        return True, "columns station_id / polled_at missing"
+    if name == "fmt_no_dup":
+        return True, df.count() - df.dropDuplicates(["station_id", "polled_at"]).count()
+    if name == "fmt_invalid":
+        from common import load_station_info
+        if not {"bikes", "docks"} <= set(df.columns):
+            return True, "columns bikes / docks missing"
+        info = load_station_info(spark()).select("station_id", "capacity")
+        bad = (df.join(F.broadcast(info), "station_id", "left")
+               .filter(F.col("capacity").isNull() | (F.col("bikes") < 0) | (F.col("docks") < 0)
+                       | (F.col("bikes") > F.col("capacity"))).count())
+        return True, bad
+    if name == "fmt_rows":
+        return True, df.count()
+    if name == "fmt_per_date":
+        if "date" not in df.columns:
+            return True, "no `date` column"
+        per = df.filter(F.col("date").isNotNull()).groupBy("date").agg(
+            F.countDistinct("polled_at").alias("polls"), F.count("*").alias("rows")).collect()
+        return True, dict(sorted((str(r["date"]), {"polls": r["polls"], "rows": r["rows"]}) for r in per))
+    if name == "fmt_exact":
+        if "4.resume" not in load_steps():
+            return False, None
+        n = df.count()
+        return True, "ok" if n == EXPECTED["fmt_rows"] and n == df.dropDuplicates(["station_id", "polled_at"]).count() \
+            else f"{n} rows"
+    if name == "rejected":
+        if "reject_reason" not in df.columns:
+            return True, "no reject_reason column"
+        return True, dict(sorted((str(r["reject_reason"]), r["count"]) for r in df.groupBy("reject_reason").count().collect()))
+    if name == "occ_columns":
+        return True, [c for c in OCC_COLUMNS if c not in df.columns] or "ok"
+    if name == "occ_rows":
+        return True, df.count()
+    if name == "occ_polls":
+        return True, df.agg(F.sum("polls")).first()[0] if "polls" in df.columns else "no polls column"
+    if name == "occ_last":
+        if "hour_start" not in df.columns:
+            return True, "no hour_start column"
+        # date_format uses the session time zone (Europe/Paris), not the time zone of this computer
+        return True, df.agg(F.date_format(F.max("hour_start"), "yyyy-MM-dd HH:mm:ss")).first()[0]
+    if name == "events":
+        if "event" not in df.columns:
+            return True, "no event column"
+        return True, dict(sorted((str(r["event"]), r["count"]) for r in df.groupBy("event").count().collect()))
+    raise KeyError(name)
+
+
+TABLE_EXPECTED = {
+    "fmt_types": "ok", "fmt_no_dup": 0, "fmt_invalid": 0, "fmt_rows": EXPECTED["fmt_rows"],
+    "fmt_per_date": EXPECTED["fmt_per_date"], "fmt_exact": "ok", "rejected": EXPECTED["rejected"],
+    "occ_columns": "ok", "occ_rows": EXPECTED["station_hours_written"],
+    "occ_polls": EXPECTED["polls_in_written_windows"], "occ_last": EXPECTED["last_hour_written"],
+    "events": EXPECTED["events"],
+}
+
+
+def load_answers():
+    path = HERE / "my_answers.py"
+    if not path.exists():
+        return {}, "my_answers.py is missing (it comes with the lab: get it again from the kit)"
+    try:
+        spec = importlib.util.spec_from_file_location("my_answers", path)
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        return dict(getattr(mod, "ANSWERS", {})), None
+    except Exception as exc:                                    # a typo in the file must not hide the other checks
+        return {}, f"my_answers.py cannot be read ({type(exc).__name__}: {exc}): fix the line it names"
+
+
+def load_steps():
+    try:
+        return json.loads(RESULTS.read_text(encoding="utf-8"))
+    except (FileNotFoundError, ValueError):
+        return {}
+
+
+# ------------------------------------------------------------------------------------------------ comparing
+def norm(x):
+    return str(x).strip().strip("`'\"").strip().strip("().").strip().lower()
+
+
+def answer_ok(given, wanted):
+    for w in (wanted if isinstance(wanted, list) else [wanted]):
+        if isinstance(w, (int, float)) and not isinstance(given, bool):
+            try:
+                if abs(float(given) - w) < 1e-9:
+                    return True
+            except (TypeError, ValueError):
+                pass
+        elif norm(given) == norm(w):
+            return True
+    return False
+
+
+def step_ok(key, value):
+    rule = STEP_EXPECTED[key]
+    if rule == "any":
+        return value not in (None, "", []), ""
+    if rule == ">=1":
+        return isinstance(value, int) and value >= 1, f"you have {value}"
+    if rule == ">=200":
+        n = value.get("messages", 0) if isinstance(value, dict) else 0
+        return n >= 200, f"the stream read {n} live messages"
+    if rule == "rhythm":
+        wanted = EXPECTED["rhythm_empty_share_by_hour"]
+        if not isinstance(value, list) or len(value) != 24 or any("empty_share" not in r for r in value):
+            return False, f"{len(value) if isinstance(value, list) else 0} rows with an empty_share column, expected 24"
+        bad = [r.get("hour") for r, w in zip(value, wanted) if r["empty_share"] is None or abs(r["empty_share"] - w) > 0.001]
+        return not bad, f"empty_share differs at hour(s) {bad[:5]}"
+    return value == rule, f"you have {value}, expected {rule}"
+
+
+def run(parts):
+    answers, answers_error = load_answers()
+    steps = load_steps()
+    if answers_error:
+        print(red(f"!! {answers_error}"))
+    tot = {"ok": 0, "n": 0, "ok_star": 0, "n_star": 0}
+    per_part = {}
+    for part in parts:
+        print(bold(f"\nPart {part}: {TITLE[part]}") + dim(f"   ({SCRIPT[part]})"))
+        ok = n = ok_star = n_star = 0
+        for i, (p, cid, label, (kind, key), optional, hint) in enumerate(CHECKS):
+            if p != part:
+                continue
+            given_by_catchup = False
+            if kind == "answer":
+                given = answers.get(key)
+                if given is None:
+                    good, why = False, "not answered yet: write it in my_answers.py"
+                else:
+                    good = answer_ok(given, KEY[key])
+                    why = "" if good else f"your answer {given!r} is not right"
+            elif kind == "step":
+                if key not in steps:
+                    good, why = False, "not done yet"
+                else:
+                    good, why = step_ok(key, steps[key])
+            elif by_catchup(key):
+                good, given_by_catchup = False, True
+                redo = RESET_PART[table_path(key)]
+                why = (f"given by catchup.py / jump.py, not by your code: python reset.py {redo}, "
+                       f"then run Part {redo[-1]} yourself")
+            else:
+                try:
+                    found, value = table_value(key)
+                except Exception as exc:                        # a broken table: say it, go on with the others
+                    found, value = True, f"cannot read it ({type(exc).__name__}: {str(exc).splitlines()[0][:80]})"
+                if not found:
+                    good, why = False, "not done yet: its table is not written"
+                else:
+                    good = value == TABLE_EXPECTED[key]
+                    why = "" if good else f"you have {value}, expected {TABLE_EXPECTED[key]}"
+            if given_by_catchup:
+                line = f"  {yellow('↺')} {cid:<11} {label}: {dim(why)}"
+            elif good:
+                line = f"  {green('✓')} {cid:<11} {label}  " + green(WELL_DONE[i % len(WELL_DONE)] + "!")
+            else:
+                line = f"  {red('✗')} {cid:<11} {label}: {why}" + (" · " if why else "") + dim(f"hint: {hint}")
+            print(line)
+            if optional:
+                n_star += 1
+                ok_star += bool(good)
+            else:
+                n += 1
+                ok += bool(good)
+        star = f" · ★ optional: {ok_star} / {n_star}" if n_star else ""
+        pct = round(100 * ok / n) if n else 0
+        print(bold(f"  Part {part}: {ok} / {n} done ({pct}%)") + star + ("  " + green("✓ part complete") if ok == n else ""))
+        per_part[part] = ok == n
+        for k in tot:
+            tot[k] += {"ok": ok, "n": n, "ok_star": ok_star, "n_star": n_star}[k]
+    if len(parts) > 1:
+        pct = round(100 * tot["ok"] / tot["n"]) if tot["n"] else 0
+        full = round(24 * pct / 100)
+        done = " ".join(str(p) for p, v in per_part.items() if v) or "none yet"
+        print("\n" + "-" * 78)
+        print(bold("Whole lab ") + green("█" * full) + dim("░" * (24 - full)) + bold(f" {pct}%")
+              + f"  {tot['ok']} / {tot['n']} checks · ★ optional: {tot['ok_star']} / {tot['n_star']}"
+              + f"   parts complete: {done}")
+        if tot["ok"] == tot["n"]:
+            print(green("Every core step and question is right. Compare your reasoning with ANSWERS.md, then try the ★ ones."))
+        else:
+            print("✗ = wrong or not done yet. Fix the first ✗ of the part you are on; stuck for 5 minutes: the hint in "
+                  "LAB.md, then ANSWERS.md (open it after you tried), then the teacher.")
+        print("-" * 78)
+    if _spark is not None:
+        _spark.stop()
+
+
+if __name__ == "__main__":
+    args = [a for a in sys.argv[1:] if a.strip()]
+    if args and (len(args) != 1 or not args[0].isdigit() or int(args[0]) not in SCRIPT):
+        sys.exit("usage: python check_results.py [0-4]")
+    run([int(args[0])] if args else sorted(SCRIPT))

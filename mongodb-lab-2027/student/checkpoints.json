@@ -1,0 +1,20 @@
+{
+  "_comment": "Expected values of student/check.py, from the reference run (MongoDB 9.0.8, dataset velib-lab-data.zip). Regenerate with tools/teacher/verify_all.sh if the dataset changes.",
+  "stations": 198,
+  "status_loaded": 114000,
+  "status_dedup": 111600,
+  "station_daily": 396,
+  "hourly": 9600,
+  "hourly_bucket": {"n": 12, "min": 0, "max": 6, "sum": 15, "measures": 12},
+  "live": 200,
+  "live_a_total": 41,
+  "answers": {
+    "W1": "b", "W2": "b", "W3": "b",
+    "Q1.1a": "c", "Q1.1b": "b", "Q1.1c": "c", "Q1.3": ["1,0,1", "101", "1 0 1"], "Q1.4": 147, "Q1.4b": "c", "Q1.6": "a",
+    "Q2.1": "b", "Q2.2": "b", "Q2.3a": "b", "Q2.3b": ["preserveNullAndEmptyArrays", "preserveNullAndEmptyArrays: true"],
+    "Q2.5": "b", "Q2.6": "b", "Q2.7": "b",
+    "Q3.2": "bikes_time", "Q3.2b": "b", "Q3.3": "b", "Q3.4": 11000, "Q3.5": "b", "Q3.6": "a",
+    "Q4.1": "b", "Q4.4": "c", "Q4.5": 121,
+    "Q5.1": "b", "Q5.2": "c", "Q5.4": "a"
+  }
+}

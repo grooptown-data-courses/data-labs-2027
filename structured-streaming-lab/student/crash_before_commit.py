@@ -13,7 +13,7 @@ with a kill is a matter of luck, so this script builds it on purpose. It only to
 Result: offsets/N exists, the sink's own log (_spark_metadata/N) says the files of batch N are written, commits/N is missing."""
 from pathlib import Path
 
-from common import FMT_STATUS, checkpoint
+from common import FMT_STATUS, checkpoint, record
 
 
 def ids(folder):
@@ -41,4 +41,5 @@ for m in [m for m in offsets if m > n]:
 delete("commits", n)
 print(f"deleted commits/{n}   (batch {n}: its files are in the sink, its commit is not)")
 print(f"after:  offsets {ids(ck / 'offsets')}  commits {ids(ck / 'commits')}  sink log {ids(Path(FMT_STATUS) / '_spark_metadata')}")
+record("4.prepared", n)                      # check_results.py: the restart must re-run this batch (step 4.5 ★)
 print(f"Restart part1_kafka_to_fmt.py: what will Spark do with batch {n}? Then run check_results.py.")

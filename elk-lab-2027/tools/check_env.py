@@ -5,7 +5,9 @@
     python tools/check_env.py --python     # SETUP step 1: only the Python version (run it BEFORE pip install)
 
 Works with the local Docker Compose stack (reads compose/.env) or Elastic Cloud (ES_URL, KIBANA_URL,
-ES_API_KEY). Prints OK / WARN / FAIL lines and exits 1 if anything FAILs. Never prints a secret.
+ES_API_KEY). Prints OK / WARN / FAIL lines and exits 1 if anything FAILs.
+Local stack: also WARNs about other running containers (they share Docker's memory) and FAILs when a container of
+the lab was killed for lack of memory (OOMKilled, exit 137). Never prints a secret.
 """
 from __future__ import annotations
 
@@ -46,6 +48,59 @@ def get(url: str, headers: dict) -> tuple[int, dict | str]:
         return 0, str(e)
 
 
+def check_docker_memory(compose, cwd, emit, min_gb=None, need=""):
+    """Docker memory, other running containers, and containers of THIS lab killed for lack of memory.
+
+    Returns True when a container of this lab was found killed (OOMKilled or exit 137).
+
+    compose: the `docker compose ...` command of the lab (with -p if any); cwd: the folder of its compose file;
+    emit(level, what, hint): level = "OK" / "WARN" / "FAIL". Same check in the Airflow, ELK, lakehouse,
+    Neo4j, Kafka and MongoDB labs: an out-of-memory kill shows up as exit code 137 / OOMKilled=true, often with no clear error in the logs.
+    """
+    def sh(cmd):
+        try:
+            p = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, timeout=30)
+            return p.returncode, p.stdout.strip()
+        except (OSError, subprocess.SubprocessError) as e:
+            return 1, str(e)
+
+    fix_mem = "Docker Desktop > Settings > Resources > Memory (Windows: .wslconfig)"
+    if min_gb:
+        rc, out = sh(["docker", "info", "--format", "{{.MemTotal}}"])
+        if rc == 0 and out.isdigit():
+            gb = int(out) / 1024 ** 3
+            emit("OK" if gb >= min_gb else "WARN", f"Docker memory {gb:.1f} GB",
+                 "" if gb >= min_gb else f"{need}: give Docker >= {min_gb:g} GB ({fix_mem}) and stop other stacks")
+    rc, out = sh(list(compose) + ["ps", "-a", "-q"])
+    mine = set(out.split()) if rc == 0 else set()
+    rc, out = sh(["docker", "ps", "--no-trunc", "--format", "{{.ID}} {{.Names}}"])
+    others = [ln.split(" ", 1)[1] for ln in out.splitlines() if " " in ln and ln.split(" ", 1)[0] not in mine] if rc == 0 else []
+    if others:
+        emit("WARN", f"{len(others)} other running container(s): " + ", ".join(others[:5]) + (" ..." if len(others) > 5 else ""),
+             "they share Docker's memory: stop them (docker compose down in their folder) if this lab is slow or killed")
+    if not mine:
+        return False
+    rc, out = sh(["docker", "inspect", "--format",
+                  "{{.Name}} {{.State.Status}} {{.State.ExitCode}} {{.State.OOMKilled}} {{.RestartCount}}"] + sorted(mine))
+    killed = False
+    for ln in out.splitlines() if rc == 0 else []:
+        name, status, code, oom, restarts = (ln.split() + ["", "", "", "", "0"])[:5]
+        name = name.lstrip("/")
+        if oom == "true":
+            killed = True
+            emit("FAIL", f"container {name} was killed: out of memory (exit {code}, OOMKilled)",
+                 f"stop your other Docker stacks, give Docker more memory ({fix_mem}), then docker compose up -d")
+        elif status != "running" and code == "137":
+            killed = True
+            emit("WARN", f"container {name} was killed (exit 137)",
+                 "out of memory, or stopped by force: stop your other Docker stacks, then docker compose up -d")
+        elif restarts.isdigit() and int(restarts) > 0:
+            emit("WARN", f"container {name} restarted {restarts} time(s)", "docker compose logs: often out of memory")
+    if not killed:
+        emit("OK", f"no container of this lab killed for lack of memory ({len(mine)} checked)", "")
+    return killed
+
+
 def main() -> None:
     p = argparse.ArgumentParser()
     p.add_argument("--advanced", action="store_true")
@@ -61,6 +116,9 @@ def main() -> None:
         print("\nPython OK: now pip install \"elasticsearch>=9.5,<10\" (SETUP.md step 2)" if not FAILS
               else "\nNOT READY: do NOT pip install with this Python (SETUP.md step 1)")
         sys.exit(1 if FAILS else 0)
+    if FAILS:  # labenv (imported below) stops on Python < 3.10: give the verdict here
+        print(f"\nNOT READY: {len(FAILS)} failure(s): " + ", ".join(FAILS))
+        sys.exit(1)
     try:
         import elasticsearch
         ver = elasticsearch.__versionstr__
@@ -79,6 +137,7 @@ def main() -> None:
         print(f"\nNOT READY: {len(FAILS)} failure(s): " + ", ".join(FAILS))
         sys.exit(1)
     local = "127.0.0.1" in s["es_url"] or "localhost" in s["es_url"]
+    killed = False  # a container of the local stack killed for lack of memory (then the hints below say so)
     if local:
         if shutil.which("docker"):
             try:
@@ -95,12 +154,17 @@ def main() -> None:
         env_file = Path(labenv.os.environ.get("LAB_ENV_FILE", labenv.DEFAULT_ENV_FILE))
         line("OK" if env_file.exists() else "FAIL", "compose/.env exists", "" if env_file.exists()
              else "cd compose && python make_env.py")
+        if shutil.which("docker"):  # the containers of THIS stack: project name from the same .env as labenv
+            compose = ["docker", "compose"] + (["--env-file", str(env_file)] if env_file.exists() else [])
+            killed = check_docker_memory(compose, LAB / "compose", line)
 
     # 3. Elasticsearch
     h = labenv.auth_header(s)
     st, root = get(s["es_url"] + "/", h)
-    if st != 200:
-        line("FAIL", f"Elasticsearch at {s['es_url']}", f"HTTP {st} {str(root)[:150]}")
+    if st != 200 or not isinstance(root, dict):
+        line("FAIL", f"Elasticsearch at {s['es_url']}", f"HTTP {st} {str(root)[:150]}"
+             + (" (a container of the lab was killed, see above: stop other stacks, then docker compose up -d)"
+                if killed else ""))
     else:
         ver = root["version"]["number"]
         line("OK" if ver.startswith("9.") else "FAIL", "Elasticsearch 9.x", ver)
@@ -133,7 +197,9 @@ def main() -> None:
             st2, _ = get(s["kibana_url"] + "/api/agent_builder/tools", {**h, "kbn-xsrf": "x"})
             line("OK" if st2 == 200 else "WARN", "Agent Builder API", f"HTTP {st2}")
     else:
-        line("FAIL", f"Kibana at {s['kibana_url']}", f"HTTP {st} (Kibana takes 1-2 min to start)")
+        line("FAIL", f"Kibana at {s['kibana_url']}", f"HTTP {st} " + (
+            "(a container of the lab was killed, see above: stop other stacks, then docker compose up -d)"
+            if killed else "(Kibana takes 1-2 min to start)"))
 
     # 5. Data
     zips = [LAB / "data" / "velib-lab-data.zip", LAB.parent / "pyspark-lab" / "dataset" / "velib-lab-data.zip"]

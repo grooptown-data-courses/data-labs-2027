@@ -45,9 +45,55 @@ def get_spark(app_name: str = "velib-lab") -> SparkSession:
     return spark
 
 
+# Results of the steps that write no table (1.2 counts, 2.3 top station, 3.5 holes...): each part script records
+# them here, `check_results.py` reads them. Delete the file to start again from zero.
+RESULTS = DATA / "lab_results.json"
+
+
+def record(step: str, value) -> None:
+    """Save the result of a lab step (e.g. record("1.2", [572, 2])) so that `check_results.py` can check it."""
+    import json
+    try:
+        results = json.loads(RESULTS.read_text(encoding="utf-8"))
+    except (FileNotFoundError, ValueError):
+        results = {}
+    results[step] = value
+    RESULTS.parent.mkdir(parents=True, exist_ok=True)
+    RESULTS.write_text(json.dumps(results, indent=1, sort_keys=True, default=str), encoding="utf-8")
+    print(f"[lab] step {step} recorded: {value}   (python check_results.py tells you if it is right)")
+
+
+def todo(step: str, *values):
+    """Stop the script with a friendly message (no traceback) while a `None  # TODO` of `step` is still empty.
+    Returns the value (or the values) unchanged: `n = todo("1.2", n)`."""
+    if any(v is None for v in values):
+        print(f"\n>>> TODO {step} is still empty: write it (LAB.md, step {step}; hints under the table), then run "
+              f"this script again (python check_results.py shows where you are).")
+        raise SystemExit(0)
+    return values[0] if len(values) == 1 else values
+
+
+def need(path: str, made_by: str, part: int = None) -> None:
+    """Stop with one clear line (no Java stack trace) when an earlier part has not written the table this part reads,
+    after offering the catch-up (catchup.py: reference Part 1 tables, asks first, never deletes your files)."""
+    if Path(path).exists():
+        return
+    shown = Path(path).relative_to(DATA) if Path(path).is_relative_to(DATA) else path
+    print(f"\n>>> This part reads {shown}, written by {made_by}: it is not there yet.\n"
+          f"    Finish {made_by} first (python check_results.py shows what is missing), "
+          f"or catch up now: python catchup.py {part or 2}")
+    if part is not None:
+        from catchup import catch_up
+        if catch_up(part) and Path(path).exists():
+            print("    caught up: this part goes on.\n")
+            return
+    raise SystemExit(1)
+
+
 def wait_for_enter(message: str) -> None:
     """Keep Spark (and its UI) alive until you press Enter. Skipped when nobody can press Enter (Google Colab
     `!python ...`, a script run with < /dev/null, LAB_NO_WAIT=1)."""
+    message = message.replace("localhost:4040", f"localhost:{os.environ.get('LAB_UI_PORT', '4040')}")  # Docker UI_PORT
     if os.environ.get("LAB_NO_WAIT") or not sys.stdin or not sys.stdin.isatty():
         print(message.split(", then press Enter")[0] + " (no terminal: not waiting)")
         return

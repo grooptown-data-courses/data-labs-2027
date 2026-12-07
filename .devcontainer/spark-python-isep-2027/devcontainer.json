@@ -1,7 +1,7 @@
 // Dev container: ISEP S13 Spark lab (PySpark 4.3.0). Written 2026-12-03 (work-90) on the model of pyspark-lab's;
 // NOT run in Codespaces yet (the JSON is only parsed by scripts/export_student_repo.py).
 // Zero-install fallback (GitHub Codespaces, browser only): the lab commands do not change.
-// Policy, quotas, teacher steps: ONLINE-SETUP-2027.md (course repository, next courses/communications-2027/).
+// Policy and quotas: README.md §2 of the student repository (scripts/export_student_repo.py).
 // The student repository gets a copy of this file in
 // .devcontainer/<lab>/devcontainer.json with workspaceFolder = this lab (scripts/export_student_repo.py).
 // Ready check: cd student && source .venv/bin/activate && python tools/check_env.py  (READY)

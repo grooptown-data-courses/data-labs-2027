@@ -1,0 +1,2 @@
+# Kafka lab: the Python client of Kafka (librdkafka inside, no Java needed). Install INSIDE the venv (Setup step 2).
+confluent-kafka==2.16.2

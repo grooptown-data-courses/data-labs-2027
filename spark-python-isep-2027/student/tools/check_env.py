@@ -1,7 +1,7 @@
 """Run this FIRST, before the class:   python tools/check_env.py      (from the student/ folder, venv activated)
 
 It takes about 30 seconds. The last line is READY, or NOT READY followed by the list of what is missing.
-It checks: Python version, pyspark (and that no other Spark hides it), pandas + pyarrow, Java 17+, the Python workers, the dataset,
+It checks: Python version, pyspark (and that no other Spark hides it, nor another `spark-submit` on the PATH), pandas + pyarrow, Java 17+, the Python workers, the dataset,
 free disk space, a write into data/, the Spark UI port, and a real Spark job (with a Python UDF).
 """
 import os
@@ -68,6 +68,27 @@ if pyspark is not None:
     good = not spark_home or Path(spark_home).resolve() in (own, own.parent.parent)
     report("SPARK_HOME unset (the Spark inside pyspark is used)", good, f"SPARK_HOME={spark_home}" if spark_home else "",
            "unset SPARK_HOME (Windows: remove it from the environment variables), reopen the terminal")
+# The `spark-submit` typed in a terminal (LAB.md Part 2) must be the venv's own, not one of another Spark/venv found
+# first on the PATH (same check as dbt-lab-2027/student/check_env.py section 3). tools/run_job.py is not concerned:
+# it always calls the spark-submit inside pyspark. Only a warning, since run_job.py is the default route.
+if pyspark is not None and sys.prefix != getattr(sys, "base_prefix", sys.prefix):
+    venv_bin = Path(sys.prefix) / ("Scripts" if os.name == "nt" else "bin")
+    own = venv_bin / ("spark-submit.cmd" if os.name == "nt" else "spark-submit")
+    found = shutil.which("spark-submit")
+    try:
+        same = bool(found) and Path(found).resolve() == own.resolve()
+    except OSError:
+        same = False
+    activate = ("source .venv/bin/activate" if os.name != "nt"
+                else ".venv\\Scripts\\Activate.ps1   (cmd: .venv\\Scripts\\activate.bat)")
+    if not own.exists():
+        report("`spark-submit` of this venv", False, f"{venv_bin} has no spark-submit",
+               "python -m pip install -r requirements.txt  (or always use python tools/run_job.py)", warn_only=True)
+    else:
+        report("`spark-submit` on the PATH is the one of this venv", same, found or "not on the PATH",
+               f"activate the venv in THIS terminal ({activate}); then `which spark-submit` (Windows: `where.exe spark-submit`) "
+               f"must print {own} first; zsh/bash still showing the old one: run `hash -r`. "
+               f"Or call it by its path: {own}, or use python tools/run_job.py", warn_only=True)
 for var in ("PYSPARK_PYTHON", "PYSPARK_DRIVER_PYTHON"):
     val = os.environ.get(var)
     if val:

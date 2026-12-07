@@ -55,15 +55,14 @@ if java_ok:
     report(f"Java {need_java} or newer", True, f"Java {major}, {where}")
 else:
     home, v = find_jdk(need_java)
-    active = f"active Java is {major}" if major else ("JAVA_HOME points to no java" if how == "JAVA_HOME" else
-                                                       "no Java found")
+    active = f"active Java is {major}: " if major else ("JAVA_HOME points to no java: " if how == "JAVA_HOME" else "")
     if home:
         fix = (f"Java {v} is already installed: copy this line into this terminal, then run check_env.py again:\n"
                f"    {export_line(home)}\n"
                f"(The lab scripts also switch to it by themselves; the line makes it permanent for this terminal.)")
     else:
         fix = f"No Java {need_java}+ on this machine. Install one:\n    {install_hint()}\nor use the Docker route."
-    report(f"Java {need_java} or newer", False, f"{active}: {where}", fix)
+    report(f"Java {need_java} or newer", False, f"{active}{where}", fix)
 
 # 3. dataset
 data_dir = Path(os.environ.get("VELIB_DATA", HERE / "data"))
@@ -102,7 +101,9 @@ if pyspark and py_ok and java_ok:
                f"sum(1..1000) = {total.group(1)}" if good else explain(out))
         ui = re.search(r"^UI \S+:(\d+)", run.stdout, re.M)
         if good and ui:
-            print(f"  Spark UI will be on http://localhost:{ui.group(1)} while a lab script runs")
+            port = os.environ.get("LAB_UI_PORT", ui.group(1)) if os.environ.get("LAB_DOCKER") else ui.group(1)
+            print(f"  Spark UI: http://localhost:{port} while a lab script runs"
+                  + (" (Docker: only with --service-ports)" if os.environ.get("LAB_DOCKER") else ""))
     except subprocess.TimeoutExpired:
         report("Spark starts and computes", False, "no answer after 4 minutes: close other apps, or call the teacher")
 else:

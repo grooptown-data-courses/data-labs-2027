@@ -1,6 +1,11 @@
 """Shared helpers for the Structured Streaming lab (bike stations). You do not need to edit this file."""
+import json
 import os
 import sys
+
+if sys.version_info < (3, 11):
+    sys.exit(f"This lab needs Python 3.11 or newer, this is Python {sys.version.split()[0]}.\n"
+             "Follow LAB.md, Setup step 1: create the venv with a newer Python (e.g. python3.12 -m venv .venv).")
 import threading
 import time
 from pathlib import Path
@@ -11,8 +16,8 @@ from pyspark.sql import functions as F
 from pyspark.sql import types as T
 
 BOOTSTRAP = os.environ.get("BOOTSTRAP", "127.0.0.1:9092")
-TOPIC = "velib-stations"          # filled by the Kafka lab (ingest_data.py, replay of the PySpark-lab dataset)
-LIVE_TOPIC = "velib-live"         # Part 0 only: a small topic that you feed live
+TOPIC = "velib-stations"          # the replay of the dataset: python fill_topic.py (or the Kafka lab, exercise 1)
+LIVE_TOPIC = "velib-live"         # Part 0 only: fed live by python live_producer.py
 
 # Same data folder as the PySpark lab (unzip velib-lab-data.zip in ./data, or set VELIB_DATA=/path/to/data).
 DATA = Path(os.environ.get("VELIB_DATA", Path(__file__).resolve().parent / "data"))
@@ -24,6 +29,66 @@ FMT_STATUS = str(STREAM / "fmt/stationfeed/station_status")
 FMT_REJECTED = str(STREAM / "fmt/stationfeed/station_status_rejected")
 AGG_OCCUPANCY = str(STREAM / "agg/mobility/station_occupancy_hourly")
 AGG_EVENTS = str(STREAM / "agg/mobility/station_empty_events")
+
+
+RESULTS = DATA / "lab_results.json"   # what your scripts record (record(...)), read by check_results.py
+
+
+def record(step: str, value) -> None:
+    """Save the result of a lab step so that check_results.py can check it (given lines in the part scripts)."""
+    try:
+        results = json.loads(RESULTS.read_text(encoding="utf-8"))
+    except (FileNotFoundError, ValueError):
+        results = {}
+    results[step] = value
+    RESULTS.parent.mkdir(parents=True, exist_ok=True)
+    RESULTS.write_text(json.dumps(results, indent=1, sort_keys=True, default=str), encoding="utf-8")
+    print(f"[lab] step {step} recorded   (python check_results.py tells you if it is right)", flush=True)
+
+
+def forget(prefixes) -> None:
+    """Remove the recorded steps whose id starts with one of the prefixes (reset.py)."""
+    try:
+        results = json.loads(RESULTS.read_text(encoding="utf-8"))
+    except (FileNotFoundError, ValueError):
+        return
+    RESULTS.write_text(json.dumps({k: v for k, v in results.items() if not k.startswith(tuple(prefixes))},
+                                  indent=1, sort_keys=True), encoding="utf-8")
+
+
+def todo(step: str, *values):
+    """Stop the script with a friendly message (no traceback) while a `None  # TODO` of `step` is still empty."""
+    if any(v is None for v in values):
+        print(f"\n>>> TODO {step} is still empty: write it (LAB.md, step {step}; hints under the step), then run "
+              f"this script again. python check_results.py shows where you are.")
+        raise SystemExit(0)
+    return values[0] if len(values) == 1 else values
+
+
+def ask(question: str) -> bool:
+    """y/N question. LAB_YES=1 answers yes; with no terminal the answer is no."""
+    if os.environ.get("LAB_YES") == "1":
+        print(f"{question} [y/N] y (LAB_YES=1)")
+        return True
+    if not sys.stdin.isatty():
+        print(f"{question} [y/N] n (no terminal: set LAB_YES=1 to answer yes)")
+        return False
+    return input(f"{question} [y/N] ").strip().lower() in ("y", "yes", "o", "oui")
+
+
+def need_fmt() -> None:
+    """Part 2 reads the fmt table of Part 1. Missing: say it and offer the catch-up (it asks first)."""
+    if Path(FMT_STATUS).exists() and any(Path(FMT_STATUS).rglob("*.parquet")):
+        return
+    print("\n>>> Part 2 reads the fmt table written by Part 1 (data/stream/fmt/...): it is not there yet.\n"
+          "    Best: finish Part 1 (python part1_kafka_to_fmt.py, python check_results.py 1).\n"
+          "    Short of time: python catchup.py 2 writes the reference fmt table (your Part 1 code is not touched).")
+    if ask("Run the catch-up now (python catchup.py 2)?"):
+        import catchup
+        catchup.run(2, confirm=False)
+        print()
+    else:
+        raise SystemExit(0)
 
 
 def checkpoint(name: str) -> str:
@@ -113,11 +178,15 @@ def watch(query, label=None):
         listener = _CrashAfter()
         SparkSession.builder.getOrCreate().streams.addListener(listener)
 
+    first = {}
+
     def new_batches():
         """Every micro-batch finished since the last call (lastProgress alone skips batches that end within 0.5 s)."""
         nonlocal seen
         for p in query.recentProgress:
             if p["batchId"] > seen:
+                if not first:
+                    first.update(batch=p["batchId"], rows=p["numInputRows"])
                 seen = p["batchId"]
                 wm = p.get("eventTime", {}).get("watermark", "-")
                 print(f"[{label}] batch {seen:3d}  input rows {p['numInputRows']:6d}  watermark {wm}", flush=True)
@@ -141,4 +210,19 @@ def watch(query, label=None):
         SparkSession.builder.getOrCreate().streams.removeListener(listener)
     if query.exception():
         raise query.exception()
+    if label == "fmt":                                         # Part 4: evidence of the crash and of the restart
+        if crash_after:
+            record("4.crash", seen + 1)                        # batches finished before the simulated crash
+        elif first.get("batch", 0) > 0:
+            prepared = _recorded().get("4.prepared")           # crash_before_commit.py was run before this restart
+            record("4.resume", first["batch"])
+            if prepared is not None and first["batch"] == prepared:
+                record("4.replayed_rows", first["rows"])       # the batch that was written but not committed
     print(f"[{label}] finished")
+
+
+def _recorded():
+    try:
+        return json.loads(RESULTS.read_text(encoding="utf-8"))
+    except (FileNotFoundError, ValueError):
+        return {}

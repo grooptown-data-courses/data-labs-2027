@@ -67,7 +67,7 @@ def _candidate_homes():
                 for vendor in ("Eclipse Adoptium", "Java", "Microsoft", "Zulu", "Amazon Corretto", "BellSoft"):
                     homes += glob.glob(os.path.join(root, vendor, "*"))
     else:                                                       # Linux, WSL
-        homes += glob.glob("/usr/lib/jvm/*")
+        homes += sorted(glob.glob("/usr/lib/jvm/*"), key=os.path.islink)   # java-17-openjdk-amd64 before its aliases
         homes += glob.glob("/home/linuxbrew/.linuxbrew/opt/openjdk*/libexec")
     homes += glob.glob(os.path.expanduser("~/.sdkman/candidates/java/*"))
     seen, unique = set(), []

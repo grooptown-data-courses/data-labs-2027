@@ -1,12 +1,12 @@
-// Dev container: Lab 3 JDBC / DAO / Spring Boot on PostgreSQL 18 (ISEP).
+// Dev container: Lab 3 JDBC / DAO / Spring Boot on PostgreSQL 19 (ISEP).
 // Zero-install fallback (GitHub Codespaces, browser only) and the same tools as on a laptop: the lab commands do not change.
-// Policy, quotas, teacher steps: ONLINE-SETUP-2027.md (course repository, next courses/communications-2027/).
+// Policy and quotas: README.md §2 of the student repository (scripts/export_student_repo.py).
 // The student repository gets a copy of this file in
 // .devcontainer/<lab>/devcontainer.json with workspaceFolder = this lab (scripts/export_student_repo.py).
 // Ready check: docker compose up -d --wait && java -version && mvn -v
 {
   "workspaceFolder": "/workspaces/${localWorkspaceFolderBasename}/jdbc-lab",
-  "name": "Lab 3 JDBC / DAO / Spring Boot on PostgreSQL 18 (ISEP)",
+  "name": "Lab 3 JDBC / DAO / Spring Boot on PostgreSQL 19 (ISEP)",
   "image": "mcr.microsoft.com/devcontainers/python:3.12",
   "features": {
     "ghcr.io/devcontainers/features/java:1": {

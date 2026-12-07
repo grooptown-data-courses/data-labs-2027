@@ -1,7 +1,8 @@
 # Kafka lab — 5 stretch tasks (for those who are done)
 
-Give this page (only this page) to students who have finished exercises 1–3 early. ★ = 15–20 min, ★★ = 30–40 min, ★★★ = about 60 min (exact times in the table).
-All tasks use the **replay** in `velib-stations` (114 000 messages: exercise 1 replay, or `python <kit>/rescue/jump.py kafka K1`).
+Give this page (only this page) to students who have finished the lab's core path (exercises 0–3) early. ★ = 15–20 min, ★★ = 30–40 min, ★★★ = about 60 min (exact times in the table).
+All tasks use the **replay** in `velib-stations` (114 000 messages: your exercise 1, or `python catchup.py 2` in the lab).
+X1 and X2 go deeper than lab exercises 8 (lag) and 7 (partitions): pairs who did those two can start at X3.
 Same tools as the lab: Python + `confluent-kafka`, the lab broker. No new install.
 
 **Rules.** Name your topics and groups `stretch-...` so that they never disturb the lab topics. Read the broker address

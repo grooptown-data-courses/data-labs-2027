@@ -14,6 +14,12 @@ By the end of the session you can:
 
 **How the lab works.** Each part starts with a **worked example** (run it and read the output), then **completion** exercises (fill the `???`), then sometimes an **open task**. After each step a **✅ checkpoint** gives the number you should get: if you do not get it, ask before moving on. **🤔 Predict** = write your guess down *before* running. ★ = stretch, skip it if you are late.
 
+**Check yourself as you go.** Write the answer of each 🤔 question in `student/my_answers.py` (ids `W1`, `Q1.1a` … `Q5.4`: a letter, a number or a name), then run, from the lab folder:
+```bash
+python3 student/check.py        # all parts; `python3 student/check.py 3` = Part 3 only
+```
+It reads your database and your answers (it changes nothing) and prints ✓ / ✗ with a hint per step, `Part N: x / y done (z%)` and an overall progress bar. The explained answers are in `student/ANSWERS.md`: open one **after** you tried.
+
 **GenAI policy.** AI assistants are allowed for syntax. They are not allowed to replace your understanding: the teacher will ask you to explain one of your pipelines out loud, and the 🤔 questions come back in the final exam.
 
 | Time | Part |
@@ -51,6 +57,7 @@ docker compose exec mongo1 mongosh velib
 Port 27017 already used on your laptop? `MONGO_PORT=27018 docker compose up -d`. Something broken? `docker compose down -v && docker compose up -d` starts again from scratch (you lose your changes, not the dataset).
 
 ### Warm-up quiz (5 min, no notes)
+Answer ids `W1`–`W3` in `student/my_answers.py`.
 1. In the CAP theorem, during a network partition, what does a CP system give up? Where did session 8 put MongoDB, and with which setting can it change?
 2. Session 8 turned PEOPLE + CAR tables into one JSON document. Name one benefit and one cost of that denormalisation.
 3. With N = 3 replicas, W = 2, R = 1: can a read return a stale value? Why?
@@ -131,6 +138,8 @@ db.stations.updateMany({}, [ { $set: { location: { type: 'Point', coordinates: [
 db.stations.findOne({}, { name: 1, location: 1 })
 ```
 ✅ `matchedCount: 198`. 🤔 Why longitude **first**?
+
+📊 **Progress:** `python3 student/check.py 1`.
 
 ---
 
@@ -215,6 +224,8 @@ db.status.aggregate([
 The operator calls a station **usable** at a poll when it is renting and returning, has ≥ 1 bike and ≥ 1 free dock. Build a collection `station_daily` with one document per station and day (Paris time): number of valid polls and % usable. Rules: remove duplicates, orphans and impossible values first, and write the result with `$merge` (so that re-running the pipeline updates it instead of duplicating it).
 ✅ 396 documents (198 stations × 2 days). Which stations are at 0% and why? Is a 0% station a data problem or a real one?
 
+📊 **Progress:** `python3 student/check.py 2`.
+
 ---
 
 ## Part 3 — Indexes and `explain` (35 min)
@@ -290,6 +301,8 @@ Then with `$geoNear` (first stage of a pipeline, `distanceField: 'dist_m'`): sho
 **Completion:** the nearest station that had **at least 3 e-bikes** at the Tuesday 08:00 poll: `$geoNear` then a `$lookup` with a `pipeline` on `status` (`$match` the poll and an `$elemMatch` on `bike_types`), keep the stations whose lookup is not empty, `$limit: 1`.
 ✅ *Gare Montparnasse - René Mouchotte*, 222 m, 4 e-bikes. 🤔 Why are distances in **metres** here, while old tutorials used `$center` in degrees?
 
+📊 **Progress:** `python3 student/check.py 3`.
+
 ---
 
 ## Part 4 — Schema design (30 min)
@@ -343,6 +356,8 @@ Then compare the storage (run `db.adminCommand({ fsync: 1 })` first so that the 
 Try to insert a good document, then one with `-1` bikes, one with `'3'` (string), one without `num_docks_available`. ✅ The last three fail with code **121**.
 ★ Use the same `$jsonSchema` in a `$match` on `status`: how many documents would be rejected? ✅ 18.
 
+📊 **Progress:** `python3 student/check.py 4`.
+
 ---
 
 ## Part 5 — Transactions, replica set, change streams (20 min)
@@ -394,6 +409,8 @@ for (let i = 0; i < 300; i++) { const e = cs.tryNext(); if (e) printjson({ op: e
 In the first terminal: insert `{ _id: 1, kind: 'empty' }`, insert `{ _id: 2, kind: 'full' }`, update `_id: 1` to `kind: 'refilled'`, delete `_id: 2`.
 ✅ The listener prints 3 events (the delete is filtered out). Copy the `token` of the first event, restart a listener with `db.events.watch([...], { resumeAfter: <token> })`: ✅ it replays the 2 events that followed.
 🤔 **Bridge to the Kafka session.** Map these words: resume token ↔ ?; oplog window ↔ ?; `watch()` filter ↔ ? (Kafka: *consumer offset*, *topic retention*, *consumer-side filtering / topic per event type*). What can Kafka do that a change stream cannot (several independent consumers replaying weeks of history, producers other than MongoDB…)? This is exactly how a MongoDB *source connector* feeds Kafka.
+
+📊 **Progress:** `python3 student/check.py 5`.
 
 ---
 

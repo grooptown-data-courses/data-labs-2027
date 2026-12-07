@@ -6,3 +6,4 @@
 pyspark>=4.0,<5
 pandas>=2,<3
 pyarrow>=14
+confluent-kafka==2.16.2   # fill_topic.py and live_producer.py (the same Kafka client as the Kafka lab)

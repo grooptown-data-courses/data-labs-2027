@@ -4,7 +4,9 @@ Run on the HOST, from the lab folder, after `docker compose up -d --build`:
     python3 tools/check_env.py            (Python 3.9 or newer, standard library only)
     python3 tools/check_env.py --project lh-w39-lake    (if the stack runs under another compose project name)
 It checks: Docker + Compose, the 3 services, the host ports, then INSIDE the lab container the versions,
-the S3 API, the Iceberg REST catalog, DuckDB and a 1-row Spark write/read on Iceberg.
+the S3 API, the Iceberg REST catalog, DuckDB and a 1-row Spark write/read on Iceberg. It also WARNs when Docker has
+less than 4 GB or other containers run, and FAILs when a container of the lab was killed for lack of memory (OOM, exit 137).
+Last line: READY, or NOT READY (exit code 1).
 """
 import json
 import os
@@ -33,8 +35,74 @@ def report(passed, what, detail=""):
 
 
 def run(cmd, timeout=300):
-    p = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, timeout=timeout)
-    return p.returncode, (p.stdout + p.stderr).strip()
+    try:
+        p = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, timeout=timeout)
+        return p.returncode, (p.stdout + p.stderr).strip()
+    except FileNotFoundError:
+        return 127, f"{cmd[0]}: not found (install Docker Desktop, or Docker Engine + Compose v2 on Linux)"
+    except subprocess.TimeoutExpired:
+        return 124, f"no answer after {timeout} s: {' '.join(cmd[:4])} ..."
+
+
+def emit(level, what, hint=""):
+    if level == "WARN":
+        print(f"[WARN] {what}" + (f"  ({hint})" if hint else ""))
+    else:
+        report(level == "OK", what, hint)
+
+
+def check_docker_memory(compose, cwd, emit, min_gb=None, need=""):
+    """Docker memory, other running containers, and containers of THIS lab killed for lack of memory.
+
+    Returns True when a container of this lab was found killed (OOMKilled or exit 137).
+
+    compose: the `docker compose ...` command of the lab (with -p if any); cwd: the folder of its compose file;
+    emit(level, what, hint): level = "OK" / "WARN" / "FAIL". Same check in the Airflow, ELK, lakehouse,
+    Neo4j, Kafka and MongoDB labs: an out-of-memory kill shows up as exit code 137 / OOMKilled=true, often with no clear error in the logs.
+    """
+    def sh(cmd):
+        try:
+            p = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, timeout=30)
+            return p.returncode, p.stdout.strip()
+        except (OSError, subprocess.SubprocessError) as e:
+            return 1, str(e)
+
+    fix_mem = "Docker Desktop > Settings > Resources > Memory (Windows: .wslconfig)"
+    if min_gb:
+        rc, out = sh(["docker", "info", "--format", "{{.MemTotal}}"])
+        if rc == 0 and out.isdigit():
+            gb = int(out) / 1024 ** 3
+            emit("OK" if gb >= min_gb else "WARN", f"Docker memory {gb:.1f} GB",
+                 "" if gb >= min_gb else f"{need}: give Docker >= {min_gb:g} GB ({fix_mem}) and stop other stacks")
+    rc, out = sh(list(compose) + ["ps", "-a", "-q"])
+    mine = set(out.split()) if rc == 0 else set()
+    rc, out = sh(["docker", "ps", "--no-trunc", "--format", "{{.ID}} {{.Names}}"])
+    others = [ln.split(" ", 1)[1] for ln in out.splitlines() if " " in ln and ln.split(" ", 1)[0] not in mine] if rc == 0 else []
+    if others:
+        emit("WARN", f"{len(others)} other running container(s): " + ", ".join(others[:5]) + (" ..." if len(others) > 5 else ""),
+             "they share Docker's memory: stop them (docker compose down in their folder) if this lab is slow or killed")
+    if not mine:
+        return False
+    rc, out = sh(["docker", "inspect", "--format",
+                  "{{.Name}} {{.State.Status}} {{.State.ExitCode}} {{.State.OOMKilled}} {{.RestartCount}}"] + sorted(mine))
+    killed = False
+    for ln in out.splitlines() if rc == 0 else []:
+        name, status, code, oom, restarts = (ln.split() + ["", "", "", "", "0"])[:5]
+        name = name.lstrip("/")
+        if oom == "true":
+            killed = True
+            emit("FAIL", f"container {name} was killed: out of memory (exit {code}, OOMKilled)",
+                 f"stop your other Docker stacks, give Docker more memory ({fix_mem}), then docker compose up -d")
+        elif status != "running" and code == "137":
+            killed = True
+            emit("WARN", f"container {name} was killed (exit 137)",
+                 "out of memory, or stopped by force: stop your other Docker stacks, then docker compose up -d")
+        elif restarts.isdigit() and int(restarts) > 0:
+            emit("WARN", f"container {name} restarted {restarts} time(s)", "docker compose logs: often out of memory")
+    if not killed:
+        emit("OK", f"no container of this lab killed for lack of memory ({len(mine)} checked)", "")
+    return killed
+
 
 
 compose = ["docker", "compose"] + (["-p", PROJECT] if PROJECT else [])
@@ -53,13 +121,22 @@ for line in out.splitlines():
         continue
     for item in d if isinstance(d, list) else [d]:
         states[item.get("Service")] = item.get("State")
+killed = False
+if rc == 0:
+    # peak measured 2026-11-27: lab 1.26 GiB + S3 0.75 GiB + catalog 0.25 GiB (same 4 GB as tools/check_setup.py);
+    # run before the "not started" test: `compose ps` lists running containers only, a killed lab must not look new
+    killed = check_docker_memory(compose, ROOT, emit, min_gb=4, need="the lab stack peaks at about 2.3 GB")
+if ok and not states and killed:  # only the killed line(s) above are WARN: the lab was started, not new
+    report(False, "no service of the lab is running: a container was killed (see above)",
+           "stop your other Docker stacks, then `docker compose up -d --build` and run check_env.py again")
 if ok and not states:
     # Docker runs but no container of the lab exists: the normal state BEFORE the setup, not 8 failures.
     print("\nThe lab is not started yet: this is normal before the setup. Follow the Setup section of "
           "student/LAB.md (`docker compose up -d --build`), then run check_env.py again.")
     sys.exit(1)
 for svc in ("s3", "catalog", "lab"):
-    report(states.get(svc) == "running", f"service {svc} running", states.get(svc, "not found: run `docker compose up -d --build`"))
+    report(states.get(svc) == "running", f"service {svc} running", states.get(svc, (
+        "not running: killed, see above; " if killed else "not found: ") + "run `docker compose up -d --build`"))
 
 
 def http(url):

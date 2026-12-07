@@ -1,6 +1,6 @@
 // Dev container: PySpark lab (Rodez Day 1).
 // Zero-install fallback (GitHub Codespaces, browser only) and the same tools as on a laptop: the lab commands do not change.
-// Policy, quotas, teacher steps: ONLINE-SETUP-2027.md (course repository, next courses/communications-2027/).
+// Policy and quotas: README.md §2 of the student repository (scripts/export_student_repo.py).
 // The student repository gets a copy of this file in
 // .devcontainer/<lab>/devcontainer.json with workspaceFolder = this lab (scripts/export_student_repo.py).
 // Ready check: cd student && source .venv/bin/activate && python check_env.py  (All good)

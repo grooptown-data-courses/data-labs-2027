@@ -25,6 +25,8 @@ In SQL, each of these is a recursive query or a self-join of unknown depth. In a
 ## Setup — do it BEFORE the session (15 min)
 You need Docker Desktop (or Docker Engine + Compose) and Python 3.10+ (the `neo4j` 6 driver needs it; pip picks the `numpy`, `scipy` and `networkx` versions that fit your Python). About 2 GB of disk.
 
+**Memory:** Neo4j needs about 1.5 GB of RAM. **Stop your other Docker stacks first** (`docker ps`; `docker compose down` in the folder of any other lab) and **give Docker at least 4 GB** (Docker Desktop → Settings → Resources → Memory). With less, the kernel kills the Neo4j container (exit code 137) and `check_env.py` says so.
+
 Check your Python first: `python3 --version` must print **3.10 or newer**. **macOS:** the stock `/usr/bin/python3` is 3.9 and pip then fails with "No matching distribution found"; install a newer Python with Homebrew (`brew install python@3.12`, then use `python3.12`) or the installer from python.org, and create the venv with that interpreter (`python3.12 -m venv .venv`).
 
 ```bash
@@ -41,6 +43,12 @@ python tools/check_env.py                  # must end with "Ready for the lab."
 
 ---
 
+> **Check yourself as you go (read-only).** Write your short answers (letters, numbers, names) in
+> `student/my_answers.py`, then run `python student/check.py` (or `python student/check.py N` for Part N) from the
+> lab folder, venv active. For each step: ✓ or ✗ with a hint, what is in your database (constraints, nodes,
+> relationships, indexes, your 7.2 query), and `Part N: x / y done (z%)`. Explained answers: `student/ANSWERS.md`,
+> to open **after** you tried.
+
 ## Part 0 — Warm-up quiz (5 min, no computer)
 Answer alone on paper, then compare with your neighbour. We go through the answers together.
 1. In PostgreSQL, how would you list all stations reachable from station X in at most 3 hops of "less than 400 m apart"?
@@ -48,6 +56,8 @@ Answer alone on paper, then compare with your neighbour. We go through the answe
 3. Name the four NoSQL families. Which one treats relationships as first-class data?
 4. ACID or BASE: what would you expect from a single-server graph database? Why?
 5. In your Spark lab, the station list and the status polls were two tables joined on `station_id`. What does that join cost each time you run it?
+
+📊 Progress: `python student/check.py 0`
 
 ## Part 1 — From tables to a graph (15 min, paper first)
 The relational schema of the operator:
@@ -70,6 +80,8 @@ Draw (on paper, or on https://arrows.app) a graph model that answers the four qu
 
 **Checkpoint:** compare with the model loaded in Part 2 (`CALL db.schema.visualization()`). Where you chose differently, are you wrong, or is your model good for other questions?
 
+📊 Progress: `python student/check.py 1`
+
 ## Part 2 — Load the data (20 min)
 Constraints first (they also create the indexes the load needs), then nodes, then relationships. The CSV files are in `data/`, which the server sees as its import folder (`file:///stations.csv`).
 
@@ -91,6 +103,8 @@ Constraints first (they also create the indexes the load needs), then nodes, the
 </details>
 
 **Think about it:** a relational foreign key would have *rejected* the 3 bad trips. Neo4j skipped them without an error. Which behaviour do you prefer, and how do you get the other one?
+
+📊 Progress: `python student/check.py 2`
 
 ## Part 3 — Pattern matching and aggregation (25 min)
 Write one query per step. Use the Browser to look at small results as a graph (`RETURN` nodes and relationships, add `LIMIT 25`).
@@ -118,6 +132,8 @@ Write one query per step. Use the Browser to look at small results as a graph (`
 
 **Think about it:** write 3.5 in SQL. How many joins? Which version would you rather maintain?
 
+📊 Progress: `python student/check.py 3`
+
 ## Part 4 — Paths: the courier with a flat battery (20 min)
 `NEAR` is the walking/riding network of "≤ 400 m" hops.
 
@@ -142,9 +158,11 @@ RETURN length(p) AS hops;
 - The path counts grow ×10 per hop. What does that tell you about `-[:NEAR*]-` with no upper bound?
 - 4.2 gives the fewest **hops**. Is it the shortest in **meters**? (Part 5.3 answers.)
 
-> **Box — the same in PostgreSQL (10 min, if time, or at home).** `docker compose --profile sql up -d` starts PostgreSQL 18, then
+> **Box — the same in PostgreSQL (10 min, if time, or at home).** `docker compose --profile sql up -d` starts PostgreSQL 19, then
 > `docker compose exec -w /data postgres psql -U lab -d velib -f /sql/recursive_cte.sql`.
 > Read `student/sql/recursive_cte.sql`: it builds `NEAR` as a table, answers 4.1 with a **recursive CTE** (common table expression, `WITH RECURSIVE … CYCLE`) and 4.2 with a breadth-first search by levels. Checkpoints: **3,070** pairs, **64** stations, **16** hops, no path to Mondor. Compare the length and readability of each version. SQL can do it; which tool would you choose if *every* question of the operator were like this?
+
+📊 Progress: `python student/check.py 4`
 
 ## Part 5 — Graph algorithms with GDS (15 min)
 The **Graph Data Science** library (Community Edition: free, GPLv3, all algorithms, limited to 4 CPU cores) runs algorithms on an in-memory **projection**: *project → run → drop*.
@@ -171,6 +189,8 @@ Drop the projections at the end: `CALL gds.graph.drop('near')`.
 
 **Think about it:** the communities look geographic. Is that a discovery about Paris, or about how the trips were **simulated** (short trips are more likely)? What would you need to make the claim with real data?
 
+📊 Progress: `python student/check.py 5`
+
 ## Part 6 — Indexes, constraints and query plans (15 min)
 | Step | What you do | Checkpoint |
 |---|---|---|
@@ -196,6 +216,8 @@ Drop the projections at the end: `CALL gds.graph.drop('near')`.
 > `CYPHER 5 MATCH (s:Station) FILTER …` is a syntax error. What the 2017 slides show and no longer works: `CREATE INDEX ON :Station(name)` (now `CREATE INDEX name FOR (s:Station) ON (s.name)`), `DELETE` of a node that still has relationships (use `DETACH DELETE`); `[:NEAR|:IN_AREA]` still runs but is deprecated (write `[:NEAR|IN_AREA]`).
 
 *— 10-min break somewhere around here —*
+
+📊 Progress: `python student/check.py 6`
 
 ## Part 7 — A knowledge graph for an AI agent: GraphRAG (20 min)
 Companies now build a **context layer** for their AI agents: a graph of their datasets, owners, lineage, business terms and known issues. Here is a small one for *this course's own data platform* (the PySpark, Kafka and Streaming labs).
@@ -224,6 +246,8 @@ The LLM (large language model) step is a **stub** (a template that writes the an
 </details>
 
 **Think about it:** the embedding here is a toy (hashed words). With a real embedding model, which part of the pipeline would change, and which part would stay exactly the same?
+
+📊 Progress: `python student/check.py 7`
 
 ## Part 8 — Creativity: your own graph (30 min: 20 build + 10 pitch)
 In pairs, pick **one** track, model it, load it, and write **three queries that a SQL table would answer badly**. At least one must use a variable-length path, a shortest path or a GDS algorithm.
@@ -265,5 +289,6 @@ Documentation: https://neo4j.com/docs/cypher-manual/current/ · GDS: https://neo
 | `check_env.py`: cannot connect | `docker compose ps`; wait 30 s after `up -d`; `docker compose logs neo4j` |
 | `LOAD CSV`: file not found | run `docker compose` from the lab folder (it mounts `./data`) |
 | a query runs forever | Part 6.5; `docker compose restart neo4j` |
+| Neo4j stops by itself, `docker compose ps` shows `Exited (137)`, `check_env.py` says `killed (exit 137, OOMKilled=true)` | Out of memory: stop your other Docker stacks (`docker ps`, then `docker compose down` in their folder), give Docker ≥ 4 GB (Docker Desktop → Settings → Resources → Memory), then `docker compose up -d` (check: `docker inspect --format '{{.State.OOMKilled}}' neo4j-lab-neo4j`) |
 | `no space left on device` in the logs | Docker's disk is full: `docker system df`, remove what *you* do not need |
 | you broke the data | `python tools/reset_db.py`, then reload Part 2 |

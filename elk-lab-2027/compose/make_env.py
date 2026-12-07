@@ -5,8 +5,8 @@
     python make_env.py --advanced # memory profile of the ADVANCED lab (local E5 model): ES 4 GB, heap 768 MB
 
 Memory profiles (measured on 9.5.7, 2026-11-25):
-    default  : ES_HEAP=1g    ES_MEM_LIMIT=3g  ML 40 %  -> ISEP lab (no ML model). Docker needs >= 5 GB.
-    advanced : ES_HEAP=768m  ES_MEM_LIMIT=4g  ML 50 %  -> + multilingual-e5-small (needs ~1.5 GB native
+    default  : ES_HEAP=1g    ES_MEM_LIMIT=3g  ML 40%  -> ISEP lab (no ML model). Docker needs >= 5 GB.
+    advanced : ES_HEAP=768m  ES_MEM_LIMIT=4g  ML 50%  -> + multilingual-e5-small (needs ~1.5 GB native
                memory). Docker Desktop needs >= 6 GB for this stack alone (8 GB recommended).
 
 The .env file is git-ignored. Never commit it, never paste it in a chat or a report.

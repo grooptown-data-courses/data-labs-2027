@@ -16,13 +16,13 @@ By the end of the session you can:
 | 2 | Your project's Spark step: `formatted` → `usage`, run with `spark-submit`, checked, queried | 70 min |
 | | Wrap-up: what goes in your project report | 10 min |
 
-The data is the Vélib' feed of your project (Episodes V and VII of the Airflow lab): every 5 minutes, the status of 200 Paris stations (bikes, free docks, open or not), for two days, **already converted to the `formatted` layer by the pandas code of Episode VII**. It looks exactly like what your own DAG writes in `~/datalake/formatted/velib/`.
+The data is the Vélib' feed of your project (Episodes V and VII of the Airflow lab): every 5 minutes, the status of 200 Paris stations (bikes, free docks, open or not), for two days, **already converted to the `formatted` layer by the pandas code of Episode VII**. It looks exactly like what your own DAG writes in `~/datalake/formatted/velib/`. (`formatted` = the `fmt` layer of the data lake deck.)
 
 ---
 
 ## Part 0. Start (10 min)
 
-**Before the session** (at home, on a good network), from this `student/` folder:
+**One week before the session** (at home, on a good network: about 500 MB to download, which fails on the school Wi-Fi when 60 students do it at once), from this `student/` folder. `check_env.py` must say `READY` before you come; if it does not, send its output to your teacher the same week:
 
 **Python first** (3.11, 3.12 or 3.13): check the version and create the venv *before* any `pip install`:
 ```bash
@@ -58,6 +58,8 @@ After a few seconds you get the Python prompt `>>>`, with `spark`, `sc`, `F` (= 
 ## Part 1. Spark in Python (80 min)
 
 For every step: **predict first** (write your guess in your notes), then run, then check in the UI. The questions marked **Q** go in your report.
+
+**Check yourself as you go.** Write the key fact of each **Q** (a number, a letter or a name) in `my_answers.py`, then run `python tools/check.py 1` (instant, no Spark): ✓ / ✗ with a hint per question, `Part 1: x / y done (z%)`. In Part 2, `python tools/check.py` also runs `tools/check_part2.py` on your job's output and gives the overall progress. The full explanations still go in your report, in your own words.
 
 ### 1.1 RDDs: lazy transformations, actions, tasks (15 min)
 
@@ -291,7 +293,7 @@ python tools/check_part2.py
 ls -R data/datalake/usage
 ```
 
-`check_part2.py` compares what you wrote with the reference numbers. Each `FAIL` line says which blank to look at. Go on when it prints `ALL CHECKS PASSED`. Then rerun one day: it must still pass (blank 5).
+`check_part2.py` compares what you wrote with the reference numbers. Each `FAIL` line says which blank to look at. Go on when it prints `ALL CHECKS PASSED`. Then rerun one day: it must still pass (blank 5). It ends with a progress line (`Part 2 (job output): x / y checks passed`); `python tools/check.py 2` gives the same plus Q14–Q16.
 
 ### 2.3 Query the usage layer with Spark SQL (15 min)
 

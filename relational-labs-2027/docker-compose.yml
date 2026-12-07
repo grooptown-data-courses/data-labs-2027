@@ -1,4 +1,4 @@
-# ISEP relational labs 1-2 (2027): a throw-away PostgreSQL 18 on your laptop.
+# ISEP relational labs 1-2 (2027): a throw-away PostgreSQL 19 on your laptop.
 #
 #   docker compose up -d --wait                         start (waits until the database accepts connections)
 #   docker compose exec db psql -U isep -d isep         open a psql session in the container
@@ -18,7 +18,7 @@ name: isep-sql
 
 services:
   db:
-    image: postgres:18.7            # pinned: every output of the labs was produced with 18.7
+    image: postgres:19.0            # pinned: every output of the labs was produced with 19.0
     environment:
       POSTGRES_USER: isep
       POSTGRES_PASSWORD: isep
@@ -36,7 +36,7 @@ services:
       - "127.0.0.1:${PG_PORT:-5432}:5432"   # reachable from your laptop only, not from the network
     shm_size: 256mb                          # Docker's 64 MB default breaks big parallel queries
     volumes:
-      - pgdata:/var/lib/postgresql           # PostgreSQL 18 images keep their data UNDER this folder (not .../data)
+      - pgdata:/var/lib/postgresql           # PostgreSQL 18+ images keep their data UNDER this folder (not .../data)
       - ./db/init:/docker-entrypoint-initdb.d:ro   # run once, on the very first start only
       - ./:/labs:ro                          # the lab folder, visible inside the container as /labs
     healthcheck:

@@ -104,7 +104,7 @@ def main():
     elif major >= 16:
         report(WARN, f"PostgreSQL {major}: works, but Lab 2 question 2.6 (skip scan) needs 18")
     else:
-        report(KO, f"PostgreSQL {major} is too old", "install PostgreSQL 18 (or use the Docker path)")
+        report(KO, f"PostgreSQL {major} is too old", "install PostgreSQL 19 (or use the Docker path)")
 
     code, out, err = sql("SELECT current_setting('shared_preload_libraries') LIKE '%pg_stat_statements%', "
                          "EXISTS (SELECT 1 FROM pg_extension WHERE extname = 'pg_stat_statements')")

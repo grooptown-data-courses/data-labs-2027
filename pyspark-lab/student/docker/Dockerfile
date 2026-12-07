@@ -1,6 +1,6 @@
 # PySpark lab: image of the Docker route (the RECOMMENDED route: nothing but Docker on your laptop).
-# compose.yaml (one folder up) builds it on the first `docker compose run`: about 600 MB to download, a few minutes,
-# do it at home. Then every command starts in a few seconds.
+# compose.yaml (one folder up) builds it on the first `docker compose run`: about 650 MB to download (1.1 GB on
+# disk), 5-10 minutes: do it at home. Then every command starts in a few seconds.
 # Inside: Python 3.12 + Eclipse Temurin Java 17 + pyspark 4.3.0, pandas 2.3.3, pyarrow 26.0.1 (the versions the lab
 # was verified with; same pins as the Rodez venv).
 # Works on Apple Silicon (arm64) and Intel/AMD (amd64): both base images are multi-arch, nothing to change.

@@ -1,0 +1,67 @@
+{
+  "_comment": "Expected values of student/check.py, from the reference run (Neo4j 2026.10.2 Community + GDS, dataset of tools/make_dataset.py). Regenerate with tools/verify_all.sh if the data changes.",
+  "stations": 1526,
+  "areas": {
+    "n": 46,
+    "paris": 20
+  },
+  "trips": 49997,
+  "near": {
+    "n": 3070,
+    "avg": 291.0
+  },
+  "flow": {
+    "n": 46268,
+    "trips": 49246,
+    "max": 17,
+    "self": 0
+  },
+  "datasets": 8,
+  "hits72": [
+    "Ops analytics team",
+    "empty station",
+    "agg.empty_station_episodes"
+  ],
+  "expand": {
+    "dataset": "agg.empty_station_episodes",
+    "owner": "Ops analytics team",
+    "via_contains": "raw.station_status",
+    "open_issues_before_7_4": 2
+  },
+  "answers": {
+    "P0.1": "b",
+    "P0.2": "b",
+    "P0.3": [
+      "graph",
+      "graph database",
+      "graphs"
+    ],
+    "P0.4": "b",
+    "P0.5": "b",
+    "Q1.2": "c",
+    "Q1.4": "b",
+    "Q1.5": "b",
+    "Q1.6": [
+      "materialised view",
+      "materialized view"
+    ],
+    "Q2.5": "c",
+    "Q2.6": "b",
+    "Q3.5": 4,
+    "Q4.1": "b",
+    "Q4.1b": "c",
+    "Q4.2": "b",
+    "Q4.4": "c",
+    "Q5.2": "Bleuets - Bordières",
+    "Q5.6": "b",
+    "Q6.1": "station_name",
+    "Q6.5": "b",
+    "Q6.6": [
+      "Expand(All)",
+      "Expand"
+    ],
+    "Q7.3": "b",
+    "Q7.4": "b",
+    "Q7.5": "b"
+  }
+}

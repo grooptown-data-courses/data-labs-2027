@@ -2,7 +2,7 @@
 # This folder is mounted on /lab in the container: you edit the .py files with your usual editor, the container runs
 # them, and everything Spark writes into data/ stays on your disk.
 #
-#   docker compose build                                                       (once, at home: ~600 MB, a few minutes)
+#   docker compose build                                                       (once, at home: ~650 MB, 5-10 minutes)
 #   docker compose run --rm lab python -m zipfile -e velib-lab-data.zip data   (once, if there is no data/raw/ folder)
 #   docker compose run --rm --service-ports lab python check_env.py            -> must end with "All good"
 #   docker compose run --rm --service-ports lab python part1_raw_to_fmt.py     (Spark UI: http://localhost:4040)
@@ -23,6 +23,7 @@ services:
       - /tmp:size=2g,exec,mode=1777     # Spark's scratch space
     environment:
       LAB_DOCKER: "1"                    # tells check_env.py it runs in this container
+      LAB_UI_PORT: "${UI_PORT:-4040}"    # the Spark UI port on your laptop, printed by check_env.py
       TZ: Europe/Paris
     ports:
       - "127.0.0.1:${UI_PORT:-4040}:4040"   # Spark UI (only with --service-ports)

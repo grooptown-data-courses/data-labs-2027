@@ -64,10 +64,36 @@ for name, wanted in pins.items():
         warn(f"{name} {got} installed, the lab was tested with {wanted} (probably fine; if not: pip install -r requirements.txt)")
 
 # 3. The dbt command ------------------------------------------------------------------------------------
+# The `dbt` your shell runs must be the one of THIS venv. Otherwise another dbt (a global install, another
+# project's venv) runs and fails with errors that say nothing about the cause (e.g. "No module named
+# dbt_semantic_interfaces"). Seen in a student run on macOS, 2026-12-06.
+venv_bin = Path(sys.prefix) / ("Scripts" if os.name == "nt" else "bin")
+venv_dbt = venv_bin / ("dbt.exe" if os.name == "nt" else "dbt")
+ACTIVATE = ("source .venv/bin/activate" if os.name != "nt"
+            else ".venv\\Scripts\\Activate.ps1   (cmd: .venv\\Scripts\\activate.bat)")
 dbt = shutil.which("dbt")
-if not dbt:
-    bad("the `dbt` command is not on the PATH", "activate the venv (Windows: .venv\\Scripts\\activate) and reinstall")
-else:
+
+
+def same_file(a, b):
+    try:
+        return Path(a).resolve() == Path(b).resolve()
+    except OSError:
+        return False
+
+
+if sys.prefix != sys.base_prefix and not venv_dbt.exists():
+    bad(f"dbt is not installed in this venv ({venv_bin} has no dbt)",
+        "python -m pip install -r requirements.txt   (use `python -m pip`, not a bare `pip` that may be another one)")
+    dbt = None
+elif not dbt:
+    bad("the `dbt` command is not on the PATH", f"activate the venv ({ACTIVATE}) and reinstall")
+elif sys.prefix != sys.base_prefix and not same_file(dbt, venv_dbt):
+    bad(f"the `dbt` on your PATH is {dbt}, not the one of this venv ({venv_dbt})",
+        f"activate the venv in THIS terminal ({ACTIVATE}); then `which dbt` (Windows: `where.exe dbt`) "
+        f"must print {venv_dbt} first. zsh/bash still showing the old one: run `hash -r` (zsh: `rehash`). "
+        f"Fallback that always works: call it by its path, e.g. `{venv_dbt} debug`")
+    dbt = str(venv_dbt)  # still test the venv's own dbt below
+if dbt:
     try:
         out = subprocess.run([dbt, "--version"], capture_output=True, text=True, timeout=120,
                              env={**os.environ, "DO_NOT_TRACK": "1"})
@@ -101,6 +127,8 @@ try:
             bad(f"{f.name}: {n} rows, expected {rows}", "download the lab kit again")
 except ImportError:
     bad("duckdb is not installed", "pip install -r requirements.txt")
+except Exception as e:  # noqa: BLE001 - e.g. a damaged Parquet file: one FAIL line and the verdict, no stack trace
+    bad(f"duckdb check failed: {type(e).__name__}: {str(e)[:150]}", "download the lab kit again; else show this line to the teacher")
 
 # 5. Project folder and profile -------------------------------------------------------------------------
 if (PROJECT / "dbt_project.yml").exists():

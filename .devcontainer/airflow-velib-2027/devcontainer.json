@@ -1,12 +1,12 @@
-// Dev container: Airflow 3 Velib' episodes (Telecom 20/01, ISEP).
+// Dev container: Airflow 3 Velib' lab (Telecom 20/01, ISEP S11), work-135.
 // Zero-install fallback (GitHub Codespaces, browser only) and the same tools as on a laptop: the lab commands do not change.
-// Policy, quotas, teacher steps: ONLINE-SETUP-2027.md (course repository, next courses/communications-2027/).
+// Policy and quotas: README.md §2 of the student repository (scripts/export_student_repo.py).
 // The student repository gets a copy of this file in
 // .devcontainer/<lab>/devcontainer.json with workspaceFolder = this lab (scripts/export_student_repo.py).
-// Ready check: follow EPISODES-2027.md (Episode II-III on Airflow 3.4): docker compose up -d, then http://localhost:8080
+// Ready check: cd student; python3 check_env.py -> READY, then LAB.md Episode 0 (docker compose up -d, http://localhost:8080)
 {
   "workspaceFolder": "/workspaces/${localWorkspaceFolderBasename}/airflow-velib-2027",
-  "name": "Airflow 3 Velib' episodes (Telecom 20/01, ISEP)",
+  "name": "Airflow 3 Velib' lab (Telecom 20/01, ISEP)",
   "image": "mcr.microsoft.com/devcontainers/python:3.12",
   "features": {
     "ghcr.io/devcontainers/features/docker-in-docker:4": {}

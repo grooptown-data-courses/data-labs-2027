@@ -1,4 +1,2 @@
-# RODEZ 2027: do not use the ranges below. Install the exact versions tested together for all Rodez labs
-# (one venv): next courses/rodez January 2027/environment-kit/requirements-rodez.txt (setup-vm.sh uses it).
-# The ranges below are for other schools / self-study and may drift as new versions come out.
-confluent-kafka>=2.5
+# Same as student/requirements.txt (kept here for the dev container of the Structured Streaming lab).
+-r student/requirements.txt

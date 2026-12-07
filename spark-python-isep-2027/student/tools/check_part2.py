@@ -1,6 +1,7 @@
 """Self-check of Part 2: reads what your job wrote in usage/velibAnalysis/ and compares it with the reference numbers.
 
     python tools/check_part2.py            (from the student/ folder, venv activated, after the job ran for both days)
+Ends with a progress line "Part 2 (job output): x / y checks passed (z%)". tools/check.py runs it too, with Q1-Q16.
 env: LAKE (default data/datalake)
 """
 import os
@@ -23,10 +24,12 @@ REF = {
     "20261117": (624, 20636368032, 39.5, 271, 8.2, 196, 53111, 2),
 }
 failures = 0
+total = 0
 
 
 def check(label, cond, hint):
-    global failures
+    global failures, total
+    total += 1
     try:
         ok = bool(cond())
     except Exception:  # a missing column, an empty table...: the check fails, the hint says why
@@ -93,7 +96,11 @@ def main() -> int:
                   and df.select("day").distinct().count() == 1,
                   'F.to_date(F.lit(day), "yyyyMMdd") (BLANK 4)')
     spark.stop()
-    print("\nALL CHECKS PASSED: your usage layer is ready to be indexed into Elasticsearch (the ELK step of your project)."
+    done = total - failures
+    pct = round(100 * done / total) if total else 0
+    bar = "█" * round(30 * pct / 100) + "░" * (30 - round(30 * pct / 100))
+    print(f"\nPart 2 (job output): {done} / {total} checks passed ({pct}%) {bar}")
+    print("ALL CHECKS PASSED: your usage layer is ready to be indexed into Elasticsearch (the ELK step of your project)."
           if failures == 0 else
           f"\n{failures} check(s) failed: read the hints above, fix, rerun the job for the day, check again.")
     return 0 if failures == 0 else 1

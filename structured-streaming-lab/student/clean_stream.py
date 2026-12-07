@@ -1,12 +1,13 @@
-"""GIVEN - the cleaning of Part 1 (parse, deduplicate, validate) packaged as a function, so that Part 3 works
-whether or not you finished Part 1. You do not need to edit this file."""
+"""GIVEN - the cleaning of Part 1 (parse, deduplicate, validate) packaged as functions, so that Part 3 (and the
+catch-up of Part 2) work whether or not you finished Part 1. You do not need to edit this file.
+Try Part 1 yourself before you read it: it is the answer of steps 1.2-1.4."""
 from pyspark.sql import functions as F
 
 from common import BOOTSTRAP, MESSAGE_SCHEMA, TOPIC, load_station_info
 
 
-def clean_stream(spark, max_offsets_per_trigger=10000):
-    """The stream of VALID polls of RENTING stations: station_id, polled_at, bikes (ordered as Kafka delivers them)."""
+def valid_polls(spark, max_offsets_per_trigger=10000):
+    """The stream of VALID polls (all stations, open or closed): station_id, polled_at, bikes, docks, is_renting."""
     kafka = (
         spark.readStream.format("kafka")
         .option("kafka.bootstrap.servers", BOOTSTRAP)
@@ -27,6 +28,10 @@ def clean_stream(spark, max_offsets_per_trigger=10000):
     return (
         deduped.join(F.broadcast(info), "station_id", "inner")                 # unknown stations disappear
         .filter((F.col("bikes") >= 0) & (F.col("docks") >= 0) & (F.col("bikes") <= F.col("capacity")))
-        .filter("is_renting")
-        .select("station_id", "polled_at", "bikes")
+        .drop("capacity")
     )
+
+
+def clean_stream(spark, max_offsets_per_trigger=10000):
+    """The stream of VALID polls of RENTING stations: station_id, polled_at, bikes (ordered as Kafka delivers them)."""
+    return valid_polls(spark, max_offsets_per_trigger).filter("is_renting").select("station_id", "polled_at", "bikes")

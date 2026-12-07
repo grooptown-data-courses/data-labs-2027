@@ -1,0 +1,43 @@
+{
+ "velib-stations": {
+  "messages": 114000,
+  "stations": 200,
+  "polls": 570,
+  "corrupt_files": 2
+ },
+ "station-activity": {
+  "messages": 24485,
+  "returned": 12224,
+  "rented": 12261,
+  "partitions": 3
+ },
+ "empty-stations": {
+  "messages": 1554,
+  "BECAME_EMPTY": 784,
+  "NO_LONGER_EMPTY": 770
+ },
+ "alerts": 784,
+ "velib-mixed": {
+  "messages": 2014,
+  "valid": 1998,
+  "invalid": 16,
+  "invalid_offsets": [
+   70,
+   213,
+   356,
+   499,
+   642,
+   785,
+   928,
+   1071,
+   1214,
+   1262,
+   1357,
+   1463,
+   1500,
+   1643,
+   1786,
+   1929
+  ]
+ }
+}

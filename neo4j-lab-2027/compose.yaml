@@ -1,7 +1,7 @@
 # Neo4j lab 2027 — one Neo4j Community server (+ an optional PostgreSQL for the comparison box)
 #
 #   docker compose up -d                       # Neo4j only (the lab)
-#   docker compose --profile sql up -d         # + PostgreSQL 18 for the recursive-CTE box (end of Part 4)
+#   docker compose --profile sql up -d         # + PostgreSQL 19 for the recursive-CTE box (end of Part 4)
 #   docker compose down -v                     # stop and delete everything (data is reloaded from CSV)
 #
 # Browser: http://localhost:7474   Bolt: neo4j://localhost:7687   user neo4j / password neo4j-lab-2027
@@ -43,7 +43,7 @@ services:
 
   postgres:
     profiles: ["sql"]
-    image: postgres:18.7                      # pinned; only for the comparison box (end of Part 4)
+    image: postgres:19.0                      # pinned; only for the comparison box (end of Part 4)
     container_name: ${COMPOSE_PROJECT_NAME:-neo4j-lab}-postgres
     ports:
       - "127.0.0.1:${PG_PORT:-5432}:5432"

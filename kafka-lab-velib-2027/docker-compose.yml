@@ -1,17 +1,17 @@
-# Single-node Kafka 4.4 in KRaft mode (no ZooKeeper). Tested 2026-11-23 with apache/kafka:4.1.0, re-tested and pinned
-# 2026-11-26 on apache/kafka:4.4.0 (the 4.1 line is archived; supported lines: 4.4 / 4.3 / 4.2, kafka.apache.org/downloads).
-# Start: docker compose up -d      Stop and wipe data: docker compose down -v
+# The Kafka lab broker: one Apache Kafka 4.4 node in KRaft mode (it is its own controller).
+#   docker compose up -d       start (also works from the student/ folder: Compose looks in the parent folders)
+#   docker compose down        stop, keep the topics      docker compose down -v   stop and delete every topic
 services:
   kafka:
     image: apache/kafka:4.4.0
-    container_name: kafka
+    container_name: kafka                                   # the README commands use: docker exec kafka ...
     ports:
-      - "127.0.0.1:9092:9092"   # loopback only: not reachable from the school network; clients use 127.0.0.1:9092
+      - "127.0.0.1:9092:9092"                               # loopback only: not reachable from the room's network
     environment:
       KAFKA_NODE_ID: 1
       KAFKA_PROCESS_ROLES: broker,controller
       KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
-      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://127.0.0.1:9092   # IPv4 on purpose: with "localhost" clients try [::1] first (harmless but scary error line)
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://127.0.0.1:9092   # where clients reconnect: must be the HOST port
       KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
       KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
       KAFKA_CONTROLLER_QUORUM_VOTERS: 1@localhost:9093
@@ -19,7 +19,8 @@ services:
       KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
       KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
       KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
-      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"   # topics are created on purpose (partitions, replication)
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"              # topics are created on purpose (exercise 0)
+      KAFKA_LOG_DIRS: /var/lib/kafka/data                   # the topics live in the volume below
     volumes:
       - kafka-data:/var/lib/kafka/data
 volumes:

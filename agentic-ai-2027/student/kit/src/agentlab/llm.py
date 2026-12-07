@@ -188,7 +188,7 @@ def gemini_llm(model: str | None = None) -> Llm:
 
 def mistral_llm(model: str | None = None) -> Llm:
     key = _need("MISTRAL_API_KEY", "mistral", "console.mistral.ai > API keys (needs pay-as-you-go credits)")
-    # MISTRAL_SERVER_URL=https://api.eu.mistral.ai keeps processing in the EU (+10 %).
+    # MISTRAL_SERVER_URL=https://api.eu.mistral.ai keeps processing in the EU (+10%).
     base = (_env("MISTRAL_SERVER_URL", "https://api.mistral.ai")).rstrip("/") + "/v1"
     return _openai_chat("mistral", base, key, model or _env("MISTRAL_MODEL"))
 

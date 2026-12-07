@@ -1,7 +1,7 @@
 # Install PostgreSQL for the ISEP relational labs (2027)
 
 > Do this **before** Lab 1 (15–30 min at home, mostly downloads). At the end, `python3 tools/check_env.py` must print `READY for Lab 1`.
-> Two paths: **A. Docker (recommended)**: same PostgreSQL 18.7 for everybody, one-command reset, nothing installed on your system besides Docker. **B. Native install**: if Docker cannot run on your laptop.
+> Two paths: **A. Docker (recommended)**: same PostgreSQL 19.0 for everybody, one-command reset, nothing installed on your system besides Docker. **B. Native install**: if Docker cannot run on your laptop.
 
 You get the lab folder (`labs-2027/`) from the course page. All commands below run **from inside that folder**.
 
@@ -24,7 +24,7 @@ docker compose up -d --wait          # first time: downloads the image (about 50
 docker compose ps                    # STATUS must say "(healthy)"
 docker compose exec db psql -U isep -d isep
 ```
-You are in `psql` (prompt `isep=#`). Try `SELECT version();` (✅ `PostgreSQL 18.7 …`) and leave with `\q`.
+You are in `psql` (prompt `isep=#`). Try `SELECT version();` (✅ `PostgreSQL 19.0 …`) and leave with `\q`.
 
 What you got (see `docker-compose.yml`):
 - user `isep`, password `isep`, database `isep` (local practice values: never reuse them for anything real);
@@ -51,12 +51,12 @@ What you got (see `docker-compose.yml`):
 
 ## B. Native path (if Docker is impossible)
 
-Install **PostgreSQL 18** (17 also works for Labs 1–2 except the *skip scan* of Lab 2, question 2.6):
+Install **PostgreSQL 19** (18 works too; 17 also works for Labs 1–2 except the *skip scan* of Lab 2, question 2.6):
 | System | How |
 |---|---|
-| **Windows** | The EDB installer from <https://www.postgresql.org/download/> → Windows. Keep port 5432, **write down the password you choose for `postgres`**, untick Stack Builder. `psql` is in the start menu ("SQL Shell (psql)") and in `C:\Program Files\PostgreSQL\18\bin`. |
+| **Windows** | The EDB installer from <https://www.postgresql.org/download/> → Windows. Keep port 5432, **write down the password you choose for `postgres`**, untick Stack Builder. `psql` is in the start menu ("SQL Shell (psql)") and in `C:\Program Files\PostgreSQL\19\bin`. |
 | **macOS** | Postgres.app (<https://postgresapp.com/>): drag to Applications, start, "Initialize"; then add its `bin` folder to your `PATH` as explained on its page. |
-| **Linux** | The PGDG (PostgreSQL Global Development Group) repository for your distribution, from <https://www.postgresql.org/download/> (e.g. Debian/Ubuntu: `apt install postgresql-18` after adding the repository). |
+| **Linux** | The PGDG (PostgreSQL Global Development Group) repository for your distribution, from <https://www.postgresql.org/download/> (e.g. Debian/Ubuntu: `apt install postgresql-19` after adding the repository). |
 
 Then create the same user and database as the Docker path (as the `postgres` superuser):
 ```sql
@@ -81,7 +81,7 @@ Differences from Docker:
 | # | Symptom | Cause | Fix |
 |---|---|---|---|
 | 1 | `Bind for 127.0.0.1:5432 failed: port is already allocated` (or `address already in use`) | Another PostgreSQL already listens on 5432 (a native install, another container) | Stop it, **or** use another port: `PG_PORT=5433 docker compose up -d --wait` (PowerShell: `$env:PG_PORT=5433; docker compose up -d --wait`); desktop clients then use port 5433. `psql` through `docker compose exec` is not affected. |
-| 2 | The `db` container exits at once; `docker compose logs db` starts with `Error: in 18+, these Docker images are configured to store database data in a format which is compatible with "pg_ctlcluster"` and names `/var/lib/postgresql/data (unused mount/volume)` | A compose file written for PostgreSQL ≤ 17 mounts a volume on `/var/lib/postgresql/data`; from version 18 the image stores its data in `/var/lib/postgresql/18/docker` and refuses that mount (even an empty one) | Use our `docker-compose.yml` unchanged: it mounts the volume on `/var/lib/postgresql`. If the volume holds data of an older major version, delete it (`docker compose down -v`); upgrading it would need `pg_upgrade` (not needed for the labs). |
+| 2 | The `db` container exits at once; `docker compose logs db` starts with `Error: in 18+, these Docker images are configured to store database data in a format which is compatible with "pg_ctlcluster"` and names `/var/lib/postgresql/data (unused mount/volume)` | A compose file written for PostgreSQL ≤ 17 mounts a volume on `/var/lib/postgresql/data`; from version 18 the image stores its data in `/var/lib/postgresql/<major>/docker` (`19/docker` with our image) and refuses that mount (even an empty one) | Use our `docker-compose.yml` unchanged: it mounts the volume on `/var/lib/postgresql`. If the volume holds data of an older major version, delete it (`docker compose down -v`); upgrading it would need `pg_upgrade` (not needed for the labs). |
 | 3 | You changed a file in `db/init/` (or the password in `docker-compose.yml`) and nothing changed | Init scripts and `POSTGRES_*` variables are applied **only when the volume is empty** (first start) | `docker compose down -v` then `docker compose up -d --wait` (this deletes your data). |
 | 4 | `password authentication failed for user …` / `role "…" does not exist` / `database "…" does not exist` | Wrong user, database or password; or your client reached **another** server on the same port (see 1) | Docker: user `isep`, password `isep`, database `isep`, host `127.0.0.1`. Native Windows: the superuser is `postgres` with the password chosen at install. On macOS/Linux `psql` without `-U` uses your OS user name: always give `-U isep -d isep`. |
 | 5 | `Cannot connect to the Docker daemon` / `error during connect … pipe/docker_engine` / Docker Desktop says WSL 2 or virtualization is missing | Docker Desktop is not running, or WSL 2 / virtualization is off | Start Docker Desktop and wait for "Engine running". Windows: run `wsl --update` in an admin PowerShell, enable virtualization in the BIOS/UEFI, reboot. Linux: `sudo systemctl start docker`; `permission denied … docker.sock` → join the `docker` group (A.1). |
