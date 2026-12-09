@@ -18,6 +18,8 @@ import string
 from pathlib import Path
 
 STACK_VERSION = "9.5.7"  # pinned for the 2027 sessions (latest 9.x image on docker.elastic.co on 2026-11-25)
+# Bumping it? Run the "Version-bump checklist" of the lab README first (verify.sh, verify_lab.py --advanced,
+# tools/console_export_e2e.py for the Kibana Console Import/Export button ids).
 HERE = Path(__file__).resolve().parent
 
 

@@ -53,7 +53,7 @@ the multiple choices, or a command); `check.py` says right or wrong. The **expla
 
 ## Part 0 — Setup (15 min)
 
-**0.1 Create a virtual environment** (in the `student/` folder of the lab kit). Python **3.10 to 3.13** (3.12 is best;
+**0.1 Create a virtual environment** (in the `student/` folder of the lab kit). Python **3.10 to 3.14** (3.12 is best;
 3.9 does **not** work: dbt 1.12 needs 3.10+). Check with `python3 --version`. **macOS:** the stock `/usr/bin/python3` is 3.9 and pip then fails with "No matching distribution found"; install a newer Python with Homebrew (`brew install python@3.12`, then use `python3.12`) or the installer from python.org, and create the venv with that interpreter (`python3.12 -m venv .venv`).
 
 **Python first**: check the version and create the venv *before* any `pip install`:

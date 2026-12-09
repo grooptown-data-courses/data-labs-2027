@@ -3,18 +3,25 @@
     python student/check.py            # episodes 1 to 6 of LAB.md, then a progress line for the whole lab
     python student/check.py 2          # only Episode 2 (any of 1 2 3 4 5 6, or A B C for the advanced lab)
     python student/check.py --advanced # parts A, B and C of advanced/LAB-ADVANCED.md
+    python student/check.py 2 --queries FILE   # read your requests from FILE (wins over everything else)
 
 How it works
   * Steps that BUILD something (an index, an analyzer, a pipeline, a template, a dashboard...) are read
     directly from your cluster.
-  * Steps that ASK something (a search, an aggregation, an ES|QL query) are checked from YOUR request:
-    paste it from Kibana Dev Tools into student/my_queries.es, under its ### header. The checker runs it
-    and compares the result (hit count, first ids, aggregation values) with the reference values of
+  * Steps that ASK something (a search, an aggregation, an ES|QL query) are checked from YOUR request,
+    written under its ### header in the Kibana Console:
+      1. once, at the start: Console > Import requests > student/console_start.txt (the ### step headers);
+      2. before each check: Console > Export requests (downloads console_export.txt).
+    The checker reads the NEWEST of student/my_queries.es and ~/Downloads/console_export*.txt (also the
+    XDG download folder on Linux and /mnt/c/Users/*/Downloads on WSL; LAB_DOWNLOADS=dir1:dir2 replaces
+    that list), says which file it read and warns when that export is more than 2 h old. Pasting your
+    requests into student/my_queries.es still works (fallback). The checker runs them and compares the
+    result (hit count, first ids, aggregation values) with the reference values of
     student/checkpoints.json, computed on the lab dataset.
   * Written questions (predict, why, compare) are not machine-checked: their answers are in
     student/ANSWERS.md (open them only after you tried).
 
-READ-ONLY: the checker never creates, changes or deletes anything. From my_queries.es it only runs
+READ-ONLY: the checker never creates, changes or deletes anything. From your requests it only runs
 searches, counts, _analyze, _explain, _simulate and ES|QL queries; any other request is skipped.
 Standard library only (Python >= 3.10). Run it from the lab folder (elk-lab-2027/).
 """
@@ -23,9 +30,11 @@ from __future__ import annotations
 import argparse
 import datetime as dt
 import json
+import os
 import re
 import subprocess
 import sys
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -43,6 +52,9 @@ except Exception:
 
 OK, KO = "✓", "✗"
 QUERIES = HERE / "my_queries.es"
+CONSOLE_START = HERE / "console_start.txt"      # the ### step headers, to Import once into the Kibana Console
+EXPORT_GLOB = "console_export*.txt"             # Kibana Console > Export requests (Chrome adds " (1)", " (2)"...)
+STALE_HOURS = 2
 CHECKPOINTS = HERE / "checkpoints.json"
 PARIS_MIDNIGHT_16 = 1794783600000          # 2026-11-16T00:00+01:00 in epoch ms
 READ_SEGMENTS = {"_search", "_count", "_query", "_analyze", "_explain", "_simulate", "_field_caps",
@@ -107,18 +119,103 @@ def parse_requests(text: str):
     return [(m, p, "\n".join(b).strip()) for m, p, b in reqs]
 
 
+HEADER = re.compile(r"^\s*(?:#+\s*)?###\s+(\S+)")   # "### 2.1a" or "# ### 2.1a" (both are Console comments)
+
+
 def sections(path: Path) -> dict:
     if not path.exists():
         return {}
     out, cur = {}, None
-    for line in path.read_text(encoding="utf-8").splitlines():
-        m = re.match(r"^###\s+(\S+)", line)
+    for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
+        m = HEADER.match(line)
         if m:
             cur = m.group(1)
             out[cur] = []
         elif cur:
             out[cur].append(line)
     return {k: parse_requests("\n".join(v)) for k, v in out.items()}
+
+
+def download_dirs() -> list[Path]:
+    """Folders where the browser saves the Console export. LAB_DOWNLOADS=dir1:dir2 replaces the whole list."""
+    env = os.environ.get("LAB_DOWNLOADS")
+    if env is not None:
+        return [Path(p).expanduser() for p in env.split(os.pathsep) if p]
+    home = Path.home()
+    dirs = [home / "Downloads"]
+    xdg = home / ".config" / "user-dirs.dirs"          # Linux in another language: ~/Téléchargements...
+    try:
+        m = re.search(r'^XDG_DOWNLOAD_DIR="(.+)"', xdg.read_text(encoding="utf-8"), re.M) if xdg.exists() else None
+        if m:
+            dirs.append(Path(m.group(1).replace("$HOME", str(home))))
+    except OSError:
+        pass
+    try:                                                   # WSL: the Windows browser saves to C:\Users\<you>\Downloads
+        if Path("/mnt/c/Users").is_dir():
+            dirs += sorted(Path("/mnt/c/Users").glob("*/Downloads"))
+    except OSError:
+        pass
+    seen, out = set(), []
+    for d in dirs:
+        if d not in seen:
+            seen.add(d)
+            out.append(d)
+    return out
+
+
+def find_exports() -> list[Path]:
+    found = []
+    for d in download_dirs():
+        try:
+            found += [p for p in d.glob(EXPORT_GLOB) if p.is_file()]
+        except OSError:
+            continue
+    return found
+
+
+def ago(seconds: float) -> str:
+    m = int(max(seconds, 0) // 60)
+    return "just now" if m < 1 else f"{m} min ago" if m < 120 else f"{m // 60} h {m % 60:02d} ago" if m < 2880 \
+        else f"{m // 1440} days ago"
+
+
+def pick_queries(explicit: str | None, now: float | None = None) -> tuple[Path, list[str]]:
+    """Which file holds the student's requests: --queries, else the NEWEST of my_queries.es and the Console
+    exports that have ### headers. Returns (path, lines to print)."""
+    now = time.time() if now is None else now
+    if explicit:
+        p = Path(explicit).expanduser()
+        return p, [f"Your requests: {p} (given with --queries)"
+                   + ("" if p.exists() else "  ✗ file not found: every query step will be 'not done yet'")]
+    notes, cands = [], []
+    for p in find_exports():
+        if sections(p):
+            cands.append(p)
+        else:
+            notes.append(f"  ⚠ ignored {p.name}: it has no ### step headers. In the Console: Import requests > "
+                         f"student/console_start.txt (once), write each request under its header, Export again.")
+    if QUERIES.exists():
+        cands.append(QUERIES)
+    if not cands:
+        return QUERIES, notes + ["Your requests: none found. In the Kibana Console: Import requests > "
+                                 "student/console_start.txt, write your requests, then Export requests."]
+    best = max(cands, key=lambda p: p.stat().st_mtime)
+    age = now - best.stat().st_mtime
+    saved = time.strftime("%H:%M", time.localtime(best.stat().st_mtime))
+    if best == QUERIES:
+        has_req = any(sections(QUERIES).values())
+        head = f"Your requests: student/my_queries.es (saved {saved}, {ago(age)})"
+        if len(cands) > 1:
+            head += " (newer than your Console export, so it wins)"
+        elif not has_req:
+            head += ("\n  Tip: in the Kibana Console click Export requests: the checker then reads "
+                     "console_export.txt from your Downloads folder (no copy-paste)")
+        return QUERIES, [head] + notes
+    lines = [f"Your requests: {best} (Kibana Console export, saved {saved}, {ago(age)})"]
+    if age > STALE_HOURS * 3600:
+        lines.append(f"  ⚠ this export is more than {STALE_HOURS} h old: click Export requests in the Console "
+                     "again, then run the checker (it reads the newest file)")
+    return best, lines + notes
 
 
 def is_read_only(method: str, path: str) -> bool:
@@ -415,7 +512,7 @@ def check_query(c, step, secs, cps):
         return False, what, "no reference value in student/checkpoints.json (ask the teacher)"
     res, problem = run_section(c, secs.get(step, []))
     if problem == "not done yet":
-        return False, what, f"not done yet: paste your request under `### {step}` in student/my_queries.es"
+        return False, what, f"not done yet: write it under `### {step}` in the Console, then Export requests"
     if problem:
         return False, what, problem
     got = fn(res)
@@ -934,7 +1031,8 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("episodes", nargs="*", help="1-6 (core lab) or A B C (advanced); default: 1 to 6")
     ap.add_argument("--advanced", action="store_true", help="parts A, B and C of the advanced lab")
-    ap.add_argument("--queries", default=str(QUERIES), help="your requests (default student/my_queries.es)")
+    ap.add_argument("--queries", default=None, help="your requests (default: the newest of student/my_queries.es "
+                    "and ~/Downloads/console_export*.txt)")
     a = ap.parse_args()
     eps = [e.upper() for e in a.episodes] or (["A", "B", "C"] if a.advanced else list("123456"))
     bad = [e for e in eps if e not in ORDER]
@@ -952,7 +1050,10 @@ def main() -> int:
               "cd compose && docker compose up -d (1-2 min), then python tools/check_env.py.")
         return 2
     cps = json.loads(CHECKPOINTS.read_text(encoding="utf-8")) if CHECKPOINTS.exists() else {}
-    secs = sections(Path(a.queries))
+    qpath, qlines = pick_queries(a.queries)
+    if any(s in QUERY_STEPS for e in eps for s in ORDER[e]):
+        print("\n".join(qlines))
+    secs = sections(qpath)
     total_done = total_n = 0
     for ep in eps:
         d, n = run_episode(c, ep, secs, cps)

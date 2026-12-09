@@ -1,7 +1,10 @@
-# My queries for the ELK lab: the checker reads this file (python student/check.py).
+# My queries for the ELK lab: the FALLBACK file of the checker (python student/check.py).
 #
-# For each step below, paste the request you ran in Kibana Dev Tools (http://localhost:5601/app/dev_tools#/console)
-# UNDER its ### header: the request line (GET ... / POST ...) and its JSON body, exactly as in the Console.
+# Easiest way (no copy-paste): work in the Kibana Console (http://localhost:5601/app/dev_tools#/console).
+#   Once: Import requests > student/console_start.txt (same ### headers as here). Before each check: Export requests.
+#   The checker reads the NEWEST of this file and ~/Downloads/console_export*.txt, and says which one it read.
+# Fallback (export not possible, or your browser saves elsewhere): paste here, UNDER each ### header, the request you
+# ran in the Console: the request line (GET ... / POST ...) and its JSON body. Or: python student/check.py 2 --queries FILE
 # Then run, from the lab folder:   python student/check.py 2      (or 4, 6, A: the episode you are in)
 # The checker runs your request (read-only: searches, counts, ES|QL only) and compares the result with the
 # reference values computed on the lab dataset. Keep the ### lines; an empty section = "not done yet".

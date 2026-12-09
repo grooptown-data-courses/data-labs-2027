@@ -29,22 +29,22 @@ Every script prints `[OK]` when your value matches the reference, `[!!]` when it
 
 > **Telecom Paris 2027: what to do.** **Parts 0–5 recommended, Part 6 to read (5 min), Part 7 optional.** Nothing is graded and there is no deadline. Parts 0–4 are done in class, over two sessions:
 > - **Mon 04/01:** Parts 0–1 (about 30 min, right after the lakehouse lecture).
-> - **Wed 20/01:** Parts 2–4 (about 60 min). Everybody starts with `python catchup.py 2` (see "Keep your lakehouse for 20/01" below).
-> - **At home, no deadline (easiest after 20/01):** Part 5 (recommended, 15 min, predict then measure), Part 6 (to read, 5 min) and Part 7 (optional: one open task, if you want to go further). `python catchup.py 5` puts the lake at the start of Part 5.
+> - **Fri 22/01:** Parts 2–4 (about 60 min). Everybody starts with `python catchup.py 2` (see "Keep your lakehouse for 22/01" below).
+> - **At home, no deadline (easiest after 22/01):** Part 5 (recommended, 15 min, predict then measure), Part 6 (to read, 5 min) and Part 7 (optional: one open task, if you want to go further). `python catchup.py 5` puts the lake at the start of Part 5.
 > - **Get the lab:** clone the course's student repository, `git clone https://github.com/grooptown-data-courses/data-labs-2027` (or *Code > Download ZIP* on its GitHub page; the link is in the setup e-mail), then work in its `lakehouse-lab-2027/` folder. Later fixes: `git pull`. The dataset is in that folder (`dataset/velib-lab-data.zip`, see Setup).
 > - **Set up at home before 04/01** (the setup e-mail gives the deadline): the first build downloads about 1.5 GB, so do it on your home network, not on the school Wi-Fi, and check that `python3 tools/check_env.py` prints `READY`. Nothing is installed in class.
 > - **Your laptop cannot run Docker?** Open the lab in **GitHub Codespaces** (in the browser, from the student repository given in the setup e-mail): same commands, same `READY`. Do it before 04/01 too: the first start takes a few minutes.
-> - **You have not had Spark yet** (it comes on 03/02): before 20/01, read "Spark in 10 lines for this lab" below (3 min). Parts 0, 1 and 5 use no Spark at all.
+> - **You have not had Spark yet** (it comes on 03/02): before 22/01, read "Spark in 10 lines for this lab" below (3 min). Parts 0, 1 and 5 use no Spark at all.
 > - Windows: run everything from the Ubuntu (WSL 2) terminal, with Docker Desktop on the WSL 2 backend.
 > - Questions: `[CHANNEL: Thibaut fills in]`. Nothing of this lab touches a cloud account.
 
-> **Keep your lakehouse for 20/01 (Telecom).**
+> **Keep your lakehouse for 22/01 (Telecom).**
 > 1. At the end of 04/01, before you close your laptop: `docker compose stop` (in the `lakehouse-lab-2027` folder, on your laptop, not inside the container). This keeps your tables.
-> 2. **Never** type `docker compose down` (it makes the catalog forget your tables), do not edit `compose.yaml`, and do not run `docker system prune` before 20/01.
-> 3. On **Wed 20/01 before 08:30**: `docker compose up -d`, then `python3 tools/check_env.py` must print `READY`, then `docker compose exec lab bash`.
+> 2. **Never** type `docker compose down` (it makes the catalog forget your tables), do not edit `compose.yaml`, and do not run `docker system prune` before 22/01.
+> 3. On **Fri 22/01 before 08:30**: `docker compose up -d`, then `python3 tools/check_env.py` must print `READY`, then `docker compose exec lab bash`.
 > 4. Inside the container, **everybody** runs `python catchup.py 2` (about 20 s): it puts every lake exactly at the start of Part 2, whatever happened since 04/01 (unfinished Part 1, `docker compose down`, lost tables). Nothing you did in Part 1 is graded, so you lose nothing.
 > 5. Then `python part2_time_machine.py`: it runs steps 2.1–2.3 and stops at `TODO 2.4`.
-> 6. **If Docker itself does not start any more** (new laptop, reinstalled Docker): redo the setup (`docker compose up -d --build`, then `python3 tools/check_env.py` → `READY`), then `python catchup.py 2`. Do it **before** 20/01: the first build downloads about 1.5 GB. Or open the lab in GitHub Codespaces (same steps).
+> 6. **If Docker itself does not start any more** (new laptop, reinstalled Docker): redo the setup (`docker compose up -d --build`, then `python3 tools/check_env.py` → `READY`), then `python catchup.py 2`. Do it **before** 22/01: the first build downloads about 1.5 GB. Or open the lab in GitHub Codespaces (same steps).
 
 **Lost or broken table?** Run `python catchup.py N` to reset the lake and replay everything up to the start of Part N (about 20 s). For example, `python catchup.py 3` lets you start Part 3.
 

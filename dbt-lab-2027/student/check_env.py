@@ -35,10 +35,10 @@ def warn(msg):
 # 1. Python ---------------------------------------------------------------------------------------------
 v = sys.version_info
 print(f"Python {platform.python_version()} at {sys.executable} ({platform.system()} {platform.machine()})")
-if (3, 10) <= (v.major, v.minor) <= (3, 13):
-    ok("Python version is supported by dbt-core 1.12 (3.10 to 3.13)")
+if (3, 10) <= (v.major, v.minor) <= (3, 14):
+    ok("Python version is supported by dbt-core 1.12 (3.10 to 3.14)")
 else:
-    bad(f"Python {v.major}.{v.minor} is not supported (dbt-core 1.12 needs 3.10 to 3.13)",
+    bad(f"Python {v.major}.{v.minor} is not supported (dbt-core 1.12 needs 3.10 to 3.14)",
         "install Python 3.12 (python.org or the school's software centre) and recreate the venv")
 if sys.prefix == sys.base_prefix:
     warn("no virtual environment is active: create one (python -m venv .venv) and activate it before pip install")

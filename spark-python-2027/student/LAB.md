@@ -24,7 +24,7 @@ The data is the Vélib' feed of your project (Episodes V and VII of the Airflow 
 
 **One week before the session** (at home, on a good network: about 500 MB to download, which fails on the school Wi-Fi when 60 students do it at once), from this `student/` folder. `check_env.py` must say `READY` before you come; if it does not, send its output to your teacher the same week:
 
-**Python first** (3.11, 3.12 or 3.13): check the version and create the venv *before* any `pip install`:
+**Python first** (3.11 to 3.14; 3.12 is best): check the version and create the venv *before* any `pip install`:
 ```bash
 python3 --version                                   # must print 3.11 or newer (macOS stock /usr/bin/python3 is 3.9: brew install python@3.12)
 python3 -m venv .venv && source .venv/bin/activate  # older python3? python3.12 -m venv .venv · Windows: py -3.12 -m venv .venv; .venv\Scripts\Activate.ps1

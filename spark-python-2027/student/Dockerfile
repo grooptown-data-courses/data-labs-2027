@@ -4,7 +4,8 @@
 # Why not the official apache/spark:4.3.0-...-python3-ubuntu image: it is Ubuntu 22.04 with Python 3.10, below the
 # Python 3.11 that pyspark 4.3.0 declares, and pandas 2.3.3 / pyarrow 26.0.1 cannot be installed on 3.10, so the
 # pandas UDF of Q6 fails there (fix-312, 2026-12-04).
-# Teacher note: written 2026-12-04, NOT built yet (no Docker on the build machine); see the teacher README.
+# Teacher note: written 2026-12-04; built and run 2026-12-07 (work-146, arm64): tools/verify.sh ALL IDENTICAL inside it,
+# and the compose route below gave check_env READY, both job days, check_part2 32 / 32. See the teacher README.
 FROM eclipse-temurin:17-jre AS java
 
 FROM python:3.12-slim-bookworm

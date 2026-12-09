@@ -15,8 +15,9 @@ Requests go in **Kibana Dev Tools**: <http://localhost:5601/app/dev_tools#/conso
 Agent Builder (<http://localhost:5601/app/agent_builder/tools>) and API keys
 (<http://localhost:5601/app/management/security/api_keys>).
 
-**How you know you are right.** Paste the requests of A.4 and A.5 under their `###` headers in
-`student/my_queries.es`, then run `python student/check.py --advanced` (or `A`, `B`, `C`): ✓ / ✗ per step with a
+**How you know you are right.** Write the requests of A.4 and A.5 under their `###` headers in the Console
+(imported from `student/console_start.txt`, see "How you know you are right" in `student/LAB.md`), click
+**Export requests** (or paste them into `student/my_queries.es`), then run `python student/check.py --advanced` (or `A`, `B`, `C`): ✓ / ✗ per step with a
 hint, and a progress line `Part A: 4 / 6 steps done (67%)`. It is read-only. The explained answers of every question
 (`0.1` … `D`) are in `advanced/ANSWERS.md`, folded: open them after you tried.
 

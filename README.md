@@ -45,11 +45,11 @@ so the commands of the lab texts are the same. Use it if your laptop is too smal
 | `mongodb-lab-2027/` | ISEP S9 | `mongodb-lab-2027/student/LAB.md` | python3 tools/check_env.py -> All good | 2-core |
 | `neo4j-lab-2027/` | ISEP S14 | `neo4j-lab-2027/student/LAB.md` | python tools/check_env.py -> Ready for the lab. | 2-core |
 | `cassandra-demo-2027/` | ISEP (optional take-home) | `cassandra-demo-2027/student/TASKS.md` | python3 check_env.py --cluster | 4-core |
-| `spark-python-isep-2027/` | ISEP S13 | `spark-python-isep-2027/student/LAB.md` | cd student; python tools/check_env.py -> READY | 4-core |
+| `spark-python-2027/` | ISEP S13 | `spark-python-2027/student/LAB.md` | cd student; python tools/check_env.py -> READY | 4-core |
 | `relational-labs-2027/` | ISEP S1-7 | `relational-labs-2027/install-guide-2027.md` then LAB-1-2027.md | python3 tools/check_env.py -> READY for Lab 1 (progress: python3 tools/check.py --lab 1) | 2-core |
 | `jdbc-lab/` | ISEP S7 | `jdbc-lab/LAB-3-2027.md` | docker compose up -d --wait; java -version (21); progress: python3 tools/check.py | 2-core |
 | `agentic-ai-2027/` | Telecom / Rodez (optional) | `agentic-ai-2027/student/LAB.md` | cd student/kit; pytest -q | 2-core |
-| `rodez-differentiation-2027/` | Rodez (stretch tasks) | `rodez-differentiation-2027/stretch/<lab>/STRETCH.md` | - | - |
+| `differentiation-kit-2027/` | Rodez (stretch tasks) | `differentiation-kit-2027/stretch/<lab>/STRETCH.md` | - | - |
 
 The Vélib' dataset of several labs is `pyspark-lab/dataset/velib-lab-data.zip` (3 MB, ODbL); some labs keep a copy
 next to their text.

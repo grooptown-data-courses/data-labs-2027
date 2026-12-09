@@ -48,6 +48,15 @@ def get(url: str, headers: dict) -> tuple[int, dict | str]:
         return 0, str(e)
 
 
+def dig(d, *keys, default=None):
+    """d[k1][k2]... without KeyError/TypeError: Kibana and Elasticsearch answer partial JSON while a node is down."""
+    for k in keys:
+        if not isinstance(d, dict) or k not in d:
+            return default
+        d = d[k]
+    return d
+
+
 def check_docker_memory(compose, cwd, emit, min_gb=None, need=""):
     """Docker memory, other running containers, and containers of THIS lab killed for lack of memory.
 
@@ -161,18 +170,21 @@ def main() -> None:
     # 3. Elasticsearch
     h = labenv.auth_header(s)
     st, root = get(s["es_url"] + "/", h)
+    es_up = False
     if st != 200 or not isinstance(root, dict):
         line("FAIL", f"Elasticsearch at {s['es_url']}", f"HTTP {st} {str(root)[:150]}"
              + (" (a container of the lab was killed, see above: stop other stacks, then docker compose up -d)"
                 if killed else ""))
     else:
-        ver = root["version"]["number"]
-        line("OK" if ver.startswith("9.") else "FAIL", "Elasticsearch 9.x", ver)
+        es_up = True
+        ver = dig(root, "version", "number", default="?")
+        line("OK" if str(ver).startswith("9.") else "FAIL", "Elasticsearch 9.x", ver)
         st, hl = get(s["es_url"] + "/_cluster/health", h)
-        line("OK" if st == 200 and hl["status"] in ("green", "yellow") else "FAIL", "cluster health",
-             hl["status"] if st == 200 else str(st))
+        status = dig(hl, "status", default="?")
+        line("OK" if st == 200 and status in ("green", "yellow") else "FAIL", "cluster health",
+             status if st == 200 else f"HTTP {st}")
         st, lic = get(s["es_url"] + "/_license", h)
-        ltype = lic["license"]["type"] if st == 200 else "?"
+        ltype = dig(lic, "license", "type", default="?") if st == 200 else "?"
         if a.advanced:
             ok = ltype in ("trial", "enterprise", "platinum")
             line("OK" if ok else "FAIL", "licence for semantic_text / RRF / local ML", ltype
@@ -181,9 +193,12 @@ def main() -> None:
             line("OK", "licence", ltype)
         if a.advanced:
             st, ml = get(s["es_url"] + "/_ml/info", h)
-            if st == 200:
-                mb = ml["limits"].get("total_ml_memory", "0mb")
-                val = float(mb[:-2]) * (1024 if mb.endswith("gb") else 1) if mb[-2:] in ("mb", "gb") else 0
+            mb = dig(ml, "limits", "total_ml_memory", default="0mb") if st == 200 else None
+            if isinstance(mb, str):
+                try:
+                    val = float(mb[:-2]) * (1024 if mb.endswith("gb") else 1) if mb[-2:] in ("mb", "gb") else 0
+                except ValueError:
+                    val = 0
                 line("OK" if val >= 1500 else "WARN", "ML memory for multilingual-e5-small (~1.5 GB)", mb
                      + ("" if val >= 1500 else " (python make_env.py --advanced --force, then down -v / up -d)"))
             else:
@@ -191,11 +206,20 @@ def main() -> None:
 
     # 4. Kibana
     st, ks = get(s["kibana_url"] + "/api/status", h)
-    if st == 200 and isinstance(ks, dict):
-        line("OK", f"Kibana at {s['kibana_url']}", f"{ks['version']['number']} {ks['status']['overall']['level']}")
+    kver = dig(ks, "version", "number")
+    klevel = dig(ks, "status", "overall", "level")
+    if st == 200 and isinstance(ks, dict) and kver and es_up:
+        line("OK", f"Kibana at {s['kibana_url']}", f"{kver} {klevel or '?'}")
         if a.advanced:
             st2, _ = get(s["kibana_url"] + "/api/agent_builder/tools", {**h, "kbn-xsrf": "x"})
             line("OK" if st2 == 200 else "WARN", "Agent Builder API", f"HTTP {st2}")
+    elif st and not es_up:  # Kibana answers (200 at first, then 503 "unavailable") while Elasticsearch is down (#913)
+        line("FAIL", f"Kibana at {s['kibana_url']}", f"Kibana up (HTTP {st}) but Elasticsearch unreachable: fix Elasticsearch first"
+             + (" (a container of the lab was killed, see above: stop other stacks, then docker compose up -d)"
+                if killed else " (docker compose ps; docker compose up -d)"))
+    elif st == 200:
+        line("WARN", f"Kibana at {s['kibana_url']}", f"HTTP 200 but no version in /api/status (level {klevel or '?'}):"
+             " wait 1 min and run this check again")
     else:
         line("FAIL", f"Kibana at {s['kibana_url']}", f"HTTP {st} " + (
             "(a container of the lab was killed, see above: stop other stacks, then docker compose up -d)"

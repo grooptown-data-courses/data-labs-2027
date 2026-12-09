@@ -230,8 +230,8 @@ def answer(qid):
 # --------------------------------------------------------------------------------------------- Part 0: setup
 def c_python():
     v = sys.version_info
-    if not (3, 10) <= (v.major, v.minor) <= (3, 13):
-        raise Fail(f"Python {v.major}.{v.minor}: dbt-core 1.12 needs 3.10 to 3.13 (LAB.md 0.1)")
+    if not (3, 10) <= (v.major, v.minor) <= (3, 14):
+        raise Fail(f"Python {v.major}.{v.minor}: dbt-core 1.12 needs 3.10 to 3.14 (LAB.md 0.1)")
     if sys.prefix == sys.base_prefix:
         raise Fail("no virtual environment active: source .venv/bin/activate (Windows: .venv\\Scripts\\Activate.ps1)")
     return True
@@ -697,7 +697,7 @@ def c_4_contract():
 # (part, id, label, function, optional)
 A = lambda q: (lambda: answer(q))
 CHECKS = [
-    (0, "0.1", "Python 3.10-3.13 in a virtual environment", c_python, False),
+    (0, "0.1", "Python 3.10-3.14 in a virtual environment", c_python, False),
     (0, "0.2", "pinned packages, and `dbt` = the venv's one", c_packages, False),
     (0, "0.4", "profiles.yml copied", c_profile, False),
     (0, "0.5", "dbt debug: All checks passed!", c_debug, False),

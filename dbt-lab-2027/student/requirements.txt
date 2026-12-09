@@ -1,4 +1,4 @@
-# dbt lab (Rodez 2027) - DuckDB version. Python 3.10, 3.11, 3.12 or 3.13.
+# dbt lab (Rodez 2027) - DuckDB version. Python 3.10, 3.11, 3.12, 3.13 or 3.14.
 # Exact versions = the versions the lab was tested with (2026-11-24).
 # Rodez 2027: one venv for all labs = next courses/rodez January 2027/environment-kit/requirements-rodez.txt (same pins).
 dbt-core==1.12.7

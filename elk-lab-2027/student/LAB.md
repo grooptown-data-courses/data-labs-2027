@@ -43,11 +43,31 @@ the "Check" lines. When a request fails, read the error: Elasticsearch error mes
 
 ### How you know you are right
 
-- **`student/my_queries.es`**: when a step asks a *question to the data* (a search, an aggregation, an ES|QL query),
-  copy your request from the Console (the `GET …` line and its JSON body) and paste it under the step's `###`
-  header in this file.
-- **`python student/check.py 2`** (the episode number; no number = the whole lab) checks your cluster and the
-  requests of `my_queries.es`, step by step: `✓` or `✗` with a one-line hint, then a progress line such as
+> **How the checker gets your requests: Import once, Export before each check** (no copy-paste).
+> 1. **Once, at the start of the lab**, in the Console
+>    (**<http://localhost:5601/app/dev_tools#/console>**): **Import requests** (top right) > `student/console_start.txt`
+>    > *Import and replace*. The editor now shows one `### 2.1a`, `### 2.1b`, … header per step (they are comments
+>    for the Console). Do not import it again later: Import replaces everything in the editor.
+> 2. Write and run each request **under its `###` header** (an empty section = "not done yet").
+> 3. **Before each check**: **Export requests** (next to Import). It downloads `console_export.txt` (Chrome names the
+>    next ones `console_export (1).txt`, …), then run `python student/check.py 2`.
+>
+> The checker reads the **newest** of `student/my_queries.es` and the `console_export*.txt` of your Downloads folder
+> (also `/mnt/c/Users/<you>/Downloads` on WSL), prints which file it read and warns if that export is more than 2 h old.
+> Browser saving elsewhere? `python student/check.py 2 --queries <path of the export>`, or paste your requests
+> under the same `###` headers in `student/my_queries.es` (the fallback file).
+
+<details><summary>Hint: "not done yet" although you wrote the request, or the checker reads an old file</summary>
+
+Read the first line of the checker: `Your requests: …` names the file and its time. Not your last export? Click
+**Export requests** again (the checker takes the newest file). Still "not done yet"? The request must sit **below**
+its `### 2.1a` line and above the next `###` line; a request typed above the first header is not read. An export
+without any `###` line is ignored (you skipped the Import): copy your requests, **Import** `student/console_start.txt`,
+paste them back under their headers, Export.
+</details>
+
+- **`python student/check.py 2`** (the episode number; no number = the whole lab) checks your cluster and your
+  requests, step by step: `✓` or `✗` with a one-line hint, then a progress line such as
   `Episode 2: 6 / 8 steps done (75%)`. It compares your results (hit counts, first documents, aggregation values) with
   reference values computed on the lab dataset. It is **read-only**: it never changes your cluster.
 - **`student/ANSWERS.md`**: the explained answer of every question (`1.1` … `Q5`, `W`, `6.4`), folded. Open one
@@ -127,8 +147,9 @@ python student/load_data.py stations
 
 ## Episode 2: Query DSL (30 min)
 
-From now on, paste each request that answers a step under its header in `student/my_queries.es` (`### 2.1a`,
-`### 2.1b`, …): the checker runs it and compares your result with the reference.
+From now on, write each request that answers a step under its header in the Console (`### 2.1a`, `### 2.1b`, …;
+imported from `student/console_start.txt`), then **Export requests** before `check.py`: the checker runs your request
+and compares your result with the reference.
 
 **2.1** Search `republique` (no accent) in `name.std` (**2.1a**), then in `name` (**2.1b**). How many hits each? Why?
 > Check: 2 hits on `name.std` (only the names written without an accent), 23 on `name`.

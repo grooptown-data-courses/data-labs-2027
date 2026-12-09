@@ -59,7 +59,8 @@ python tools/check_env.py          # or --advanced
   it and never paste it anywhere. To read your password: open `compose/.env` (`ELASTIC_PASSWORD=…`).
 - Elasticsearch: http://localhost:9200 · **Kibana: <http://localhost:5601>**, log in as `elastic` with that password.
   The lab works in **Dev Tools**: <http://localhost:5601/app/dev_tools#/console>. `python tools/check_env.py` prints
-  the exact links of your stack at the end (other ports if you changed them).
+  the exact links of your stack at the end (other ports if you changed them). First thing in the Console:
+  **Import requests** > `student/console_start.txt` (the step headers; `student/LAB.md`, "How you know you are right").
 - Ports are bound to `127.0.0.1` only: nobody else on the Wi-Fi can reach your cluster. Busy ports? Use
   `python make_env.py --force --es-port 9201 --kibana-port 5602` and then `docker compose down -v` before `up -d` again.
 - Security is on (user + password), but plain HTTP without TLS. This is the same trade-off as Elastic's own `start-local`
@@ -85,6 +86,7 @@ docker compose down -v     # delete everything (data, trial): start again from s
 | Symptom | Cause / fix |
 |---|---|
 | `check_env` FAIL on Elasticsearch, `docker compose ps` shows `es` exited with code 137 | out of memory: give Docker more RAM, close other containers, or use option 2 |
+| `check_env` FAIL "Kibana up but Elasticsearch unreachable" | Elasticsearch is stopped or was killed: `docker compose ps`, read the lines above it, then `docker compose up -d` |
 | Kibana "server is not ready yet" | wait 1–2 min after `up -d`; `docker compose logs -f kibana` |
 | `kibana` exited with code 137 or restarts in a loop (`docker compose ps`) | Kibana hit its memory cap. The cap is 2 GiB since 2026-11-28 (it peaked at 1.30 of 1.465 GiB before). An older `.env` still says `KIBANA_MEM_LIMIT=1500m`: change it to `2g`, then `docker compose up -d kibana`. Check with `docker stats --no-stream` |
 | Advanced lab: a second model (ELSER, Elastic Rerank) is refused with HTTP 429, or the node is killed | the lab keeps **one ML model at a time**: E5 (~1.5 GB), ELSER (~2.1 GB) and Elastic Rerank (~1.8 GB) do not fit together. Stop the one you no longer need (`POST _ml/trained_models/<deployment_id>/deployment/_stop`) before starting the next. ELSER and the reranker are shown by the teacher from recorded outputs |

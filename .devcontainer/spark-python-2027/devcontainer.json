@@ -6,8 +6,8 @@
 // .devcontainer/<lab>/devcontainer.json with workspaceFolder = this lab (scripts/export_student_repo.py).
 // Ready check: cd student && source .venv/bin/activate && python tools/check_env.py  (READY)
 {
-  "workspaceFolder": "/workspaces/${localWorkspaceFolderBasename}/spark-python-isep-2027",
-  "workspaceFolder": "/workspaces/${localWorkspaceFolderBasename}/spark-python-isep-2027",
+  "workspaceFolder": "/workspaces/${localWorkspaceFolderBasename}/spark-python-2027",
+  "workspaceFolder": "/workspaces/${localWorkspaceFolderBasename}/spark-python-2027",
   "name": "Spark lab in Python (ISEP S13)",
   "image": "mcr.microsoft.com/devcontainers/python:3.12",
   "features": {
