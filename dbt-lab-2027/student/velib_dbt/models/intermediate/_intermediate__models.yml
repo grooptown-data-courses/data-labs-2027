@@ -13,4 +13,27 @@ models:
               arguments:
                 values: ['unknown_station', 'negative_value', 'over_capacity']
 
-# Open task, option C: add a `unit_tests:` block here (see LAB.md).
+# Open task, option C: uncomment the block below (remove the leading "# " of each line: select the
+# lines and press Ctrl+/ or Cmd+/ in VS Code),
+# then fill the 5 blanks (____). 4 staged rows + 1 station of capacity 10 -> one expected row per input row.
+#
+# unit_tests:
+#   - name: test_reject_reason_rules
+#     description: The rules are checked in order (unknown station first).
+#     model: int_station_status_checked
+#     given:
+#       - input: ref('stg_station_status')
+#         rows:
+#           - {station_id: 1, bikes: 5,  docks: 5}     # valid
+#           - {station_id: 1, bikes: -1, docks: 11}    # negative counter
+#           - {station_id: 1, bikes: 12, docks: 0}     # more bikes than the 10 docks
+#           - {station_id: 2, bikes: -1, docks: 3}     # unknown station AND negative counter: which rule wins?
+#       - input: ref('____')                           # blank 1: the model that holds the capacity
+#         rows:
+#           - {station_id: 1, capacity: 10}
+#     expect:
+#       rows:
+#         - {station_id: 1, bikes: 5,  reject_reason: ____}     # blank 2: the valid row (YAML for SQL NULL)
+#         - {station_id: 1, bikes: -1, reject_reason: ____}     # blank 3
+#         - {station_id: 1, bikes: 12, reject_reason: ____}     # blank 4
+#         - {station_id: 2, bikes: -1, reject_reason: ____}     # blank 5: the trap

@@ -113,6 +113,10 @@ else:
 # %% 1.7 Write fmt as Parquet, partitioned by day. Layout: fmt/stationfeed/station_status/date=2026-11-16/part-....parquet
 # TODO 1.7: add a `date` column (to_date of polled_at), then write valid rows partitioned by date, mode overwrite.
 #       Tip: repartition("date") before writing gives one file per day instead of many small ones.
+#       Skeleton (LAB.md Step 1.7), replace each ___ and remove the leading '# ':
+# (valid.withColumn("date", F.to_date(___))
+#       .repartition("date")
+#       .write.mode(___).partitionBy(___).parquet(FMT_STATUS))
 
 rejected.repartition(1).write.mode("overwrite").parquet(FMT_REJECTED)
 

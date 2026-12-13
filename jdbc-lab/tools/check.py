@@ -9,7 +9,8 @@ Usage (from the jdbc-lab folder):
 Read-only: SELECTs on the database (inside a READ ONLY transaction) and GET requests on your API; it never writes.
 Your Java code itself is checked by running it (each exercise says what you should see) and by the oral check;
 this script checks what can be seen from outside: the data, the API, your answers in my_answers.py.
-For each step: ✓ or ✗ with a hint, then "Part N: x / y (z%)" and an overall bar. Python 3.8+ standard library only.
+For each step: ✓ or ✗ with a hint, then "Part N: x / y checks right · …" and, on a new line,
+"Part N: z% right · ✓ done | ✗ not done yet: …" (z = right checks only), the same for the overall bar. Python 3.8+ standard library only.
 """
 import argparse
 import importlib.util
@@ -132,10 +133,13 @@ def load_answers():
     if not os.path.exists(path):
         return {}, "my_answers.py is missing (it comes with the lab)"
     try:
-        spec = importlib.util.spec_from_file_location("my_answers", path)
-        mod = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(mod)
-        return dict(getattr(mod, "ANSWERS", {})), None
+        # compiled from the source every run: no __pycache__, so an edit made in the same second
+        # with the same file size is never hidden by stale bytecode (#1014)
+        with open(path, encoding="utf-8") as fh:
+            code = compile(fh.read(), str(path), "exec")
+        mod = {"__name__": "my_answers", "__file__": str(path)}
+        exec(code, mod)
+        return dict(mod.get("ANSWERS", {})), None
     except Exception as exc:  # noqa: BLE001
         return {}, f"my_answers.py cannot be read ({type(exc).__name__}: {exc})"
 
@@ -153,6 +157,34 @@ def same(given, wanted):
     return False
 
 
+def is_not_done(why):
+    """A ✗ whose message says the step was not started counts as 'not done yet', not 'wrong'."""
+    w = why.lower()
+    return w.startswith(("not ", "no ")) or "not done yet" in w or "not reachable" in w
+
+def _n(count, word):
+    return f"{count} {word}" + ("" if count == 1 else "s")
+
+
+def verdict_line(label, right, total, wrong=0, empty=0, given=0, next_step="go on"):
+    """Second progress line (lab rule, Thibaut 2026-12-12): the % counts RIGHT checks only (wrong, not done and
+    given by a catch-up are not right) and says ✓ done only when every check is right."""
+    pct = 100 * right // total if total else 100          # floor: 99.9% never prints as 100%
+    if right >= total:
+        return f"{label}: {pct}% right · ✓ done, {next_step}"
+    todo = []
+    if wrong:
+        todo.append(f"fix the {_n(wrong, 'wrong check')} above (hint printed next to {'it' if wrong == 1 else 'each'})")
+    if empty:
+        todo.append(f"do the {_n(empty, 'check')} not done yet")
+    if given:
+        todo.append(f"redo the {_n(given, 'step')} given by the catch-up (↺) with your own code")
+    rest = total - right - wrong - empty - given
+    if rest > 0:
+        todo.append(f"fix the {_n(rest, 'other check')} marked ✗ above")
+    return f"{label}: {pct}% right · ✗ not done yet: " + "; ".join(todo)
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("part", nargs="?", type=int, choices=sorted(TITLE))
@@ -163,7 +195,7 @@ def main():
     if err:
         print("!!", err)
     parts = [a.part] if a.part is not None else sorted(TITLE)
-    done = total = 0
+    done = total = bad_all = empty_all = 0
     for part in parts:
         print(f"\nPart {part}: {TITLE[part]}")
         rows = db_checks(a.compose) if part == 0 else api_checks(a.api) if part == 3 else []
@@ -175,17 +207,23 @@ def main():
                 rows.append((qid, label, False, "not answered yet: write it in my_answers.py"))
             else:
                 rows.append((qid, label, same(given, wanted), f"{given!r} is not right. Hint: {hint}"))
-        ok = 0
+        ok = bad = empty = 0
         for cid, label, good, why in rows:
             print(f"  {'✓' if good else '✗'} {cid:<7} {label}" + ("  Well done" if good else f"  -> {why}"))
             ok += bool(good)
-        pct = round(100 * ok / len(rows)) if rows else 0
-        print(f"  Part {part}: {ok} / {len(rows)} done ({pct}%)")
-        done, total = done + ok, total + len(rows)
-    pct = round(100 * done / total) if total else 0
-    print(f"\nOverall: {done} / {total} ({pct}%) " + "█" * round(30 * pct / 100) + "░" * (30 - round(30 * pct / 100)))
-    if pct == 100:
-        print("All done: now the PDF (your explanations and measurements) and the oral check.")
+            if not good and is_not_done(why):
+                empty += 1
+            elif not good:
+                bad += 1
+        print(f"  Part {part}: {ok} / {len(rows)} checks right · {bad} wrong, {empty} not done yet")
+        nxt = f"go to Part {part + 1}" if part + 1 in TITLE else "Lab 3 is finished"
+        print("  " + verdict_line(f"Part {part}", ok, len(rows), bad, empty, 0, nxt))
+        done, total, bad_all, empty_all = done + ok, total + len(rows), bad_all + bad, empty_all + empty
+    pct = 100 * done // total if total else 0                    # right checks only; floor: 100 only when all right
+    print(f"\nOverall: {done} / {total} checks right · {bad_all} wrong, {empty_all} not done yet "
+          + "█" * (30 * pct // 100) + "░" * (30 - 30 * pct // 100))
+    print(verdict_line("Overall", done, total, bad_all, empty_all, 0,
+                       "now the PDF (your explanations and measurements) and the oral check"))
     return 0
 
 

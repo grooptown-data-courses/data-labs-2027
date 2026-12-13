@@ -67,7 +67,7 @@ def todo(step: str, *values):
     """Stop the script with a friendly message (no traceback) while a `None  # TODO` of `step` is still empty.
     Returns the value (or the values) unchanged: `n = todo("1.2", n)`."""
     if any(v is None for v in values):
-        print(f"\n>>> TODO {step} is still empty: write it (LAB.md, step {step}; hints under the table), then run "
+        print(f"\n>>> TODO {step} is still empty: write it (LAB.md, Step {step}: skeleton under 'Do', hints after the steps), then run "
               f"this script again (python check_results.py shows where you are).")
         raise SystemExit(0)
     return values[0] if len(values) == 1 else values

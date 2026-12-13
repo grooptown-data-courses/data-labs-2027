@@ -16,6 +16,9 @@ enriched = (
     None    # TODO 2.1: join status with info on station_id (info is tiny: broadcast it)
     # then keep only renting stations: a CLOSED station with 0 bike is not an "empty station problem"
     # then add columns: hour (hour of polled_at), fill_rate (bikes / capacity), is_empty (1 if bikes == 0 else 0)
+    # skeleton (LAB.md Step 2.1): status.join(F.broadcast(___), "station_id").filter(F.col(___))
+    #     .withColumn("hour", F.hour(___)).withColumn("fill_rate", F.col(___) / F.col(___))
+    #     .withColumn("is_empty", (F.col("bikes") == 0).cast(___))
 )
 todo("2.1", enriched)
 print("enriched rows:", enriched.count())

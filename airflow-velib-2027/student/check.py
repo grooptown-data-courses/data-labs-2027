@@ -544,8 +544,19 @@ def catchup_marker():
 
 
 def bar(done, total, width=24):
-    full = round(width * done / total) if total else 0
+    full = width * done // total if total else 0          # fills with right checks only, full only when all right
     return "█" * full + "░" * (width - full)
+
+
+def verdict_line(label, right, total, next_step):
+    """Second progress line (lab rule, Thibaut 2026-12-12): % of RIGHT checks only (✗ = wrong or not done yet,
+    never right); ✓ done only when every check is right."""
+    pct = 100 * right // total if total else 100          # floor: 99.9% never prints as 100%
+    if right >= total:
+        return f"{label}: {pct}% right · ✓ done, {next_step}"
+    left = total - right
+    return (f"{label}: {pct}% right · ✗ not done yet: fix the {left} ✗ check{'s' if left > 1 else ''} above "
+            f"(what to do is printed next to {'it' if left == 1 else 'each'})")
 
 
 def main():
@@ -571,8 +582,9 @@ def main():
                 print(f"  {GREEN}✓ {sid:5}{END} Well done: {msg}")
             else:
                 print(f"  {RED}✗ {sid:5}{END} {msg}")
-        pct = round(100 * done / len(steps)) if steps else 0
-        print(f"  Episode {i}: {done} / {len(steps)} correct ({pct}%)")
+        print(f"  Episode {i}: {done} / {len(steps)} checks right · {len(steps) - done} ✗ (wrong or not done yet)")
+        nxt = f"go to Episode {i + 1}" if i + 1 < len(EPISODES) else "the lab is complete"
+        print("  " + verdict_line(f"Episode {i}", done, len(steps), nxt))
         key = "core" if i < CORE else "star"
         totals[key][0] += done
         totals[key][1] += len(steps)
@@ -581,7 +593,8 @@ def main():
               f"counted until your own DAG writes it.{END}")
     if only is None:
         d, t = totals["core"]
-        print(f"\n{BOLD}Core (Episodes 0-5): {bar(d, t)} {d} / {t} ({round(100 * d / t) if t else 0}%){END}")
+        print(f"\n{BOLD}Core (Episodes 0-5): {bar(d, t)} {d} / {t} checks right · {t - d} ✗{END}")
+        print(BOLD + verdict_line("Core (Episodes 0-5)", d, t, "go further with Episode 6 (★)") + END)
         d2, t2 = totals["star"]
         print(f"★ Go further (Episode 6): {d2} / {t2}")
     return 0

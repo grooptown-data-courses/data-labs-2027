@@ -345,25 +345,61 @@ def _todo_status(path):
     return {tid: tid not in still_open for tid in ids}
 
 
+# Number of check() lines of each part script when it runs to the end (reference run, expected/partN.out.txt).
+# Checks a run did not reach (it stopped at a TODO) count as "not reached": not right.
+CHECKS_PER_PART = {0: 1, 1: 5, 2: 8, 3: 7, 4: 8, 5: 2}
+
+
+def verdict_line(label, right, total, problems, next_step):
+    """Second progress line (lab rule, 2026-12-12): % of RIGHT checks only (wrong, empty, not reached = not right),
+    then ✓ done only when everything is right, else ✗ with what to fix."""
+    pct = int(100 * right / total) if total else 100        # floor: never shows 100% while one check is not right
+    if right == total and not problems:
+        return f"{label}: {pct}% right · ✓ done, {next_step}"
+    return f"{label}: {pct}% right · ✗ not done yet: " + "; ".join(problems)
+
+
+def _plural(n, word):
+    return f"{n} {word}" + ("" if n == 1 else "s")
+
+
 def _progress_line(part, path, state):
     if state.get("skip"):
         return
     todos = _todo_status(path)
     done = [t for t, d in todos.items() if d]
     left = [t for t, d in todos.items() if not d]
-    checks = f"checks: {_tally['OK']} right, {_tally['!!']} wrong, {_tally[' ']} empty"   # no [..]: verify.sh greps them
+    ok, bad, empty, unknown = _tally["OK"], _tally["!!"], _tally[" "], _tally["?"]
+    ran = ok + bad + empty + unknown
+    total = max(ran, CHECKS_PER_PART.get(part, ran))
+    unreached = total - ran
+    checks = f"checks: {ok} right, {bad} wrong, {empty} empty"   # no [..]: verify.sh greps them
+    if unreached:
+        checks += f", {unreached} not reached"
     print("\n" + "-" * 78)
     if todos:
-        pct = round(100 * len(done) / len(todos))
-        print(f"Part {part}: {len(done)} / {len(todos)} TODOs done ({pct}%)"
+        print(f"Part {part}: {len(done)} / {len(todos)} TODOs filled"
               + (f" · still open: {', '.join(left)}" if left else "") + f" · {checks}")
     else:
         print(f"Part {part}: worked example, no TODO · {checks}")
-    if not left and _tally["!!"] == 0 and _tally[" "] == 0:
-        print(f"Part {part} complete. Now answer the questions of Part {part} in LAB.md, "
+    problems = []
+    if bad:
+        problems.append(f"fix the {_plural(bad, 'wrong check')} above (expected value printed next to it)")
+    if left:
+        problems.append(f"fill TODO {', '.join(left)}")
+    elif empty:
+        problems.append(f"fill the {_plural(empty, 'empty check')} above")
+    if unknown:
+        problems.append(f"{_plural(unknown, 'check')} without a reference value: ask the teacher")
+    if unreached and not left:
+        problems.append(f"run the script to the end ({_plural(unreached, 'check')} not reached)")
+    nxt = f"go to Part {part + 1}" if part < 5 else "Parts 6 and 7 are in LAB.md"
+    print(verdict_line(f"Part {part}", ok, total, problems, nxt))
+    if not problems and ok == total:
+        print(f"Now answer the questions of Part {part} in LAB.md, "
               f"then compare with ANSWERS.md (open it only after you tried).")
     else:
-        print(f"Fill the open TODOs; a wrong value says what was expected. Stuck? ANSWERS.md, Part {part}.")
+        print(f"A wrong value says what was expected. Stuck? ANSWERS.md, Part {part}.")
     print("-" * 78)
 
 

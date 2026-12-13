@@ -14,7 +14,7 @@ lab.connect(["velib-stations", "station-activity"])
 
 consumer = lab.Consumer({**lab.BASE,
                          "group.id": "station-activity",      # given: the name of this consumer group
-                         # TODO 2.1: where this group starts the first time ("You will need": auto.offset.reset)
+                         # TODO 2.1: where this group starts the first time ("New words": auto.offset.reset)
                          })
 producer = lab.Producer(lab.BASE)
 consumer.subscribe(["velib-stations"])

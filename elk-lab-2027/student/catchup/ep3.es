@@ -24,6 +24,8 @@ PUT velib-station-ref
 
 DELETE _data_stream/velib-status   # expect 200,404
 
+DELETE velib-status   # expect 200,404
+
 DELETE _ingest/pipeline/velib-status-clean   # expect 200,404
 
 DELETE _enrich/policy/velib-station-ref-policy   # expect 200,404

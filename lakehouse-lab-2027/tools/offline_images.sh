@@ -1,16 +1,17 @@
 #!/usr/bin/env bash
-# Optional tool, never a class step (work-68 policy: students set up at home or in GitHub Codespaces;
-# exported to the student repository, fix-345). Saves the lab's 3 Docker images as one tarball (TODO #185 d, #297 b), e.g. to publish
-# as a release asset of the student repository. The first "docker compose up --build" downloads about 1.5 GB
-# (JRE base image, pyspark, Iceberg jars, plus the seaweedfs and iceberg-rest-fixture images).
+# Optional TEACHER tool, never a student step (Thibaut 2026-12-12, work-176). Students build the
+# lab at home over the network ("docker compose up -d --build", about 1.5 GB: JRE base image, pyspark, Iceberg jars,
+# plus the seaweedfs and iceberg-rest-fixture images). This script saves the 3 images as one tarball per CPU
+# (TODO #185 d, #297 b), e.g. to keep a frozen copy of the exact images on the teacher's laptop or to test a clean
+# Docker with "load" then "docker compose up -d --no-build --pull never".
 #
 #   tools/offline_images.sh save [file]                  teacher: the 3 images for THIS machine's CPU, one .tar.gz
 #   tools/offline_images.sh save-for linux/amd64 [file]  teacher: the 3 images for ANOTHER CPU (buildx + emulation)
-#   tools/offline_images.sh load [file]                  student: load them; then "docker compose up -d" (no --build)
+#   tools/offline_images.sh load [file]                  load them (teacher test); then "docker compose up -d --no-build --pull never"
 #
 # Default file: lakehouse-lab-images-2027-<arm64|amd64>.tar.gz in the current directory (arm64: 1.5 GB, measured 2026-11-27).
 # The images are per CPU architecture: arm64 = Apple Silicon Macs, amd64 = Intel/AMD laptops (Windows, Linux,
-# Intel Macs). For a mixed class hand out both files. "save-for" needs Docker Desktop (or QEMU binfmt on Linux);
+# Intel Macs). "save-for" needs Docker Desktop (or QEMU binfmt on Linux);
 # it creates a buildx builder "lh-lakehouse-cross" (docker-container driver) the first time.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -71,7 +72,7 @@ case "$CMD" in
     for i in "${IMAGES[@]}"; do docker image inspect "$i" --format "ok  $i ({{.Architecture}})"; done
     a="$(docker image inspect "${IMAGES[2]}" --format '{{.Architecture}}')"
     [ "$a" = "$(host_arch)" ] || echo "WARNING: these images are $a but this machine is $(host_arch): ask for the other file"
-    echo "Now: docker compose up -d     (without --build), then python3 tools/check_env.py"
+    echo "Now: docker compose up -d --no-build --pull never, then python3 tools/check_setup.py"
     ;;
   *) sed -n '2,14p' "$0"; exit 2 ;;
 esac

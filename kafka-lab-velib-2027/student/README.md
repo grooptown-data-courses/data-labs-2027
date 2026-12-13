@@ -44,7 +44,7 @@ Everything happens in this `student/` folder, in a terminal with the venv active
 |---|---|
 | `python check_env.py` | setup check: prints **READY** when you can start |
 | `python exN_….py` | the exercise. Each file runs as it is; your part is the lines marked `# TODO N.k` |
-| `python check.py N` | checks exercise N on the broker: ✓ / ✗ with a hint, and `Exercise N: x / y checks (z%)`. `python check.py` = the whole lab with a progress bar |
+| `python check.py N` | checks exercise N on the broker: ✓ / ✗ with a hint, then `Exercise N: x / y checks right · w wrong, u not reached` and, on a new line, `Exercise N: z% right · ✓ done, go to exercise N+1` or `… ✗ not done yet: …` (z counts right checks only). `python check.py` = the whole lab with a progress bar |
 | `python catchup.py N` | stuck or behind? puts the broker in the state where exercise N starts (asks first, never touches your code) |
 
 Each exercise script also checks its input when it starts and offers the catch-up if something is missing.
@@ -101,17 +101,27 @@ Every ✗ comes with the command that fixes it. Common cases:
 
 ---
 
+## How each exercise reads
+Every exercise has the same four blocks, in this order:
+**Goal** (one sentence: what we want and why) · **New words** (defined before you meet them, with the syntax you need) ·
+**Do** (step by step: the TODOs to fill and the commands to run) · **You should see** (the numbers and lines that tell
+you it worked, *before* you run the checker). Then **Check** (`python check.py N`) and the **Questions**.
+
 ## Exercise 0: topics from the command line (10 min)
-**Goal:** create the topics of the lab yourself and send your first messages by hand.
+**Goal.** Create the four topics of the lab yourself and send your first messages by hand, so that you see what a
+topic, a partition and an offset are before any Python.
 
-> **You will need**
-> - A **topic** is a named log of messages, split into **partitions**. Each partition is an ordered,
->   append-only file; each message gets an **offset** (0, 1, 2…) in its partition.
-> - Kafka ships CLI tools in the container: `docker exec kafka /opt/kafka/bin/<tool>.sh --bootstrap-server localhost:9092 …`
->   (inside the container the broker is `localhost:9092`).
-> - This broker does **not** create topics automatically: you choose the partitions and the replication factor.
+**New words.**
+- **Topic:** a named log of messages. **Partition:** one ordered, append-only file of a topic; a topic has 1 or more.
+- **Offset:** the position of a message in its partition (0, 1, 2…); it never changes once written.
+- **Broker:** the Kafka server that stores the partitions (here one broker, in the container `kafka`).
+- **Replication factor:** how many brokers keep a copy of each partition (1 here: one broker, one copy).
+- **Leader / replicas / ISR:** the broker that serves a partition / the brokers that hold a copy / the copies that are up to date (in-sync replicas).
+- Kafka ships CLI tools in the container: `docker exec kafka /opt/kafka/bin/<tool>.sh --bootstrap-server localhost:9092 …`
+  (inside the container the broker is `localhost:9092`).
+- This broker does **not** create topics automatically: you choose the partitions and the replication factor.
 
-**Steps**
+**Do.**
 1. Create the three topics of the pipeline and a scratch topic:
    ```bash
    docker exec kafka /opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9092 --create --topic velib-stations   --partitions 1 --replication-factor 1
@@ -132,9 +142,15 @@ Every ✗ comes with the command that fixes it. Common cases:
    ```bash
    docker exec kafka /opt/kafka/bin/kafka-console-consumer.sh --bootstrap-server localhost:9092 --topic hello --from-beginning
    ```
-   The consumer prints one information line about "KIP-848": not an error (you use that protocol in exercise 7).
 
-**Check:** `python check.py 0` → `Exercise 0: 5 / 5 checks (100%)`
+**You should see.**
+- Step 1: `Created topic velib-stations.` and the same line for the three others.
+- Step 2: the four names (`empty-stations`, `hello`, `station-activity`, `velib-stations`), then `PartitionCount: 3	ReplicationFactor: 1`
+  and three lines `Partition: 0` / `1` / `2`, each with `Leader: 1	Replicas: 1	Isr: 1`.
+- Step 4: one information line about "KIP-848" (not an error: you use that protocol in exercise 7), the lines you
+  typed, then `Processed a total of N messages`. The second run prints **the same messages again**.
+
+**Check:** `python check.py 0` → 5 checks, `Exercise 0: 100% right · ✓ done, go to exercise 1`
 
 **Questions**
 - **Q0.1** In the `--describe` output, what are `Leader`, `Replicas` and `Isr`? What does replication factor 1 mean for your data?
@@ -144,43 +160,45 @@ Every ✗ comes with the command that fixes it. Common cases:
 ---
 
 ## Exercise 1: ingest, a keyed and idempotent producer (15 min)
-**Goal:** `ex1_ingest.py` reads the feed and sends **one message per station per poll** to `velib-stations`.
-The reading of the feed is given (`lab.read_polls`): by default it replays the 2 days of the dataset, 570 polls of
-200 stations, in about a minute. You write the producer side.
+**Goal.** Put the Vélib' feed into Kafka: `ex1_ingest.py` sends **one message per station per poll** to
+`velib-stations`, keyed by station, so that every later job reads the same ordered stream. The reading of the feed is
+given (`lab.read_polls`): by default it replays the 2 days of the dataset, 570 polls of 200 stations, in about a
+minute. You write the producer side.
 
-> **You will need**
-> - A **producer**: `producer = Producer({"bootstrap.servers": ...})` (the starter builds it from `lab.BASE`).
-> - `producer.produce(topic, key=..., value=..., on_delivery=callback)` sends a message. Key and value are bytes or
->   text: send the value as JSON text (`json.dumps(msg)`).
-> - The **key** chooses the partition: same key → same partition → the messages of that key stay **in order**.
-> - `produce()` is **asynchronous**: it puts the message in a buffer and returns at once. The broker's answer comes
->   later to your **delivery callback** `callback(err, msg)` (`err is None` = stored), when you call
->   `producer.poll(0)` or `producer.flush()`. `flush()` at the end waits for every answer.
-> - **Idempotent producer**: the setting `"enable.idempotence": True` makes the broker recognise a batch the client
->   sends again after a network timeout, so it is written once and in order. It is **off by default** in this client.
+**New words.**
+- **Producer:** the client that writes messages: `producer = Producer({"bootstrap.servers": ...})` (the starter builds it from `lab.BASE`).
+- **`producer.produce(topic, key=..., value=..., on_delivery=callback)`** sends a message. Key and value are bytes or
+  text: send the value as JSON text (`json.dumps(msg)`).
+- **Key:** chooses the partition: same key → same partition → the messages of that key stay **in order**.
+- **Asynchronous send:** `produce()` puts the message in a buffer and returns at once.
+- **Delivery callback:** `callback(err, msg)`, called later with the broker's answer (`err is None` = stored), when you
+  call `producer.poll(0)` or `producer.flush()`. **`flush()`** at the end waits for every answer.
+- **Idempotent producer:** the setting `"enable.idempotence": True` makes the broker recognise a batch the client
+  sends again after a network timeout, so it is written once and in order. It is **off by default** in this client.
 
-**Steps**
+**Do.**
 1. Open `ex1_ingest.py` and fill **TODO 1.1** (idempotence), **1.2** (the message), **1.3** (send it), **1.4** (count deliveries).
    The message has exactly these 5 fields (exercise 2 and the next Spark lab read them):
    ```json
    {"station_id": "1055541632", "num_bikes_available": 27, "num_docks_available": 14, "is_renting": 1, "polled_at": "2026-11-16T00:00:00"}
    ```
 2. Run it: `python ex1_ingest.py`
-   ```text
-   Exercise 1: ingest   feed -> velib-stations
-     poll   50  event time 2026-11-16T04:05:00    10,000 messages sent
-     …
-     skipped a broken file: station_status_20261116T083500.json
-     …
-   570 polls, 114,000 messages sent to velib-stations: 114,000 delivered
-   ```
 3. Look inside the topic: how many messages, and a few of them:
    ```bash
    docker exec kafka /opt/kafka/bin/kafka-get-offsets.sh --bootstrap-server localhost:9092 --topic velib-stations
    docker exec kafka /opt/kafka/bin/kafka-console-consumer.sh --bootstrap-server localhost:9092 --topic velib-stations --from-beginning --max-messages 3 --formatter-property print.key=true
    ```
 
-**Check:** `python check.py 1` (5 checks: count, keys, fields, content, idempotent batches read in the broker's log).
+**You should see.**
+- Step 2: a progress line every 50 polls, two `skipped a broken file:` lines (`…20261116T083500.json`, `…20261117T053500.json`), then
+  ```text
+  570 polls, 114,000 messages sent to velib-stations: 114,000 delivered
+  ```
+  "sent" and "delivered" must be equal: "delivered" is counted by your callback.
+- Step 3: `velib-stations:0:114000` (one partition, end offset 114,000), then 3 messages, each `<station id>` + a tab + the JSON of the 5 fields.
+
+**Check:** `python check.py 1` → 5 checks (count, keys, fields, content, idempotent batches read in the broker's log:
+`569 batches, 0 without a producer id`).
 Ran it twice? `velib-stations` then holds 228,000 messages: `python catchup.py 1` empties it (it asks), then run again.
 
 Optional, the real thing: `python ex1_ingest.py --live --polls 3` polls the live Vélib' Métropole feed (open data,
@@ -195,31 +213,37 @@ Your exercise topics keep the replay.
 ---
 
 ## Exercise 2: station activity, consume, transform, produce (20 min)
-**Goal:** read `velib-stations` and send an event to `station-activity` each time the **free docks** of a station
-change: `delta_docks` > 0 = bikes returned, < 0 = bikes rented.
+**Goal.** Turn the polls into movements: read `velib-stations` and send an event to `station-activity` each time the
+**free docks** of a station change (`delta_docks` > 0 = bikes returned, < 0 = bikes rented), the stream a live
+"activity board" would show.
 
-> **You will need**
-> - A **consumer** belongs to a **consumer group** (`group.id`). Kafka remembers, per group and per partition, the
->   **committed offset**: where the group stopped. Restart the script: it resumes there.
-> - `auto.offset.reset` says where a group starts **the first time** (no committed offset yet): `earliest` = the
->   oldest message, `latest` (the default) = only new messages.
-> - The loop: `m = consumer.poll(1.0)` returns one message or `None`; `m.value()`, `m.key()`, `m.partition()`,
->   `m.offset()`. By default the client commits the offsets of what `poll()` returned, every 5 s, in the background.
-> - **Consume, transform, produce**: a consumer that is also a producer. The state (the previous docks of each
->   station) lives in a Python dict.
+**New words.**
+- **Consumer group** (`group.id`): the name under which a consumer reads. Kafka remembers, per group and per
+  partition, the **committed offset**: where the group stopped. Restart the script: it resumes there.
+- **`auto.offset.reset`:** where a group starts **the first time** (no committed offset yet): `earliest` = the
+  oldest message, `latest` (the default) = only new messages.
+- **The poll loop:** `m = consumer.poll(1.0)` returns one message or `None`; `m.value()`, `m.key()`, `m.partition()`,
+  `m.offset()`. By default the client commits the offsets of what `poll()` returned, every 5 s, in the background.
+- **Consume, transform, produce:** a consumer that is also a producer.
+- **State:** what the job must remember between messages (here the previous docks of each station), kept in a Python dict.
 
-**Steps**
+**Do.**
 1. Fill **TODO 2.1** (start from the beginning), **2.2** (compare with the previous poll of the same station),
    **2.3** (send the event, keyed by station).
 2. Run `python ex2_station_activity.py`; when it prints `✓ caught up`, press Ctrl+C.
-   ```text
-     +1 docks at station 571923059  (2026-11-16T00:05:00)
-     -1 docks at station 570185777  (2026-11-16T00:05:00)
-     …
-     ✓ caught up: 114,000 polls read  24,485 events sent   (waiting for new messages: Ctrl+C to stop)
-   ```
 
-**Check:** `python check.py 2` → 24,485 events, identical to the expected ones, each station in one partition.
+**You should see.**
+```text
+  +1 docks at station 571923059  (2026-11-16T00:05:00)
+  -1 docks at station 570185777  (2026-11-16T00:05:00)
+  …
+   10,000 polls read  522 events sent
+  …
+  ✓ caught up: 114,000 polls read  24,485 events sent   (waiting for new messages: Ctrl+C to stop)
+```
+**24,485** events: far fewer than the 114,000 polls (Q2.3).
+
+**Check:** `python check.py 2` → 6 checks: 24,485 events, identical to the expected ones, each station in one partition (199 stations).
 Fixed a bug and want to run again from the start? `python catchup.py 2` empties `station-activity` and resets the group.
 
 **Questions**
@@ -230,25 +254,32 @@ Fixed a bug and want to run again from the start? `python catchup.py 2` empties 
 ---
 
 ## Exercise 3: empty stations, state per station (15 min)
-**Goal:** read `velib-stations` and send `BECAME_EMPTY` when a station reaches 0 bikes and `NO_LONGER_EMPTY` when it
-has bikes again, to `empty-stations`. Same rules as the Day-1 PySpark lab, so the **same numbers: 784 / 770**.
+**Goal.** Warn the operator when a station runs dry: read `velib-stations` and send `BECAME_EMPTY` when a station
+reaches 0 bikes and `NO_LONGER_EMPTY` when it has bikes again, to `empty-stations`, with the same rules as the Day-1
+PySpark lab, so the **same numbers: 784 / 770**.
 
-> **You will need**
-> - The Day-1 rules: keep only polls of stations that **rent** (`is_renting == 1`) and are **valid** (known
->   station, `0 <= bikes <= capacity`, `docks >= 0`); ignore the others completely (no event, no change of state).
->   The first usable poll of a station only sets its state. The capacities are given (`capacity` dict).
-> - Two consumer groups reading the same topic each receive **every** message: exercise 2 is not disturbed.
+**New words.**
+- **Usable poll** (the Day-1 rules): a poll of a station that **rents** (`is_renting == 1`) and is **valid** (known
+  station, `0 <= bikes <= capacity`, `docks >= 0`). Ignore the others completely (no event, no change of state).
+  The capacities are given (`capacity` dict).
+- **Transition:** an event is sent only when the state of a station changes (not empty → empty, or back). The first
+  usable poll of a station only sets its state.
+- **Two groups, one topic:** two consumer groups reading the same topic each receive **every** message: exercise 2 is not disturbed.
 
-**Steps**
+**Do.**
 1. Fill **TODO 3.1** (the rules) and **TODO 3.2** (the transition, the event, the send).
-2. Run `python ex3_empty_stations.py` until `✓ caught up … 784 became empty, 770 no longer empty`, then Ctrl+C.
-   ```text
-     BECAME_EMPTY     station 653190196  (2026-11-16T00:30:00)
-     BECAME_EMPTY     station 19941915381  (2026-11-16T01:00:00)
-     NO_LONGER_EMPTY  station 19941915381  (2026-11-16T01:10:00)
-   ```
+2. Run `python ex3_empty_stations.py` until `✓ caught up`, then Ctrl+C.
 
-**Check:** `python check.py 3` → 784 + 770, identical to the expected events, and they alternate per station.
+**You should see.**
+```text
+  BECAME_EMPTY     station 653190196  (2026-11-16T00:30:00)
+  BECAME_EMPTY     station 19941915381  (2026-11-16T01:00:00)
+  NO_LONGER_EMPTY  station 19941915381  (2026-11-16T01:10:00)
+  …
+  ✓ caught up: 114,000 polls read  784 became empty, 770 no longer empty   (waiting for new messages: Ctrl+C to stop)
+```
+
+**Check:** `python check.py 3` → 4 checks: 784 + 770, identical to the expected events, and they alternate per station.
 
 **Questions**
 - **Q3.1** Why read `velib-stations` and not the activity events of exercise 2?
@@ -260,16 +291,26 @@ has bikes again, to `empty-stations`. Same rules as the Day-1 PySpark lab, so th
 ---
 
 ## Exercise 4: alerts with station names (10 min)
-**Goal:** read `empty-stations` and, for each `BECAME_EMPTY`, print and append to `alerts.txt`:
+**Goal.** Make the events readable by a person: read `empty-stations` and, for each `BECAME_EMPTY`, print and append
+to `alerts.txt` a line with the station's name:
 `ALERT 2026-11-16T00:30:00 no bike left at LCL Campus - Place Oscar Niemeyer (station 653190196)`.
 
-> **You will need**
-> - Joining a stream with a small static table (the station names, loaded once into a dict) = a **lookup join**.
-> - `auto.offset.reset` again: here you need the events already in the topic.
+**New words.**
+- **Lookup join:** joining a stream with a small static table (the station names, loaded once into a dict).
+- `auto.offset.reset` again: here you need the events already in the topic.
 
-**Steps:** fill **TODO 4.1** and **4.2**; run `python ex4_alerts.py` until `✓ caught up … 784 alerts`; Ctrl+C.
+**Do.** Fill **TODO 4.1** and **4.2**; run `python ex4_alerts.py` until `✓ caught up`; Ctrl+C.
 
-**Check:** `python check.py 4` → 784 alerts with the right times, names and ids.
+**You should see.**
+```text
+  ALERT 2026-11-16T00:30:00 no bike left at LCL Campus - Place Oscar Niemeyer (station 653190196)
+  ALERT 2026-11-16T01:00:00 no bike left at Gare RER - Canadiens (station 19941915381)
+  …
+  ✓ caught up: 1,554 events read  784 alerts   (waiting for new messages: Ctrl+C to stop)
+```
+1,554 events read (784 + 770), **784** alerts, and the same 784 lines in `alerts.txt`.
+
+**Check:** `python check.py 4` → 4 checks: 784 alerts with the right times, names and ids.
 
 **Questions**
 - **Q4.1** For a real alert service, would you choose `earliest` or `latest`? Why? What happens once the group has committed?
@@ -278,34 +319,43 @@ has bikes again, to `empty-stations`. Same rules as the Day-1 PySpark lab, so th
 ---
 
 ## Exercise 5: validate at the door, dead-letter queue (15 min)
-**Goal:** a real pipeline receives bad messages one day. `velib-mixed` holds 2,000 station polls with bad messages
-slipped in. `ex5_validate.py` sends each message either to `velib-clean` (valid, **unchanged**) or to the
-**dead-letter queue** `velib-dlq` (bad, unchanged, with **why** and **where** in headers), and never crashes.
+**Goal.** Survive bad input: `velib-mixed` holds station polls with bad messages slipped in; `ex5_validate.py` sends
+each message either to `velib-clean` (valid, **unchanged**) or to the dead-letter queue `velib-dlq` (bad, unchanged,
+with **why** and **where** in headers), and never crashes.
 
-> **You will need**
-> - The **contract** of a station message: the 5 fields of exercise 1 with their types, both counts >= 0 (no capacity check here), `is_renting`
->   0 or 1, a non-empty `station_id`. In Python `True` is an `int`: refuse booleans explicitly.
-> - `m.value()` is bytes, or `None` for an empty message. Decoding can fail: `UnicodeDecodeError`, `json.JSONDecodeError` (a `ValueError`).
-> - **Headers** = key/value metadata next to the payload: `producer.produce(topic, key=…, value=…, headers={"error": "...", "source": "..."})`.
+**New words.**
+- **Contract** of a station message: the 5 fields of exercise 1 with their types, both counts >= 0 (no capacity check
+  here), `is_renting` 0 or 1, a non-empty `station_id`. In Python `True` is an `int`: refuse booleans explicitly.
+- **Dead-letter queue (DLQ):** a topic where a job parks the messages it cannot process, so that it can go on and a person can look at them later.
+- **Decoding errors:** `m.value()` is bytes, or `None` for an empty message. Decoding can fail: `UnicodeDecodeError`, `json.JSONDecodeError` (a `ValueError`).
+- **Headers:** key/value metadata next to the payload: `producer.produce(topic, key=…, value=…, headers={"error": "...", "source": "..."})`.
 
-**Steps**
+**Do.**
 1. `python feed_mixed.py` (given): creates `velib-mixed`, `velib-clean`, `velib-dlq` and fills `velib-mixed`.
 2. Look at a few raw messages around a bad one:
    ```bash
    docker exec kafka /opt/kafka/bin/kafka-console-consumer.sh --bootstrap-server localhost:9092 --topic velib-mixed --partition 0 --offset 69 --max-messages 3
    ```
-3. Fill **TODO 5.1** (the contract), **5.2** (forward), **5.3** (dead letter with headers). Run `python ex5_validate.py`.
+3. Fill **TODO 5.1** (the contract), **5.2** (forward), **5.3** (dead letter with headers). Run `python ex5_validate.py` until `✓ caught up`; Ctrl+C.
 4. Read the dead letters with their headers:
    ```bash
    docker exec kafka /opt/kafka/bin/kafka-console-consumer.sh --bootstrap-server localhost:9092 --topic velib-dlq --from-beginning --formatter-property print.headers=true
    ```
-   ```text
-   error:not JSON,source:velib-mixed/0/70	hello
-   error:empty message,source:velib-mixed/0/213	null
-   error:not a JSON object,source:velib-mixed/0/356	[1, 2, 3]
-   ```
 
-**Check:** `python check.py 5` → the valid messages in `velib-clean` unchanged, every bad one in `velib-dlq` with its headers.
+**You should see.**
+- Step 1: three `✓ topic … created` lines and `✓ velib-mixed: 2,014 messages written`.
+- Step 2: a station JSON, then `hello` (offset 70: not JSON), then a station JSON.
+- Step 3: one `to DLQ  velib-mixed[0]@70: not JSON` line per bad message, then
+  `✓ caught up: 2,014 messages read  1,998 clean, 16 to the DLQ`.
+- Step 4:
+  ```text
+  error:not JSON,source:velib-mixed/0/70	hello
+  error:empty message,source:velib-mixed/0/213	null
+  error:not a JSON object,source:velib-mixed/0/356	[1, 2, 3]
+  …
+  ```
+
+**Check:** `python check.py 5` → 6 checks: the 1,998 valid messages in `velib-clean` unchanged, the 16 bad ones in `velib-dlq` with their headers.
 
 **Questions**
 - **Q5.1** 14 bad messages were planted. How many reach your DLQ, and where do the others come from?
@@ -315,23 +365,29 @@ slipped in. `ex5_validate.py` sends each message either to `velib-clean` (valid,
 ---
 
 ## Exercise 6: archive, commit after write (15 min)
-**Goal:** archive `velib-stations` into `archive/velib-stations.jsonl` (one line per message, with its partition and
+**Goal.** Archive `velib-stations` into `archive/velib-stations.jsonl` (one line per message, with its partition and
 offset) so that a crash can never **lose** a line: save the group's position only after the line is written.
 
-> **You will need**
-> - By default the client marks a message as done (stores its offset) as soon as `poll()` returns it, and commits
->   in the background every 5 s: a crash between that commit and your write loses the message (**at most once**).
-> - `"enable.auto.offset.store": False`: offsets are stored only when you call `consumer.store_offsets(message=m)`.
->   `"enable.auto.commit": False`: the stored offsets are sent to Kafka only when you call `consumer.commit()`.
-> - Write, *then* store, *then* commit = **at least once**: a crash can only make you write a line twice.
+**New words.**
+- **Store vs commit:** by default the client marks a message as done (**stores** its offset) as soon as `poll()`
+  returns it, and **commits** (sends the stored offsets to Kafka) in the background every 5 s.
+- **At most once:** a crash between that commit and your write loses the message.
+- `"enable.auto.offset.store": False`: offsets are stored only when you call `consumer.store_offsets(message=m)`.
+  `"enable.auto.commit": False`: the stored offsets are sent to Kafka only when you call `consumer.commit()`.
+- **At least once:** write, *then* store, *then* commit: a crash can only make you write a line twice.
 
-**Steps**
+**Do.**
 1. Fill **TODO 6.1** (two settings) and **TODO 6.2** (write, flush, store, commit every 1,000 lines).
 2. Crash test: `python ex6_archive.py --crash-after 30000` dies like a `kill -9` after 30,000 lines.
 3. Run `python ex6_archive.py` again until `✓ caught up`, then Ctrl+C. It may wait about 45 s before reading: Q6.3.
-   It counts only this run (about 85,000 lines after the crash), not the whole file.
 
-**Check:** `python check.py 6` → no offset missing, the commit never ahead of the file, and the lines written twice by the crash.
+**You should see.**
+- Step 2: `CRASH after 30,000 lines (no commit, no close)`.
+- Step 3: maybe `no partition yet: the group is still sharing them out (… up to 45 s …)`, then
+  `✓ caught up: 85,000 messages read  85,000 lines written`. It counts only this run, not the whole file: the restart
+  begins at the last commit (29,000), so 1,000 lines are written twice and the file holds **115,000** lines.
+
+**Check:** `python check.py 6` → 5 checks: no offset missing, the commit never ahead of the file, and `1,000 offsets archived twice, none lost`.
 
 **Questions**
 - **Q6.1** What can go wrong with the default commit settings if the script crashes?
@@ -341,29 +397,36 @@ offset) so that a crash can never **lose** a line: save the group's position onl
 ---
 
 ## Exercise 7: scale out a consumer group (15 min)
-**Goal:** run the same consumer several times in one group on the **3 partitions** of `station-activity`, and watch
-Kafka share the partitions between the members, with the new consumer group protocol of Kafka 4 (**KIP-848**).
+**Goal.** Share the work: run the same consumer several times in one group on the **3 partitions** of
+`station-activity`, and watch Kafka share the partitions between the members, with the new consumer group protocol
+of Kafka 4 (**KIP-848**).
 
-> **You will need**
-> - In one group, each partition is read by **one** member at a time. Members join or leave: the partitions move (a **rebalance**).
-> - `"group.protocol": "consumer"` = the KIP-848 protocol: the broker computes the assignment and moves only the
->   partitions that must move; the others keep flowing.
-> - `consumer.subscribe([topic], on_assign=f, on_revoke=g)`: Kafka calls `f(consumer, partitions)` when this member
->   gets partitions and `g(…)` when it loses some (lists of `TopicPartition`, see `p.partition`).
+**New words.**
+- **Member:** one running consumer of a group. In one group, each partition is read by **one** member at a time.
+- **Rebalance:** members join or leave, so the partitions move between them.
+- **KIP-848** (`"group.protocol": "consumer"`): the broker computes the assignment and moves only the partitions that
+  must move; the others keep flowing.
+- **Assign / revoke callbacks:** `consumer.subscribe([topic], on_assign=f, on_revoke=g)`: Kafka calls
+  `f(consumer, partitions)` when this member gets partitions and `g(…)` when it loses some (lists of `TopicPartition`, see `p.partition`).
 
-**Steps**
+**Do.**
 1. Fill **TODO 7.1** (the protocol) and **TODO 7.2** (record and print the partitions you get).
 2. Terminal 1: `python ex7_scale_out.py A`. A few seconds later, terminal 2: `python ex7_scale_out.py B`.
-   (Each terminal: `cd student`, `source .venv/bin/activate`.) Watch the `+` and `-` lines:
-   ```text
-     [A] + partitions [0, 1, 2]   now owns [0, 1, 2]     (terminal 1, alone)
-     [A] - partitions [2]   now owns [0, 1]             (terminal 1, when B joins)
-     [B] + partitions [2]   now owns [2]                (terminal 2)
-   ```
+   (Each terminal: `cd student`, `source .venv/bin/activate`.) Watch the `+` and `-` lines.
 3. Add C, then D. What does D get? Stop B: what happens to A?
 4. When all are `✓ caught up`, stop them all with Ctrl+C (each writes `out/ex7_<name>.json`).
 
-**Check:** `python check.py 7` → the KIP-848 protocol, lag 0, at least 2 members that shared the 3 partitions.
+**You should see.**
+```text
+  [A] + partitions [0, 1, 2]   now owns [0, 1, 2]     (terminal 1, alone)
+  [A] - partitions [2]   now owns [0, 1]             (terminal 1, when B joins)
+  [B] + partitions [2]   now owns [2]                (terminal 2)
+```
+A keeps reading partitions 0 and 1 while B joins (only partition 2 moves). Together the members read the 24,485
+events of exercise 2, ending with `✓ caught up` in each terminal (partition 0: 8,717, partition 1: 7,547,
+partition 2: 8,221; who read which part depends on when each one joined). With 4 members, one owns nothing.
+
+**Check:** `python check.py 7` → 4 checks: the KIP-848 protocol, lag 0, at least 2 members that shared the 3 partitions.
 Again from the start: `python catchup.py 7`.
 
 **Questions**
@@ -374,27 +437,34 @@ Again from the start: `python catchup.py 7`.
 ---
 
 ## Exercise 8: lag monitor (10 min)
-**Goal:** `ex8_lag.py` prints, for every consumer group, per partition: committed offset, end offset, **lag**.
-This is the first metric ops teams watch on a Kafka platform.
+**Goal.** Watch the health of the pipeline: `ex8_lag.py` prints, for every consumer group, per partition: committed
+offset, end offset, **lag**; this is the first metric ops teams watch on a Kafka platform.
 
-> **You will need**
-> - `admin = lab.admin()` (an `AdminClient`): `admin.list_consumer_groups()` and
->   `admin.list_consumer_group_offsets([ConsumerGroupTopicPartitions(group)])` (futures: call `.result()`).
-> - The end of a partition = its **high watermark**: `probe.get_watermark_offsets(TopicPartition(topic, p))` returns `(low, high)`
->   (`probe` is a consumer of the starter that joins no group: it only asks for offsets).
-> - You will also see the `console-consumer-…` groups of exercise 0: that is normal.
-> - lag = high watermark − committed offset.
+**New words.**
+- **High watermark:** the end of a partition (the offset of the next message to be written).
+- **Lag:** high watermark − committed offset = how many messages a group has not read yet.
+- **AdminClient:** `admin = lab.admin()`: `admin.list_consumer_groups()` and
+  `admin.list_consumer_group_offsets([ConsumerGroupTopicPartitions(group)])` (futures: call `.result()`).
+- `probe.get_watermark_offsets(TopicPartition(topic, p))` returns `(low, high)` (`probe` is a consumer of the starter
+  that joins no group: it only asks for offsets).
 
-**Steps:** fill **TODO 8.1–8.3**; run `python ex8_lag.py --once`, then `python ex8_lag.py` (refreshes every 2 s)
+**Do.** Fill **TODO 8.1–8.3**; run `python ex8_lag.py --once`, then `python ex8_lag.py` (refreshes every 2 s)
 while `python catchup.py 2` + `python ex2_station_activity.py` run in another terminal: watch a lag go down to 0.
-```text
-GROUP                TOPIC              PARTITION  COMMITTED        END      LAG
-alerts               empty-stations             0       1554       1554        0
-station-activity     velib-stations             0     114000     114000        0
-```
 Same view from the CLI: `docker exec kafka /opt/kafka/bin/kafka-consumer-groups.sh --bootstrap-server localhost:9092 --describe --all-groups`
 
-**Check:** `python check.py 8` (it runs your `ex8_lag.py --once` and compares).
+**You should see** (after every exercise, all lags at 0; the `console-consumer-…` groups of exercise 0 may show up too: that is normal):
+```text
+GROUP                TOPIC              PARTITION  COMMITTED        END      LAG
+activity-board       station-activity           0       8717       8717        0
+…
+alerts               empty-stations             0       1554       1554        0
+station-activity     velib-stations             0     114000     114000        0
+…
+8 partitions, total lag 0
+```
+During the replay of exercise 2, the line `station-activity  velib-stations  0` shows a lag that falls from 114000 to 0.
+
+**Check:** `python check.py 8` → 3 checks (it runs your `ex8_lag.py --once` and compares).
 
 **Questions**
 - **Q8.1** What does a lag that grows tell you? A lag that stays at 0: is the job finished?

@@ -3,6 +3,11 @@ version: 2
 seeds:
   - name: hour_bands
     description: Business names of the hours of the day, chosen by the operations team (a small static mapping = a typical seed).
+    config:
+      # Declared, not guessed from the CSV: `dbt seed` creates the table with this type (`integer` is valid on DuckDB
+      # and BigQuery). The other column keeps the inferred text type.
+      column_types:
+        hour: integer
     columns:
       - name: hour
         description: Hour of the day, 0-23.

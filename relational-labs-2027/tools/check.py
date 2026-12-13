@@ -12,7 +12,8 @@ What it reads (it never writes: every query runs in a READ ONLY transaction):
   - your queries in my_queries/lab1.sql / lab2.sql, one per "-- N.M" line: number of rows and, when you select
     `ename` / `empno` / `deptno`, the set of values, compared with the reference (the values are not printed);
   - your short answers in my_answers.py (ids L1-... / L2-...).
-For each step: ✓ or ✗ with a hint, then "Part N: x / y (z%)" and an overall bar. ★ = stretch, counted apart.
+For each step: ✓ or ✗ with a hint, then "Part N: x / y checks right · w wrong, e not done yet" and, on a new
+line, "Part N: z% right · ✓ done | ✗ not done yet: …" (z = right checks only); the same two lines for the lab, with a bar. ★ = stretch, counted apart.
 Python 3.8+ standard library only. Teacher option: --compose "docker compose -p name" (or LABS_COMPOSE).
 """
 import argparse
@@ -305,10 +306,13 @@ def load_answers():
     if not os.path.exists(path):
         return {}, "my_answers.py is missing (it comes with the lab)"
     try:
-        spec = importlib.util.spec_from_file_location("my_answers", path)
-        mod = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(mod)
-        return dict(getattr(mod, "ANSWERS", {})), None
+        # compiled from the source every run: no __pycache__, so an edit made in the same second
+        # with the same file size is never hidden by stale bytecode (#1014)
+        with open(path, encoding="utf-8") as fh:
+            code = compile(fh.read(), str(path), "exec")
+        mod = {"__name__": "my_answers", "__file__": str(path)}
+        exec(code, mod)
+        return dict(mod.get("ANSWERS", {})), None
     except Exception as exc:  # noqa: BLE001
         return {}, f"my_answers.py cannot be read ({type(exc).__name__}: {exc})"
 
@@ -374,6 +378,34 @@ TITLE = {(1, 1): "DDL and integrity constraints", (1, 2): "queries on EMP / DEPT
          (2, 3): "data dictionary", (2, 4): "transactions"}
 
 
+def is_not_done(why):
+    """A ✗ whose message says the step was not started counts as 'not done yet', not 'wrong'."""
+    w = why.lower()
+    return w.startswith(("not ", "no ")) or "not done yet" in w or "not reachable" in w
+
+def _n(count, word):
+    return f"{count} {word}" + ("" if count == 1 else "s")
+
+
+def verdict_line(label, right, total, wrong=0, empty=0, given=0, next_step="go on"):
+    """Second progress line (lab rule, Thibaut 2026-12-12): the % counts RIGHT checks only (wrong, not done and
+    given by a catch-up are not right) and says ✓ done only when every check is right."""
+    pct = 100 * right // total if total else 100          # floor: 99.9% never prints as 100%
+    if right >= total:
+        return f"{label}: {pct}% right · ✓ done, {next_step}"
+    todo = []
+    if wrong:
+        todo.append(f"fix the {_n(wrong, 'wrong check')} above (hint printed next to {'it' if wrong == 1 else 'each'})")
+    if empty:
+        todo.append(f"do the {_n(empty, 'check')} not done yet")
+    if given:
+        todo.append(f"redo the {_n(given, 'step')} given by the catch-up (↺) with your own code")
+    rest = total - right - wrong - empty - given
+    if rest > 0:
+        todo.append(f"fix the {_n(rest, 'other check')} marked ✗ above")
+    return f"{label}: {pct}% right · ✗ not done yet: " + "; ".join(todo)
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--lab", type=int, choices=(1, 2), default=1)
@@ -401,12 +433,13 @@ def main():
     refs = EXPECTED["queries"][str(a.lab)]
 
     parts = sorted({p for lab, p, *_ in CHECKS if lab == a.lab} | {QUERY_PART[a.lab]})
+    all_parts = parts
     if a.part:
         parts = [a.part]
-    tot = [0, 0, 0, 0]
+    tot = [0, 0, 0, 0, 0, 0]                          # right, total, ★ right, ★ total, wrong, not done
     for part in parts:
         print(f"\nLab {a.lab}, Part {part}: {TITLE[(a.lab, part)]}")
-        ok_n = n = ok_s = n_s = 0
+        ok_n = n = ok_s = n_s = bad = empty = 0
         rows = [c for c in CHECKS if c[0] == a.lab and c[1] == part]
         if part == QUERY_PART[a.lab]:
             rows += [(a.lab, part, qid, "your query (my_queries/lab%d.sql)" % a.lab, "query", qid, False, "")
@@ -433,14 +466,21 @@ def main():
                 n_s, ok_s = n_s + 1, ok_s + good
             else:
                 n, ok_n = n + 1, ok_n + good
-        pct = round(100 * ok_n / n) if n else 0
-        print(f"  Part {part}: {ok_n} / {n} done ({pct}%)" + (f"   ★ {ok_s} / {n_s}" if n_s else ""))
-        tot = [tot[0] + ok_n, tot[1] + n, tot[2] + ok_s, tot[3] + n_s]
-    pct = round(100 * tot[0] / tot[1]) if tot[1] else 0
-    print(f"\nLab {a.lab}: {tot[0]} / {tot[1]} core steps ({pct}%) "
-          + "█" * round(30 * pct / 100) + "░" * (30 - round(30 * pct / 100)) + f"   ★ {tot[2]} / {tot[3]}")
-    if pct == 100:
-        print("All core steps done: write the explanations in your report (one answer per question number).")
+                if not good and is_not_done(why):
+                    empty += 1
+                elif not good:
+                    bad += 1
+        print(f"  Part {part}: {ok_n} / {n} checks right · {bad} wrong, {empty} not done yet"
+              + (f"   ★ {ok_s} / {n_s}" if n_s else ""))
+        later = [p for p in all_parts if p > part]
+        nxt = f"go to Part {later[0]}" if later else f"Lab {a.lab} is finished"
+        print("  " + verdict_line(f"Part {part}", ok_n, n, bad, empty, 0, nxt))
+        tot = [tot[0] + ok_n, tot[1] + n, tot[2] + ok_s, tot[3] + n_s, tot[4] + bad, tot[5] + empty]
+    pct = 100 * tot[0] // tot[1] if tot[1] else 0                # right checks only; floor: 100 only when all right
+    print(f"\nLab {a.lab}: {tot[0]} / {tot[1]} core checks right · {tot[4]} wrong, {tot[5]} not done yet "
+          + "█" * (30 * pct // 100) + "░" * (30 - 30 * pct // 100) + f"   ★ {tot[2]} / {tot[3]}")
+    print(verdict_line(f"Lab {a.lab}", tot[0], tot[1], tot[4], tot[5], 0,
+                       "write the explanations in your report (one answer per question number)"))
     return 0
 
 

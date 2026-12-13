@@ -1,6 +1,6 @@
 """Check your ELK lab: is each step done, and do your queries return the right results?
 
-    python student/check.py            # episodes 1 to 6 of LAB.md, then a progress line for the whole lab
+    python student/check.py            # episodes 1 to 6 of LAB.md, then the progress of the whole lab
     python student/check.py 2          # only Episode 2 (any of 1 2 3 4 5 6, or A B C for the advanced lab)
     python student/check.py --advanced # parts A, B and C of advanced/LAB-ADVANCED.md
     python student/check.py 2 --queries FILE   # read your requests from FILE (wins over everything else)
@@ -20,6 +20,16 @@ How it works
     student/checkpoints.json, computed on the lab dataset.
   * Written questions (predict, why, compare) are not machine-checked: their answers are in
     student/ANSWERS.md (open them only after you tried).
+  * Episode 3: the pipeline is checked in three steps with _simulate on two test records (nothing is
+    written): 3.3a date + convert, 3.3b enrich, 3.3c the quality script (the (double) bug fixed). A
+    velib-status auto-created as a plain index, or documents loaded before the pipeline was right, are
+    detected and the fix is printed.
+
+Each step prints ✓ (right), ✗ (wrong, with a hint) or · (empty: not started). Then, per episode and for the
+whole run, two lines (house rule 2026-12-12): the counts, then the share of RIGHT checks and a verdict:
+    Episode 3: 9 steps · checks: 6 right, 1 wrong, 2 empty
+    Episode 3: 67% right · ✗ not done yet: fix the 1 wrong check above (hint printed next to it) and do ...
+    Episode 3: 100% right · ✓ done, go to Episode 4
 
 READ-ONLY: the checker never creates, changes or deletes anything. From your requests it only runs
 searches, counts, _analyze, _explain, _simulate and ES|QL queries; any other request is skipped.
@@ -65,7 +75,7 @@ TITLES = {"1": "analysis and mapping", "2": "Query DSL", "3": "ingest pipeline, 
           "C": "Agent Builder tools, MCP, least privilege (advanced)"}
 # Written questions per episode (answers in ANSWERS.md / advanced/ANSWERS.md, not machine-checked)
 WRITTEN = {"1": "1.1, 1.2, 1.4, 1.6, Q1", "2": "2.3 (score and cache), 2.6 (BM25), Q2",
-           "3": "3.5 (from when are the 90 days counted?), 3.7 (second run), Q3",
+           "3": "3.3 (why this order?), 3.5 (from when are the 90 days counted?), 3.7 (second run), Q3",
            "4": "4.3 (the order trap), 4.4 (estimate), 4.5a (integer division), Q4", "5": "5.3 (what links the objects), Q5, W",
            "6": "6.2 (why T019?)", "A": "A.1, A.2, A.3, A.4, A.5", "B": "B.2a, B.2b, B.2c, B.3, B.4",
            "C": "C.1, C.4, C.5, C.6 (where is access decided?)"}
@@ -231,10 +241,11 @@ def run_section(c: Cluster, reqs):
     """Run the student's requests; return (list of (body, response), problem or None)."""
     if not reqs:
         return [], "not done yet"
-    out = []
+    out, skipped = [], []
     for method, path, body in reqs:
         if not is_read_only(method, path):
-            return out, f"skipped `{method} {path}`: the checker only runs read requests (search, count, ES|QL)"
+            skipped.append(f"{method} {path}")
+            continue  # set-up requests (PUT, _reindex…) under the same header are left out; the read request is checked
         u = urllib.parse.urlsplit(path)
         q = [(k, v) for k, v in urllib.parse.parse_qsl(u.query) if k not in ("filter_path", "format")]
         p = u.path + ("?" + urllib.parse.urlencode(q) if q else "")
@@ -247,6 +258,9 @@ def run_section(c: Cluster, reqs):
             reason = resp.get("error", {}).get("reason") if isinstance(resp.get("error"), dict) else resp.get("error")
             return out, f"your request failed: HTTP {st} {str(reason)[:140]}"
         out.append((b or {}, resp))
+    if not out and skipped:
+        return out, (f"only set-up requests under this header ({', '.join(skipped)[:120]}): "
+                     "add the read request (search, count or ES|QL) to check")
     return out, None
 
 
@@ -655,40 +669,80 @@ def simulate(c):
     return [d.get("doc", {}).get("_source", {}) for d in r["docs"]], None
 
 
+REF_NAME = "Gare du Nord - La Chapelle"     # station 1063984816 in velib-station-ref (capacity 18)
+
+
+def failed(d) -> str:
+    """The pipeline-level on_failure writes error.message: show it, it names the processor and the field."""
+    err = d.get("error")
+    msg = err.get("message") if isinstance(err, dict) else err
+    return f" · the pipeline stopped with: {str(msg)[:170]}" if msg else ""
+
+
 def c_3_3a(c):
+    """3.3a = the simple processors (date, convert, given rename/remove/flatten) on the normal test record."""
     docs, p = simulate(c)
     if p:
         return p
     d = docs[0]
-    if "error" in d:
-        return f"the pipeline failed: {str(d['error'].get('message'))[:150]}"
     probs = []
-    if "@timestamp" not in d or "poll_ts" in d:
-        probs.append("date: poll_ts -> @timestamp, then remove poll_ts")
-    if d.get("bikes_mechanical") != 3 or d.get("bikes_ebike") != 2 or "num_bikes_available_types" in d:
-        probs.append("the given flatten script (bikes_mechanical / bikes_ebike)")
-    if d.get("is_renting") is not True:
-        probs.append("is_renting must become true (boolean)")
-    if d.get("station_code") != "10041" or "numBikesAvailable" in d:
-        probs.append("rename stationCode -> station_code; remove the camelCase duplicates")
-    if not (d.get("station") or {}).get("name"):
-        probs.append("enrich: target_field station (is the policy executed?)")
-    fr = d.get("fill_rate")
-    if not isinstance(fr, float) or abs(fr - 5 / 17) > 0.001:
-        probs.append(f"fill_rate = bikes / (bikes + docks) as a double ≈ 0.294 (got {fr})")
-    if d.get("is_valid") is not True or d.get("quality_flags") not in ([],):
-        probs.append("a normal record: quality_flags [] and is_valid true")
-    return "; ".join(probs) or None
+    if not str(d.get("@timestamp", "")).startswith("2026-11-16T07:00:15"):
+        probs.append(f"@timestamp is {d.get('@timestamp')!r}, want 2026-11-16T07:00:15.000Z: the `date` processor "
+                     "reads field poll_ts (format UNIX) and writes target_field @timestamp")
+    if "poll_ts" in d or "numBikesAvailable" in d or "stationCode" in d:
+        probs.append("poll_ts / numBikesAvailable / stationCode are still there: keep the given rename and remove "
+                     "processors")
+    if d.get("station_id") != "1063984816":
+        probs.append(f"station_id is {d.get('station_id')!r} ({type(d.get('station_id')).__name__}), want the "
+                     'string "1063984816": `convert` field station_id, type string')
+    if d.get("station_code") != "10041":
+        probs.append("station_code missing: keep the given rename stationCode -> station_code")
+    if d.get("bikes_mechanical") != 3 or d.get("bikes_ebike") != 2 or d.get("is_renting") is not True:
+        probs.append("bikes_mechanical 3, bikes_ebike 2, is_renting true: keep the given flatten script")
+    return ("; ".join(probs) + failed(d)) if probs else None
 
 
 def c_3_3b(c):
+    """3.3b = the enrich processor: station.name copied from velib-station-ref."""
     docs, p = simulate(c)
     if p:
         return p
-    d = docs[1]
-    if d.get("quality_flags") != ["negative_value", "unknown_station"] or d.get("is_valid") is not False:
-        return f"broken record of station 102343591: quality_flags {d.get('quality_flags')}, is_valid " \
-               f"{d.get('is_valid')}; want ['negative_value', 'unknown_station'] and false (the 2nd script)"
+    d = docs[0]
+    st = d.get("station")
+    if isinstance(st, dict) and st.get("name") == REF_NAME and st.get("capacity") == 18:
+        return None
+    if st is None:
+        why = ("no `station` object yet: add the `enrich` processor after the flatten script, with policy_name "
+               "velib-station-ref-policy, field station_id, target_field station")
+        if d.get("station_id") != "1063984816":
+            why += " (and station_id must already be a string: the `convert` of 3.3a comes BEFORE enrich)"
+        return why + failed(d)
+    return f"station is {json.dumps(st, ensure_ascii=False)[:120]}: want station.name {REF_NAME!r}, capacity 18 " \
+           "(target_field station; is the policy executed? 3.2)" + failed(d)
+
+
+def c_3_3c(c):
+    """3.3c = the given quality script with ONE bug to fix: fill_rate as a double + flags on both test records."""
+    docs, p = simulate(c)
+    if p:
+        return p
+    d, bad = docs[0], docs[1]
+    if "quality_flags" not in d:
+        return "no quality_flags yet: add the quality script of LAB.md 3.3c AFTER the enrich processor" + failed(d)
+    if "unknown_station" in (d.get("quality_flags") or []):
+        return ("the normal record is flagged unknown_station: the quality script runs before `enrich` "
+                "(it needs ctx.station): move it after the enrich processor")
+    fr = d.get("fill_rate")
+    if fr == 0:
+        return ("fill_rate is 0 for 5 bikes and 12 docks: that is the bug to fix. In Painless int / int is an "
+                "INTEGER division (5 / 17 = 0): cast one side, (double) b / (b + d)")
+    if not isinstance(fr, float) or abs(fr - 5 / 17) > 0.001:
+        return f"fill_rate is {fr!r}, want 5 / 17 ≈ 0.294 (bikes / (bikes + docks), as a double)"
+    if d.get("quality_flags") != [] or d.get("is_valid") is not True:
+        return f"normal record: quality_flags {d.get('quality_flags')}, is_valid {d.get('is_valid')}; want [] and true"
+    if bad.get("quality_flags") != ["negative_value", "unknown_station"] or bad.get("is_valid") is not False:
+        return f"broken record of station 102343591: quality_flags {bad.get('quality_flags')}, is_valid " \
+               f"{bad.get('is_valid')}; want ['negative_value', 'unknown_station'] and false"
     return None
 
 
@@ -706,10 +760,26 @@ def c_3_5(c):
     return "; ".join(probs) or None
 
 
+PLAIN_INDEX = ("velib-status is a plain index, not a data stream: it was auto-created by a load that ran before the "
+               "3.6 template existed (dynamic mapping, no pipeline). Fix: DELETE velib-status (the template stays), "
+               "then python student/load_data.py status")
+
+
+def plain_status_index(c) -> bool:
+    """True when velib-status exists as a normal index (auto-created by an early load), not as a data stream."""
+    st, r = c.get("_data_stream/velib-status")
+    if st == 200 and r.get("data_streams"):        # a plain index answers 200 with an EMPTY list
+        return False
+    st, r = c.get("velib-status")
+    return st == 200 and any(not k.startswith(".ds-") for k in r)
+
+
 def c_3_6(c):
     st, r = c.get("_index_template/velib-status")
     if st != 200:
         return "no index template velib-status yet (3.6)"
+    if plain_status_index(c):
+        return PLAIN_INDEX
     t = r["index_templates"][0]["index_template"]
     s = t.get("template", {}).get("settings", {}).get("index", {})
     m = t.get("template", {}).get("mappings", {})
@@ -734,33 +804,43 @@ def c_3_6(c):
 
 
 def c_3_7a(c):
+    if plain_status_index(c):
+        return PLAIN_INDEX
     st, r = c.get("_data_stream/velib-status")
-    if st != 200:
-        st2, _ = c.get("velib-status")
-        return ("velib-status is a plain index, not a data stream: delete it, create the template (3.6) first, reload"
-                if st2 == 200 else "no data stream velib-status yet: python student/load_data.py status")
+    if st != 200 or not r.get("data_streams"):
+        return "no data stream velib-status yet: python student/load_data.py status (after 3.6)"
     n = count(c, "velib-status")
     return None if n == 111600 else f"velib-status has {n} documents, want 111 600 (python student/load_data.py status)"
 
 
+RELOAD = ("Fixed your pipeline after loading? Documents already stored never go through the pipeline again, and a "
+          "second load is refused (409 = duplicate). Fix: DELETE _data_stream/velib-status (the template stays), "
+          "check 3.3 with python student/check.py 3, then python student/load_data.py status")
+
+
 def c_3_7b(c):
-    st, r = c.call("POST", "velib-status/_search", {"size": 1, "query": {"term": {"station_id": "1063984816"}},
-                                                    "sort": [{"@timestamp": "asc"}]})
+    if plain_status_index(c):
+        return PLAIN_INDEX
+    q = {"bool": {"filter": [{"term": {"station_id": "1063984816"}}, {"range": {"num_bikes_available": {"gt": 0}}}]}}
+    st, r = c.call("POST", "velib-status/_search", {"size": 1, "query": q, "sort": [{"@timestamp": "asc"}]})
     hits = r.get("hits", {}).get("hits", []) if st == 200 else []
     if not hits:
-        return "no document of station 1063984816 in velib-status yet"
+        return "no document of station 1063984816 (with bikes) in velib-status yet"
     d = hits[0]["_source"]
     if "error" in d:
-        return f"the stored document has error.message: {str(d['error'])[:150]}"
-    if not (d.get("station") or {}).get("name") or "fill_rate" not in d or d.get("is_valid") is not True:
-        return "stored documents are not enriched / flagged: was default_pipeline set before the load?"
+        return f"the stored document has error.message: {str(d['error'])[:150]} · {RELOAD}"
+    fr = d.get("fill_rate")
+    int_division = fr == 0                                    # bikes > 0 here: 0 = the (double) bug of 3.3c
+    if not (d.get("station") or {}).get("name") or not isinstance(fr, (int, float)) or int_division \
+            or d.get("is_valid") is not True:
+        return f"the stored documents are not enriched / flagged right (station.name, fill_rate, is_valid) · {RELOAD}"
     return None
 
 
 def c_4_lookup(c):
     st, s = c.get("velib-station-lookup/_settings")
     if st != 200:
-        return "no index velib-station-lookup yet (4.5c)"
+        return "no index velib-station-lookup yet (4.5c-1: PUT it, then _reindex)"
     mode = next(iter(s.values()))["settings"]["index"].get("mode")
     if mode != "lookup":
         return f'index.mode is {mode}: it must be "lookup" (set at creation: delete and recreate)'
@@ -811,7 +891,7 @@ def c_5_2(c):
 def c_5_3(c):
     st, d = c.get("api/saved_objects/dashboard/velib-network-dashboard", kibana=True)
     if st != 200:
-        return "import the shipped dashboard first (5.2)"
+        return "not done yet: import the shipped dashboard first (5.2), then edit one panel"
     ship = shipped_objects()
     if d["attributes"].get("panelsJSON") != ship["velib-network-dashboard"]["attributes"].get("panelsJSON"):
         return None
@@ -949,8 +1029,9 @@ CLUSTER_STEPS = {   # id: (episode, what, function)
     "1.5": ("1", "1 526 stations loaded", c_1_5),
     "3.1": ("3", "velib-station-ref: strict mapping, 198 documents", c_3_1),
     "3.2": ("3", "enrich policy velib-station-ref-policy, executed", c_3_2),
-    "3.3a": ("3", "pipeline velib-status-clean on a normal record", c_3_3a),
-    "3.3b": ("3", "pipeline velib-status-clean on a broken record", c_3_3b),
+    "3.3a": ("3", "pipeline step a: date, convert (+ given rename, remove, flatten)", c_3_3a),
+    "3.3b": ("3", "pipeline step b: enrich adds station.name", c_3_3b),
+    "3.3c": ("3", "pipeline step c: quality script (fill_rate double, flags, is_valid)", c_3_3c),
     "3.5": ("3", "ILM policy velib-status-ilm", c_3_5),
     "3.6": ("3", "index template velib-status (data stream, pipeline, ILM, strict)", c_3_6),
     "3.7a": ("3", "data stream velib-status with 111 600 documents", c_3_7a),
@@ -972,7 +1053,7 @@ CLUSTER_STEPS = {   # id: (episode, what, function)
 ORDER = {  # display order per episode
     "1": ["1.3a", "1.3b", "1.3c", "1.5"],
     "2": ["2.1a", "2.1b", "2.2", "2.3", "2.4a", "2.4b", "2.5", "2.6"],
-    "3": ["3.1", "3.2", "3.3a", "3.3b", "3.5", "3.6", "3.7a", "3.7b"],
+    "3": ["3.1", "3.2", "3.3a", "3.3b", "3.3c", "3.5", "3.6", "3.7a", "3.7b"],
     "4": ["4.1", "4.2", "4.3", "4.4", "4.5a", "4.5b", "4.5c-index", "4.5c"],
     "5": ["5.1a", "5.1b", "5.2", "5.3"],
     "6": ["6.1", "6.2a", "6.2b", "6.3a", "6.3b", "6.4"],
@@ -992,7 +1073,45 @@ PREREQ = {
 }
 
 
-def run_episode(c, ep, secs, cps) -> tuple[int, int]:
+EMPTY_STARTS = ("not done yet", "cannot check your request")
+
+
+def is_empty(msg: str) -> bool:
+    """A step never started (nothing built, no request) counts as 'empty', not as 'wrong'."""
+    m = msg.split(" · ")[0]
+    return m.startswith(EMPTY_STARTS) or "does not exist yet" in m or "not imported yet" in m \
+        or (m.startswith("no ") and " yet" in m)
+
+
+DISPLAY = {"4.5c-index": "4.5c-1"}      # the cluster check of the lookup index = header ### 4.5c-1 of the Console
+
+
+def progress(label: str, n: int, right: int, wrong: int, empty: int, nxt: str) -> None:
+    """House rule (2026-12-12): counts first, then the share of RIGHT checks only and a clear verdict."""
+    print(f"{label}: {n} steps · checks: {right} right, {wrong} wrong, {empty} empty")
+    pct = round(100 * right / n) if n else 0
+    if right == n:
+        print(f"{label}: 100% right · ✓ done, {nxt}")
+        return
+    todo = []
+    if wrong:
+        todo.append(f"fix the {wrong} wrong check{'s' if wrong > 1 else ''} above (hint printed next to "
+                    f"{'each' if wrong > 1 else 'it'})")
+    if empty:
+        todo.append(f"do the {empty} empty step{'s' if empty > 1 else ''}")
+    print(f"{label}: {pct}% right · ✗ not done yet: " + " and ".join(todo))
+
+
+def next_of(ep: str) -> str:
+    seq = "123456" if ep.isdigit() else "ABC"
+    i = seq.index(ep)
+    if i + 1 < len(seq):
+        n = seq[i + 1]
+        return f"go to Episode {n}" if n.isdigit() else f"go to Part {n}"
+    return "the core lab is finished" if ep.isdigit() else "the advanced lab is finished"
+
+
+def run_episode(c, ep, secs, cps) -> tuple[int, int, int, int]:
     print(f"\nEpisode {ep}: {TITLES[ep]}" if ep.isdigit() else f"\nPart {ep}: {TITLES[ep]}")
     pre = PREREQ.get(ep)
     if pre and not pre[0](c):
@@ -1000,7 +1119,7 @@ def run_episode(c, ep, secs, cps) -> tuple[int, int]:
         if ep in "2345":
             print(f"      `python student/catchup.py {ep}` builds what Episode {ep} needs (it asks before replacing "
                   "anything). Or finish the previous episodes first.")
-    done = 0
+    right = wrong = empty = 0
     data_ready = not pre or pre[0](c)
     for step in ORDER[ep]:
         if step in QUERY_STEPS and not data_ready:
@@ -1015,16 +1134,22 @@ def run_episode(c, ep, secs, cps) -> tuple[int, int]:
             ok, msg = problem is None, problem or ""
         else:
             ok, what, msg = check_query(c, step, secs, cps)
-        done += ok
-        sid = step.replace("-index", "")
-        print(f"  {OK if ok else KO} {sid:<5} {what}" + ("" if ok else f"\n          → {msg}"))
+        if ok:
+            right += 1
+        elif is_empty(msg):
+            empty += 1
+        else:
+            wrong += 1
+        sid = DISPLAY.get(step, step)
+        mark = OK if ok else ("·" if is_empty(msg) else KO)
+        print(f"  {mark} {sid:<6} {what}" + ("" if ok else f"\n           → {msg}"))
     if ep in WRITTEN:
         print(f"  ✎ Written questions (not machine-checked): {WRITTEN[ep]} → "
               + ("advanced/ANSWERS.md" if ep in "ABC" else "student/ANSWERS.md") + ", after you tried")
     n = len(ORDER[ep])
     label = f"Episode {ep}" if ep.isdigit() else f"Part {ep}"
-    print(f"{label}: {done} / {n} steps done ({round(100 * done / n)}%)")
-    return done, n
+    progress(label, n, right, wrong, empty, next_of(ep))
+    return right, wrong, empty, n
 
 
 def main() -> int:
@@ -1054,14 +1179,14 @@ def main() -> int:
     if any(s in QUERY_STEPS for e in eps for s in ORDER[e]):
         print("\n".join(qlines))
     secs = sections(qpath)
-    total_done = total_n = 0
+    tot = [0, 0, 0, 0]
     for ep in eps:
-        d, n = run_episode(c, ep, secs, cps)
-        total_done += d
-        total_n += n
+        tot = [t + x for t, x in zip(tot, run_episode(c, ep, secs, cps))]
     if len(eps) > 1:
-        print(f"\n{'Advanced lab' if set(eps) <= set('ABC') else 'Lab'}: {total_done} / {total_n} steps done "
-              f"({round(100 * total_done / total_n)}%)")
+        adv = set(eps) <= set("ABC")
+        print()
+        progress("Advanced lab" if adv else "Lab", tot[3], tot[0], tot[1], tot[2],
+                 "the whole advanced lab is right" if adv else "the whole lab is right")
     kb = c.s["kibana_url"].replace("127.0.0.1", "localhost")
     print(f"Kibana Dev Tools: {kb}/app/dev_tools#/console")
     return 0

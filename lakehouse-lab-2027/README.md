@@ -7,22 +7,23 @@ Everything runs in Docker on your machine; nothing touches a cloud account.
 
 **Telecom Paris 2027:** Parts 0–5 recommended, Part 6 to read (5 min), Part 7 optional; nothing is graded and there is no deadline.
 
-**Set up at home, before the first session** (the setup e-mail gives the deadline). The first build downloads
-about 1.5 GB: do it on your home network, not on the school Wi-Fi. Nothing is installed in class.
+**Set it up at home, before the first session** (Telecom Paris: before Mon 04/01; the e-mail sent two days before
+gives the commands). The first build downloads about 1.5 GB: use your home network, not the school Wi-Fi.
 
-Quick start (from this folder):
+Quick start (from this folder; Windows: in the Ubuntu WSL 2 terminal):
 
 ```bash
 unzip dataset/velib-lab-data.zip -d student/data   # the Vélib' dataset -> student/data/raw/...
-docker compose up -d --build                       # first time: downloads about 1.5 GB (home network)
+docker compose up -d --build                       # builds and starts the 3 containers (about 1.5 GB the first time)
 python3 tools/check_setup.py                       # must end with READY (Docker, memory, disk, images, then the stack)
-docker compose exec lab bash                       # then, inside: python part0_land_raw.py
+docker compose stop                                # until the session; then `docker compose up -d`
+docker compose exec lab bash                       # in class, then inside: python part0_land_raw.py
 ```
 
 **Python versions.** On your laptop you only need `python3` **3.9 or newer** for the two check scripts in `tools/` (the stock macOS `python3` is fine; nothing to install). The lab scripts (`part*.py`, `catchup.py`) run **inside the container**, which has Python 3.12: run them there (`docker compose exec lab bash`), not on the laptop; they stop with a clear message on a Python older than 3.11. The optional `mesh-pair-task/` needs Python 3.10 or newer (its README).
 
-**Your laptop cannot run Docker?** Open the lab in **GitHub Codespaces** (in the browser, from the student repository
-given in the setup e-mail): same commands, same `READY`. Do it before the first session too: the first start takes a few minutes.
+**Your laptop cannot run Docker?** Open the student repository in **GitHub Codespaces** (*Code > Codespaces* on its
+GitHub page) before the session: the build runs on GitHub's network; same commands, same `READY`.
 
 Between two sessions use `docker compose stop` / `docker compose start` (not `down`): the lab catalog forgets the
 tables when its container is recreated. When you are done: `docker compose down -v` (deletes the containers and the lake).
@@ -34,9 +35,8 @@ tables when its container is recreated. When you are done: `docker compose down 
 | `student/` | the lab text (`LAB.md`), the scripts you fill in (`part0` … `part5`), `ANSWERS.md` (answers to every question and TODO: open them only after you tried), `catchup.py`, `reset.py`, helpers (`common.py`) |
 | `dataset/velib-lab-data.zip` | the dataset (3 MB, 573 JSON files), unzip it into `student/data` |
 | `compose.yaml`, `seaweedfs/`, `lab-image/` | the 3 containers: object store, Iceberg REST catalog, lab (Spark, PyIceberg, DuckDB) |
-| `tools/check_setup.py` | pre-class check: run it at home before the first session; it ends with READY or lists what is missing (Python 3.9 or newer on the laptop, no package to install) |
+| `tools/check_setup.py` | setup check: run it once the containers are up; it ends with READY or lists what is missing (Python 3.9 or newer on the laptop, no package to install) |
 | `tools/check_env.py` | running-stack check (called by `check_setup.py`), run on your laptop (Python 3.9 or newer, no package to install) |
-| `tools/offline_images.sh` (if present) | optional, not needed for the lab: loads a prebuilt image file **only if** your teacher publishes one (then `docker compose up -d` without `--build`) |
 | `mesh-pair-task/` (if present) | optional: the data-contract + policy-as-code exercise of the data mesh lesson (see its `README.md`) |
 
 ## Troubleshooting
@@ -49,7 +49,7 @@ tables when its container is recreated. When you are done: `docker compose down 
 | A part says "The lake is not at the start of Part N" | Expected when you run a part again or skipped one: answer `Y` (or run `python catchup.py N`), it resets the lake to the start of that part in about 20 s |
 | A part fails half-way / wrong counts | `python catchup.py N`, then run the part again |
 | `check_setup.py` says "The lab is not started yet" | Normal before the setup: `docker compose up -d --build`, then run it again |
-| Out of memory (exit 137) | Give Docker at least 4 GB of memory (Docker Desktop: Settings > Resources > Memory) |
+| Out of memory (exit 137) | Set Docker to 5 GB of memory (Docker Desktop: Settings > Resources > Memory; Windows WSL 2: `memory=5GB` in `.wslconfig`) and stop your other Docker stacks |
 | Every table is gone after `docker compose up -d` | The catalog container was recreated and forgot the tables: `python catchup.py N` |
 | Everything is broken | `docker compose down -v && docker compose up -d`, then `python catchup.py N` |
 | Windows: `Permission denied` on a `tools/*.sh` script, or very slow file access | Copy the zip into the Ubuntu (WSL 2) home folder (`~/`) and unzip it there with `unzip`, not under `/mnt/c/...`; run scripts as `bash tools/<script>.sh` |

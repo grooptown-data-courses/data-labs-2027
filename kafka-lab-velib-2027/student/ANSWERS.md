@@ -5,6 +5,7 @@ Open an answer **after** you tried. One answer per question id of `README.md`.
 ## Exercise 0
 
 <details><summary>Q0.1 Leader, Replicas, Isr, replication factor 1</summary>
+<!-- answer: written -->
 
 Each partition has a **leader** (the broker that serves its reads and writes), a list of **replicas** (the brokers
 that hold a copy) and the **ISR**, the in-sync replicas (the copies that are up to date). With one broker, every
@@ -13,6 +14,7 @@ is lost. Production clusters use 3 copies (and `min.insync.replicas=2` so that a
 </details>
 
 <details><summary>Q0.2 Reading twice gives the same messages</summary>
+<!-- answer: written -->
 
 Reading does not delete. A topic is a **log**: messages stay until the retention limit (7 days by default, or a size
 limit), and every reader keeps its own position (offset). Many independent readers can read the same data, and a
@@ -20,6 +22,7 @@ reader can **replay** from the start. In a classic queue, a message is gone once
 </details>
 
 <details><summary>Q0.3 Why refuse to create unknown topics</summary>
+<!-- answer: written -->
 
 With automatic creation, a typo (`velib-statons`) silently creates a new, empty topic with default settings (1
 partition, default retention): the producer writes into the wrong place and nobody notices. Creating topics on
@@ -29,6 +32,7 @@ purpose also makes you choose the partition count and the replication factor, wh
 ## Exercise 1
 
 <details><summary>Q1.1 Why the station id as key</summary>
+<!-- answer: written -->
 
 Kafka hashes the key to choose the partition, so all messages of a station go to the **same partition**, and Kafka
 keeps order **only inside a partition**. The polls of a station therefore stay in time order, which exercises 2 and
@@ -38,6 +42,7 @@ consumers of a group would each see half of a station's history (exercise 7).
 </details>
 
 <details><summary>Q1.2 What idempotence protects you from</summary>
+<!-- answer: written -->
 
 A producer that gets no answer in time sends the batch again, but the first send may have arrived (only the answer
 was lost): without idempotence the batch is written twice, possibly out of order. With `enable.idempotence=True` the
@@ -48,6 +53,7 @@ polls of the replay: for Kafka those are two different sends. The consumers must
 </details>
 
 <details><summary>Q1.3 produce() returned: is the message stored?</summary>
+<!-- answer: written -->
 
 No, not yet. `produce()` only puts the message in a local buffer and returns at once (the client sends batches in
 the background, for throughput). The broker's answer comes later, through the **delivery callback**, when you call
@@ -63,6 +69,7 @@ again.
 ## Exercise 2
 
 <details><summary>Q2.1 group.id and auto.offset.reset</summary>
+<!-- answer: written -->
 
 `group.id` names the consumer group. Kafka stores the group's **committed offset** per partition, so a restarted
 script resumes where the group stopped, and several scripts in the same group share the partitions.
@@ -72,6 +79,7 @@ written in exercise 1.
 </details>
 
 <details><summary>Q2.2 Restarting the script: what happens to `last`</summary>
+<!-- answer: written -->
 
 `last` lives in the memory of the process. After a restart the group resumes after its committed offset, but `last`
 is empty: the first poll of each station cannot be compared, so up to one change per station is lost (and if the
@@ -81,6 +89,7 @@ Kafka Streams, Flink or Spark Structured Streaming (the next lab), saved togethe
 </details>
 
 <details><summary>Q2.3 Why only 24,485 events for 114,000 polls</summary>
+<!-- answer: written -->
 
 Most polls repeat the previous value of the station (nothing happened in those 5 minutes), and a "changes only"
 stream drops them: it is about 5 times smaller. 12,224 events have `delta_docks > 0` (bikes returned) and 12,261 have
@@ -91,6 +100,7 @@ stations.
 ## Exercise 3
 
 <details><summary>Q3.1 Why read velib-stations, not station-activity</summary>
+<!-- answer: written -->
 
 Exercise 2 forwards a poll only when the free **docks** change. A station can stop being empty without its docks
 changing (a bike comes back while a dock goes out of service), so reading `station-activity` would miss transitions.
@@ -99,6 +109,7 @@ log, many independent readers: this is the core idea of Kafka.
 </details>
 
 <details><summary>Q3.2 What duplicated polls do</summary>
+<!-- answer: written -->
 
 A duplicated poll carries the same number of bikes as the previous one, so the state does not change and no event is
 sent: for exact duplicates this step is **idempotent**. A duplicate that arrives **late** (after a newer poll) would
@@ -107,6 +118,7 @@ the station id.
 </details>
 
 <details><summary>Q3.3 Why 784 and 770</summary>
+<!-- answer: written -->
 
 Per station the events alternate, so the two counts differ only by how the stations start and end: 16 stations are
 still empty at the end of the 2 days (their last event is `BECAME_EMPTY`), and 2 stations were already empty at their
@@ -117,6 +129,7 @@ Day-1 PySpark lab: same data, same rules, batch or stream.
 ## Exercise 4
 
 <details><summary>Q4.1 earliest or latest for an alert service</summary>
+<!-- answer: written -->
 
 `latest`: when the alert service is deployed for the first time it must not send two days of old alerts; only what
 happens from now on matters. In the lab we use `earliest` because the events are already in the topic. Once the group
@@ -124,6 +137,7 @@ has committed offsets the setting no longer matters: a restart resumes where the
 </details>
 
 <details><summary>Q4.2 Station names that change</summary>
+<!-- answer: written -->
 
 A dict loaded once is fine for a small table that rarely changes. If it changes while the stream runs, make the table
 itself a stream: a compacted topic `station-info` keyed by station id, which the alert service reads into its table
@@ -134,12 +148,14 @@ reloaded table in Spark).
 ## Exercise 5
 
 <details><summary>Q5.1 How many dead letters, and where from</summary>
+<!-- answer: written -->
 
 16, not 14: the 14 planted messages, plus 2 polls of the dataset itself that carry a **negative** count (the same
 ones the Day-1 PySpark lab rejects). The contract catches real defects of the source, not only typing mistakes.
 </details>
 
 <details><summary>Q5.2 Stop, skip or dead-letter</summary>
+<!-- answer: written -->
 
 **Stop** (crash): nothing is lost, but the whole pipeline waits for a human, and every restart crashes again on the
 same message (a "poison pill"). **Skip** (log and drop): the pipeline flows but the data is silently lost.
@@ -149,6 +165,7 @@ Kafka Connect offers the same: `errors.tolerance=all` + `errors.deadletterqueue.
 </details>
 
 <details><summary>Q5.3 Why keep the bad bytes unchanged</summary>
+<!-- answer: written -->
 
 A message that is not UTF-8 or not JSON cannot be "fixed" without guessing and losing information: keep the original
 bytes, and put the metadata (reason, source topic/partition/offset) in headers, next to the untouched payload. In a
@@ -159,6 +176,7 @@ they write, so most bad messages never reach the topic, and the DLQ catches the 
 ## Exercise 6
 
 <details><summary>Q6.1 The default commit settings and a crash</summary>
+<!-- answer: written -->
 
 By default the client stores the offset of a message as soon as `poll()` returns it and commits in the background
 every 5 s, whether you have processed the message or not. A crash after a commit but before your write **loses** the
@@ -168,6 +186,7 @@ saved position only covers lines already in the file: **at least once**, never a
 </details>
 
 <details><summary>Q6.2 The lines written twice after the crash</summary>
+<!-- answer: written -->
 
 The restarted archive starts at the last **committed** offset (a multiple of 1,000 here), which is before the last
 line written before the crash: the lines between the two are written again. Duplicates, but no gap. A reader of the
@@ -176,6 +195,7 @@ Kafka transactions, or an idempotent sink that overwrites by key.)
 </details>
 
 <details><summary>Q6.3 Why the restart waited</summary>
+<!-- answer: written -->
 
 A crashed process never says goodbye: the broker still believes the dead member owns the partition until its session
 times out (45 s by default), and only then gives the partition to the new member. Ctrl+C runs the `finally:` block,
@@ -185,6 +205,7 @@ which calls `consumer.close()`: the member leaves the group at once and the part
 ## Exercise 7
 
 <details><summary>Q7.1 What group.protocol=consumer changes</summary>
+<!-- answer: written -->
 
 It is the consumer group protocol of KIP-848, production-ready since Kafka 4.0. The **broker** computes the
 assignment and changes it **incrementally**: when B joins, A gives back only the partitions B gets and keeps reading
@@ -194,6 +215,7 @@ now live on the broker.
 </details>
 
 <details><summary>Q7.2 The 4th member with 3 partitions</summary>
+<!-- answer: written -->
 
 It gets nothing and stays idle: a partition is read by at most one member of a group, so the partition count is the
 maximum parallelism of a group. Choose it for the peak number of readers you expect; adding partitions later changes
@@ -201,6 +223,7 @@ which partition each key goes to (Q7.3), which breaks the per-key order for a wh
 </details>
 
 <details><summary>Q7.3 Why per-station state is safe here</summary>
+<!-- answer: written -->
 
 The key decides the partition (a hash of the key, modulo the number of partitions), so all events of a station are in
 **one** partition, read by **one** member, in order: that member sees the whole history of its stations. It breaks
@@ -212,6 +235,7 @@ the librdkafka side.
 ## Exercise 8
 
 <details><summary>Q8.1 A lag that grows, a lag at 0</summary>
+<!-- answer: written -->
 
 Lag = end offset (high watermark) − committed offset, per partition: what the group still has to read. A lag that
 **grows** means the consumers are slower than the producers: add members (up to the number of partitions) or make
@@ -220,6 +244,7 @@ feed adds messages.
 </details>
 
 <details><summary>Q8.2 Why the monitor joins no group</summary>
+<!-- answer: written -->
 
 Monitoring must never change what it observes. Joining a watched group would trigger a rebalance and steal
 partitions; committing would move the group's position and skip messages. The monitor reads committed offsets with

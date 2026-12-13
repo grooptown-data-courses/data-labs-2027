@@ -11,6 +11,16 @@ the last digit can change from one run to another.
 
 <details><summary>1.1: tokens of the standard, english and french analyzers</summary>
 
+```text
+POST _analyze
+{ "analyzer": "standard", "text": "The 2 quick foxes are jumping" }
+
+POST _analyze
+{ "analyzer": "english", "text": "The 2 quick foxes are jumping" }
+
+POST _analyze
+{ "analyzer": "french", "text": "Les vélos électriques de la station République" }
+```
 - `standard` → `[the, 2, quick, foxes, are, jumping]`: it **splits** on word boundaries and **lower-cases**. Nothing else:
   no stemming (`foxes` stays `foxes`), no stop words (`the`, `are` stay).
 - `english` → `[2, quick, fox, jump]`: it also removes English **stop words** (`the`, `are`) and **stems** (`foxes` → `fox`,
@@ -24,6 +34,14 @@ Stemming is a choice you make in the mapping (a language analyzer or a `stemmer`
 
 <details><summary>1.2: are <code>republique</code> and <code>république</code> the same token? What did elision and asciifolding do?</summary>
 
+```text
+POST _analyze
+{ "analyzer": "standard", "text": "Richard Lenoir - Republique / Molière - République" }
+
+POST _analyze
+{ "tokenizer": "standard", "filter": ["elision", "lowercase", "asciifolding"],
+  "text": "Gare de l'Est - Molière - République" }
+```
 - With `standard`: `[richard, lenoir, republique, molière, république]`. **No**: `republique` and `république` are two
   different tokens, so a search typed without the accent misses the names written with it (and the other way round).
   The Vélib' feed contains both spellings.
@@ -79,6 +97,13 @@ Why:
 
 <details><summary>1.4: <code>name</code> vs <code>name.std</code> on "Gare de l'Est - Faubourg-Saint-Martin": what differs, and why?</summary>
 
+```text
+POST velib-stations/_analyze
+{ "field": "name", "text": "Gare de l'Est - Faubourg-Saint-Martin" }
+
+POST velib-stations/_analyze
+{ "field": "name.std", "text": "Gare de l'Est - Faubourg-Saint-Martin" }
+```
 - `name` (name_folded) → `[gare, de, est, faubourg, saint, martin]`
 - `name.std` (standard) → `[gare, de, l'est, faubourg, saint, martin]`
 
@@ -90,14 +115,27 @@ but **not** on `name.std`. The hyphens split words in both analyzers (`faubourg`
 
 <details><summary>1.5: loading the stations</summary>
 
+```bash
+python student/load_data.py stations
+```
+```text
+GET velib-stations/_count
+```
 `python student/load_data.py stations` sends the 1 526 stations of the catalogue with the **bulk API** (official Python
 client, `helpers.streaming_bulk`): `1526 sent -> {201: 1526}`, and `GET velib-stations/_count` → `1526`.
 Each document gets `_id` = its `station_id`, so loading twice overwrites the same 1 526 documents instead of
 duplicating them (status 200 instead of 201 on the second run).
+The loader refuses to run before the `PUT velib-stations` of 1.3: a load into a missing index would let Elasticsearch
+create it with guessed types (`station_id` as `text` + `.keyword`), and your `PUT` would then fail with
+`resource_already_exists_exception`. If that happened anyway: `DELETE velib-stations`, run the 1.3 `PUT`, load again.
 </details>
 
 <details><summary>1.6: why is the test document refused?</summary>
 
+```text
+POST velib-stations/_doc
+{ "station_id": "x", "name": "Test", "colour": "green" }
+```
 HTTP 400 `strict_dynamic_mapping_exception`: *mapping set to strict, dynamic introduction of [colour] within [_doc] is
 not allowed*. The mapping says `"dynamic": "strict"`, and `colour` is not in it. The **whole document** is refused (not
 just the field): `_count` stays at 1 526.
@@ -109,6 +147,7 @@ but is not indexed, so it is not searchable.
 </details>
 
 <details><summary>Q1: why is <code>station_id</code> a <code>keyword</code> and not an <code>integer</code>?</summary>
+<!-- answer: written -->
 
 Any two of these:
 1. **It is an identifier, not a quantity**: you never add, average or compare ranges of ids. `keyword` is made for exact
@@ -127,8 +166,13 @@ Any two of these:
 <details><summary>2.1: "republique" on <code>name.std</code> (2.1a) and on <code>name</code> (2.1b): how many hits, why?</summary>
 
 ```text
+### 2.1a  match "republique" on name.std
 GET velib-stations/_search
 { "query": { "match": { "name.std": "republique" } }, "size": 20 }
+
+### 2.1b  match "republique" on name
+GET velib-stations/_search
+{ "query": { "match": { "name": "republique" } }, "size": 20 }
 ```
 - **2.1a: 2 hits** on `name.std` (Richard Lenoir - Republique, Faubourg Du Temple - Republique): the standard analyzer keeps
   the accent, so only the names *written without* an accent contain the token `republique`.
@@ -141,6 +185,8 @@ The query is analysed with the analyzer **of the field you search**: choose the 
 <details><summary>2.2: URI search vs Query DSL</summary>
 
 ```text
+GET velib-stations/_search?q=name:gare
+
 GET velib-stations/_search
 { "query": { "match": { "name": "gare" } } }
 ```
@@ -173,6 +219,15 @@ GET velib-stations/_search
 
 <details><summary>2.4: <code>term</code> on <code>name</code> (0) vs on <code>name.keyword</code> (1): why?</summary>
 
+```text
+### 2.4a  term on name
+GET velib-stations/_search
+{ "query": { "term": { "name": "Gare du Nord - La Chapelle" } } }
+
+### 2.4b  term on name.keyword
+GET velib-stations/_search
+{ "query": { "term": { "name.keyword": "Gare du Nord - La Chapelle" } } }
+```
 - **2.4a: 0 hits.** `term` does **not** analyse its input: it looks for the exact token `Gare du Nord - La Chapelle` in
   the index of `name`. But `name` was analysed at index time into `gare`, `du`, `nord`, `la`, `chapelle`: no token
   equals the whole string.
@@ -200,6 +255,10 @@ the `_geo_distance` sort, which also gives the distance back in each hit's `sort
 
 <details><summary>2.6: the three ingredients of BM25 in <code>_explain</code></summary>
 
+```text
+GET velib-stations/_explain/1063984816
+{ "query": { "match": { "name": "gare nord" } } }
+```
 `"matched": true`, score **≈ 7.15** = sum of one weight per query term: `gare` ≈ 2.62 + `nord` ≈ 4.54. Each weight is
 `boost × idf × tf`:
 - **IDF** (inverse document frequency) = `log(1 + (N - n + 0.5) / (n + 0.5))`: `gare` is in n = 65 of N = 1 526 names
@@ -218,9 +277,15 @@ the `_geo_distance` sort, which also gives the distance back in each hit's `sort
 `sort` values of the **last** hit, and pass them in the next request:
 ```text
 GET velib-stations/_search
+{ "query": { "match_all": {} }, "sort": [ { "station_id": "asc" } ], "size": 500 }
+
+GET velib-stations/_search
 { "query": { "match_all": {} }, "sort": [ { "station_id": "asc" } ], "size": 500,
-  "search_after": ["<sort value of the last hit of the previous page>"] }
+  "search_after": ["2002864789"] }
 ```
+The first page ends with the hit whose `sort` is `["2002864789"]` (measured on the lab data); the second request
+starts right after it (first hit `20033972555`). Repeat with the last `sort` of each page: 500 + 500 + 500 + 26 =
+1 526 stations, then an empty page tells you to stop.
 For a consistent view while documents change, open a **point in time** first (`POST velib-stations/_pit?keep_alive=1m`)
 and pass its id in each request. `from + size` beyond 10 000 is refused (`index.max_result_window`) because every
 shard would have to collect and sort `from + size` hits; `scroll` is no longer recommended for deep paging.
@@ -264,18 +329,33 @@ This is why the policy must be re-executed when the reference data changes, and 
 delete the pipelines that use it, delete it, create it again).
 </details>
 
-<details><summary>3.3: the pipeline <code>velib-status-clean</code></summary>
+<details><summary>3.3: the pipeline <code>velib-status-clean</code> (3.3a, 3.3b, 3.3c), and why this order</summary>
 
+The final pipeline (after 3.3c, bug fixed):
 ```text
 PUT _ingest/pipeline/velib-status-clean
 {
+  "description": "Velib GBFS station_status record -> clean typed document (ELK lab 2027)",
   "processors": [
     { "date":   { "field": "poll_ts", "formats": ["UNIX"], "target_field": "@timestamp" } },
     { "date":   { "field": "last_reported", "formats": ["UNIX"], "target_field": "last_reported", "ignore_failure": true } },
     { "convert":{ "field": "station_id", "type": "string" } },
     { "rename": { "field": "stationCode", "target_field": "station_code", "ignore_missing": true } },
     { "remove": { "field": ["numBikesAvailable", "numDocksAvailable", "station_opening_hours", "poll_ts"], "ignore_missing": true } },
-    { "script": { "source": "… the flatten script given in LAB.md …" } },
+    { "script": {
+        "description": "flatten num_bikes_available_types, GBFS 0/1 integers -> booleans",
+        "source": """
+          if (ctx.num_bikes_available_types != null) {
+            for (def t : ctx.num_bikes_available_types) {
+              for (def e : t.entrySet()) { ctx['bikes_' + e.getKey()] = e.getValue(); }
+            }
+            ctx.remove('num_bikes_available_types');
+          }
+          for (String f : ['is_installed', 'is_renting', 'is_returning']) {
+            if (ctx[f] != null) { ctx[f] = ctx[f] == 1; }
+          }
+        """
+    } },
     { "enrich": { "policy_name": "velib-station-ref-policy", "field": "station_id", "target_field": "station", "ignore_missing": true } },
     { "script": {
         "description": "data quality flags + fill rate",
@@ -289,27 +369,63 @@ PUT _ingest/pipeline/velib-status-clean
           if (b >= 0 && b + d > 0) { ctx.fill_rate = (double) b / (b + d); }
           ctx.quality_flags = q;
           ctx.is_valid = q.isEmpty();
-        """ } }
+        """
+    } }
   ],
-  "on_failure": [ { "set": { "field": "error.message", "value": "{{ _ingest.on_failure_message }}" } } ]
+  "on_failure": [
+    { "set": { "field": "error.message", "value": "{{ _ingest.on_failure_message }}" } }
+  ]
 }
 ```
-- The **order** matters: `convert` turns the numeric `station_id` into a string *before* `enrich`, whose match field is
-  a `keyword`; the quality script runs *after* `enrich` because it needs `ctx.station.capacity`.
-- `(double)`: in Painless, `int / int` is an **integer** division (5 / 17 = 0). Cast first.
+What you wrote, step by step:
+- **3.3a**: `{ "date": { "field": "poll_ts", "formats": ["UNIX"], "target_field": "@timestamp" } }` and
+  `{ "convert": { "field": "station_id", "type": "string" } }`. The `_simulate` then shows `@timestamp`
+  `2026-11-16T07:00:15.000Z`, `station_id` `"1063984816"` (a string), `station_code` `"10041"`, `bikes_mechanical` 3,
+  `bikes_ebike` 2, `is_renting` `true`.
+- **3.3b**: `{ "enrich": { "policy_name": "velib-station-ref-policy", "field": "station_id", "target_field": "station",
+  "ignore_missing": true } }`. The `_simulate` shows `station.name` `Gare du Nord - La Chapelle`, `station.capacity` 18.
+- **3.3c**: the bug was `ctx.fill_rate = b / (b + d);`. In Painless (as in Java) `int / int` is an **integer** division:
+  5 / 17 = 0. The fix casts one side first: `(double) b / (b + d)` → 0.294. (`(double) (b / (b + d))` would still give
+  0.0: the cast must come before the division.)
+
+Why this order:
+- `convert` turns the numeric `station_id` into a string **before** `enrich`, whose match field is a `keyword`: with a
+  number, no station is found.
+- The quality script runs **after** `enrich` because it reads `ctx.station.capacity` and tests `ctx.station == null`:
+  before `enrich`, every record would be flagged `unknown_station`.
+- `date` reads `poll_ts` before `remove` deletes it: a processor sees the document as the previous ones left it.
+
+Also:
 - `over_capacity` is an `else if`: without the reference station, the capacity is unknown.
 - `on_failure` at pipeline level: a document whose processing fails is still indexed, with `error.message`, instead of
-  being lost (you can then search for `error.message: *`).
+  being lost (you can then search for `error.message: *`). In `_simulate`, the same `error.message` names the processor
+  that failed: your first debugging tool.
 </details>
 
-<details><summary>3.4: <code>_simulate</code> before loading</summary>
+<details><summary>3.4: the full test with <code>_simulate</code> before loading</summary>
 
+```text
+POST _ingest/pipeline/velib-status-clean/_simulate
+{
+  "docs": [
+    { "_source": { "station_id": 1063984816, "num_bikes_available": 5, "numBikesAvailable": 5,
+        "num_bikes_available_types": [ { "mechanical": 3 }, { "ebike": 2 } ],
+        "num_docks_available": 12, "numDocksAvailable": 12, "is_installed": 1, "is_returning": 1, "is_renting": 1,
+        "last_reported": 1794812322, "stationCode": "10041", "station_opening_hours": null,
+        "poll_ts": 1794812415, "poll_file": "station_status_20261116T080000.json" } },
+    { "_source": { "station_id": 102343591, "num_bikes_available": -1,
+        "num_bikes_available_types": [ { "mechanical": 0 }, { "ebike": 0 } ],
+        "num_docks_available": 20, "is_installed": 1, "is_returning": 1, "is_renting": 0,
+        "last_reported": 1794812322, "poll_ts": 1794812415, "poll_file": "demo.json" } }
+  ]
+}
+```
 Doc 1 (station 1063984816): `@timestamp` 2026-11-16T07:00:15Z, `bikes_mechanical` 3, `bikes_ebike` 2, `is_renting`
 `true`, `station.name` `Gare du Nord - La Chapelle`, `fill_rate` = 5 / 17 ≈ **0.294**, `quality_flags` `[]`,
 `is_valid` `true`; `poll_ts`, `numBikesAvailable`, `stationCode` are gone.
 Doc 2 (station 102343591): `quality_flags` **`["negative_value", "unknown_station"]`**, no `fill_rate` (negative bikes),
 `is_valid` `false`. `_simulate` writes nothing: test every pipeline change this way before loading 114 000 documents.
-`python student/check.py 3` runs the same two records through **your** pipeline.
+`python student/check.py 3` runs the same two records through **your** pipeline (3.3a, 3.3b, 3.3c).
 </details>
 
 <details><summary>3.5: the ILM policy, and from when are the 90 days counted?</summary>
@@ -364,6 +480,20 @@ PUT _index_template/velib-status
 
 <details><summary>3.7: what happens when you load a second time?</summary>
 
+```bash
+python student/load_data.py status        # first load
+python student/load_data.py status        # second load
+```
+```text
+GET _data_stream/velib-status
+
+GET velib-status/_count
+
+GET .ds-velib-status-*/_ilm/explain
+
+GET velib-status/_search
+{ "size": 1, "query": { "term": { "station_id": "1063984816" } }, "sort": [ { "@timestamp": "asc" } ] }
+```
 First run: `created (201): 111600  duplicates refused (409): 2400`, `count in velib-status = 111600`.
 **Second run: `created (201): 0  duplicates refused (409): 114000`, the count stays 111 600.** Every document has a
 deterministic id `<station_id>-<poll_ts>` and is sent with `op_type: create`: a document that exists is refused
@@ -371,9 +501,25 @@ deterministic id `<station_id>-<poll_ts>` and is sent with `op_type: create`: a 
 Then: `GET _data_stream/velib-status` shows one backing index `.ds-velib-status-<date>-000001` (generation 1), the
 template and the ILM policy; `_ilm/explain` shows phase `hot` (waiting for the 7 days / 10 GB rollover); one document of
 station 1063984816 shows the cleaned, enriched shape of 3.4.
+
+**The two traps of this step, and the way out:**
+- *Pipeline fixed after the load.* The stored documents went through the old pipeline and never go through it again;
+  a second load is refused as duplicates (409), so nothing changes. Way out:
+  ```text
+  DELETE _data_stream/velib-status
+  ```
+  (the template, the pipeline and the policies stay), check 3.3 again, then `python student/load_data.py status`.
+- *Load run before the 3.6 template.* Elasticsearch created a **plain index** `velib-status` with a dynamic mapping
+  (guessed types) and no pipeline; the checker says "velib-status is a plain index, not a data stream". Way out:
+  ```text
+  DELETE velib-status
+  ```
+  then load again. The loader refuses to start when the template is missing, has no `data_stream` or
+  no `index.default_pipeline`, or when `velib-status` is a plain index.
 </details>
 
 <details><summary>Q3: data stream vs plain index</summary>
+<!-- answer: written -->
 
 Two of:
 - **Append-only**: writes must be `op_type: create`; you cannot overwrite or update a document by `_id` through the
@@ -520,6 +666,7 @@ it at query time; the join key must have the same name and type (`keyword`) on b
 </details>
 
 <details><summary>Q4: Query DSL or ES|QL? What can't ES|QL do that the pipeline did?</summary>
+<!-- answer: written -->
 
 - **Python job / application**: the Query DSL is the usual choice when you need relevance scoring, highlighting,
   `search_after` paging or precise aggregation control, and its JSON is easy to build and test in code. ES|QL can also
@@ -534,6 +681,7 @@ it at query time; the join key must have the same name and type (`keyword`) on b
 ## Episode 5: Kibana dashboard
 
 <details><summary>5.1: the data view, Discover, a Lens panel</summary>
+<!-- answer: written -->
 
 A **data view** tells Kibana which indices to read (`velib-status`) and which field is the time (`@timestamp`). Discover
 shows nothing with the default "Last 15 minutes" because the replay is from 16–17 Nov 2026: pick that range. In Lens,
@@ -544,12 +692,16 @@ a dashboard or Lens of your own.
 
 <details><summary>5.2: importing the shipped dashboard</summary>
 
+```bash
+python tools/kibana_dashboard.py check
+```
 `"successCount": 6`: 1 data view + 4 Lens visualizations + 1 dashboard. Saved objects keep their **ids**, so the
 import recreates the same objects (with *overwrite*, it replaces them). `python tools/kibana_dashboard.py check` also
 verifies that every reference of the dashboard resolves.
 </details>
 
 <details><summary>5.3: what links the dashboard to its panels and the panels to the data view?</summary>
+<!-- answer: written -->
 
 **References by id.** In the NDJSON, the dashboard's `panelsJSON` names each panel `panelRefName: "panel_0"` …, and its
 `references` array maps `panel_0` → `{"type": "lens", "id": "velib-kpi-records"}` …. Each Lens has its own
@@ -559,6 +711,7 @@ panels are broken unless you import the data view with them (*include related ob
 </details>
 
 <details><summary>Q5: why ship a dashboard as NDJSON in Git?</summary>
+<!-- answer: written -->
 
 - **Reproducible**: dev, test and production get the *same* dashboard, imported by a script or a CI job, not rebuilt by
   hand with small differences (drift).
@@ -568,6 +721,7 @@ panels are broken unless you import the data view with them (*include related ob
 </details>
 
 <details><summary>W: wrap-up for your project</summary>
+<!-- answer: written -->
 
 No single answer: decide for **your** data and justify.
 - `text` = what people search with words (titles, descriptions, messages), often with a `.keyword` sub-field;
@@ -602,6 +756,16 @@ an English and a French sub-field. Then `python student/load_data.py tickets` �
 
 <details><summary>6.2: "batteries drained": 0 hits on <code>text</code>, 4 on <code>text.en</code>. Why T019?</summary>
 
+```text
+### 6.2a  "batteries drained" on text
+GET velib-tickets/_search
+{ "query": { "match": { "text": "batteries drained" } }, "size": 10 }
+
+### 6.2b  "batteries drained" on text.en
+GET velib-tickets/_search
+{ "query": { "match": { "text.en": "batteries drained" } }, "size": 10 }
+```
+
 - **6.2a: 0 hits** on `text` (standard analyzer): no ticket contains the exact words `batteries` or `drained`.
 - **6.2b: 4 hits** on `text.en`: T013, T046, T003 and **T019**. The english analyzer stems the query to
   `[batteri, drain]` and the tickets' `battery`, `drain` the same way.
@@ -611,6 +775,16 @@ an English and a French sub-field. Then `python student/load_data.py tickets` �
 </details>
 
 <details><summary>6.3: "vélos bloqués" with <code>operator: and</code>: 0 on <code>text</code>, 2 on <code>text.fr</code></summary>
+
+```text
+### 6.3a  "vélos bloqués" with operator and, on text
+GET velib-tickets/_search
+{ "query": { "match": { "text": { "query": "vélos bloqués", "operator": "and" } } } }
+
+### 6.3b  "vélos bloqués" with operator and, on text.fr
+GET velib-tickets/_search
+{ "query": { "match": { "text.fr": { "query": "vélos bloqués", "operator": "and" } } } }
+```
 
 - **6.3a: 0 hits** on `text`: the standard analyzer keeps `vélos` and `bloqués`; the tickets say `vélo` (singular) and
   `bloqué` / `bloquée`. With `"operator": "and"` both words must match.

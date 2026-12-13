@@ -26,6 +26,7 @@ class Ex:
 
     def __init__(self, n, title, expected):
         self.n, self.title, self.passed, self.total, self.expected = n, title, 0, 0, expected
+        self.wrong = self.unreached = 0
         print(bold(f"Exercise {n}: {title}"))
 
     def ok(self, text):
@@ -35,6 +36,7 @@ class Ex:
 
     def ko(self, text, hint=""):
         self.total += 1
+        self.wrong += 1
         print(f"  {KO} {text}")
         if hint:
             print(dim(f"      → {hint}"))
@@ -51,11 +53,36 @@ class Ex:
         left = self.expected - self.total
         if left > 0:                       # checks that cannot run before the one above is fixed: not done
             self.total += left
+            self.unreached += left
             print(dim(f"    ({left} more check{'s' if left > 1 else ''} once this is fixed)"))
-        pct = round(100 * self.passed / self.total) if self.total else 0
         colour = green if self.passed == self.total else (yellow if self.passed else red)
-        print(f"  Exercise {self.n}: " + colour(f"{self.passed} / {self.total} checks ({pct}%)") + "\n")
+        print(f"  Exercise {self.n}: " + colour(counts_line(self.passed, self.total, self.wrong, self.unreached)))
+        nxt = f"go to exercise {self.n + 1}" if self.n < 8 else "the lab is complete"
+        print("  " + colour(verdict_line(f"Exercise {self.n}", self.passed, self.total, self.wrong,
+                                         self.unreached, nxt)) + "\n")
         return self
+
+
+def _n(count, word):
+    return f"{count} {word}" + ("" if count == 1 else "s")
+
+
+def counts_line(right, total, wrong, unreached):
+    return f"{right} / {total} checks right · {wrong} wrong, {unreached} not reached"
+
+
+def verdict_line(label, right, total, wrong, unreached, next_step):
+    """Second progress line (lab rule, Thibaut 2026-12-12): % of RIGHT checks only (wrong and not reached are not
+    right); ✓ done only when every check is right."""
+    pct = 100 * right // total if total else 100          # floor: 99.9% never prints as 100%
+    if right >= total:
+        return f"{label}: {pct}% right · ✓ done, {next_step}"
+    todo = []
+    if wrong:
+        todo.append(f"fix the {_n(wrong, 'wrong check')} above (hint printed under {'it' if wrong == 1 else 'each'})")
+    if unreached:
+        todo.append(f"{_n(unreached, 'check')} not reached yet (they run once the ones above are right)")
+    return f"{label}: {pct}% right · ✗ not done yet: " + "; ".join(todo)
 
 
 def fields(raw):
@@ -467,16 +494,14 @@ def main():
     results = [f(cp) for f in todo]
     if a.exercise is None:
         passed, total = sum(r.passed for r in results), sum(r.total for r in results)
-        pct = round(100 * passed / total) if total else 0
+        wrong, unreached = sum(r.wrong for r in results), sum(r.unreached for r in results)
+        pct = 100 * passed // total if total else 0           # the bar fills with right checks only
         done = [str(r.n) for r in results if r.passed == r.total]
-        print(bold("Whole lab ") + f"[{lab.bar(pct)}] {bold(str(pct) + '%')}  {passed} / {total} checks" +
+        print(bold("Whole lab ") + f"[{lab.bar(pct)}] " + counts_line(passed, total, wrong, unreached) +
               dim(f"   exercises complete: {' '.join(done) or 'none yet'}"))
+        print(bold(verdict_line("Whole lab", passed, total, wrong, unreached, "every exercise is complete")))
         print(dim("Core path = exercises 0-3; 4-8 go further."))
     else:
-        r = results[0]
-        if r.passed == r.total:
-            print(green(f"Exercise {r.n} complete.") + (f" Next: exercise {r.n + 1} in README.md." if r.n < 8 else
-                                                        " Lab complete."))
         print(dim("Whole lab: python check.py"))
     return 0 if all(r.passed == r.total for r in results) else 1
 

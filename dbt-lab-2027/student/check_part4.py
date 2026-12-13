@@ -45,20 +45,31 @@ def main() -> None:
         got["snap_rows"] = one("select count(*) from snap_stations")
         got["snap_current"] = one("select count(*) from snap_stations where dbt_valid_to is null")
     print(f"Batches delivered and built: {batch} of 3")
-    bad = 0
+    bad = checked = 0
     for key, value in exp.items():
         if key not in got:
             print(f"[ -- ] {key}: snap_stations not built yet (dbt snapshot)")
             continue
         ok = got[key] == value
         bad += not ok
+        checked += 1
         print(f"[{'OK  ' if ok else 'FAIL'}] {key}: {got[key]}" + ("" if ok else f"   (expected {value})\n       hint: {HINTS.get(key, '')}"))
     if batch == 3 and "snap_stations" in tables:
         versions = con.execute("select capacity from snap_stations where station_id = 6296 order by dbt_valid_from").fetchall()
         ok = [v[0] for v in versions] == [34, 38, 36]
         bad += not ok
+        checked += 1
         print(f"[{'OK  ' if ok else 'FAIL'}] history of station 6296 capacity: {[v[0] for v in versions]}" + ("" if ok else "   (expected [34, 38, 36])"))
-    print("All Part 4 checkpoints OK" if bad == 0 else f"{bad} checkpoint(s) to fix")
+    total = len(exp) + (1 if batch == 3 else 0)                # + the history of station 6296 after batch 3
+    right = checked - bad
+    print(f"Part 4 checkpoints, batch {batch}: {right} / {total} right · {bad} wrong, {total - checked} not built yet")
+    pct = 100 * right // total if total else 100              # right checks only; floor, never 100% with one ✗
+    if right == total:
+        print(f"Part 4 checkpoints: {pct}% right · ✓ done" + (", deliver the next batch" if batch < 3 else ""))
+    else:
+        todo = ([f"fix the {bad} wrong checkpoint(s) above (hint printed under each)"] if bad else []) + \
+               ([f"build the {total - checked} missing one(s) (dbt snapshot)"] if total > checked else [])
+        print(f"Part 4 checkpoints: {pct}% right · ✗ not done yet: " + "; ".join(todo))
     sys.exit(1 if bad else 0)
 
 

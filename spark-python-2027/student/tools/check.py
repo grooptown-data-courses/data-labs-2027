@@ -4,7 +4,8 @@
     python tools/check.py 1        Part 1 only: the answers, instant (no Spark)
     python tools/check.py 2        Part 2 only: Q14-Q16 + tools/check_part2.py (starts Spark, about 15 s)
 
-Read-only. For each id: ✓ (right) or ✗ (wrong or not answered yet) with a hint; then "Part N: x / y (z%)" and an
+Read-only. For each id: ✓ (right) or ✗ (wrong or not answered yet) with a hint; then "Part N: x / y checks right · …", on a new line "Part N: z% right · ✓ done | ✗ not done yet: …"
+(z = right checks only), and an
 overall bar. The expected answers are not printed; the explained ones are in ANSWERS.md, to open after you tried.
 """
 import importlib.util
@@ -52,10 +53,13 @@ def load_answers():
     if not path.exists():
         return {}, "my_answers.py is missing (it comes with the lab)"
     try:
-        spec = importlib.util.spec_from_file_location("my_answers", path)
-        mod = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(mod)
-        return dict(getattr(mod, "ANSWERS", {})), None
+        # compiled from the source every run: no __pycache__, so an edit made in the same second
+        # with the same file size is never hidden by stale bytecode (#1014)
+        with open(path, encoding="utf-8") as fh:
+            code = compile(fh.read(), str(path), "exec")
+        mod = {"__name__": "my_answers", "__file__": str(path)}
+        exec(code, mod)
+        return dict(mod.get("ANSWERS", {})), None
     except Exception as exc:  # noqa: BLE001
         return {}, f"my_answers.py cannot be read ({type(exc).__name__}: {exc}): fix the line it names"
 
@@ -73,13 +77,28 @@ def ok(given, wanted):
     return False
 
 
+def verdict_line(label, right, total, wrong=0, empty=0, next_step="go on"):
+    """Second progress line (lab rule, Thibaut 2026-12-12): % of RIGHT checks only (wrong and not done/not reached
+    are not right); ✓ done only when every check is right."""
+    pct = 100 * right // total if total else 100          # floor: 99.9% never prints as 100%
+    if right >= total:
+        return f"{label}: {pct}% right · ✓ done, {next_step}"
+    todo = []
+    if wrong:
+        todo.append(f"fix the {wrong} wrong check{'s' if wrong > 1 else ''} above "
+                    f"(hint printed next to {'it' if wrong == 1 else 'each'})")
+    if empty:
+        todo.append(f"do the {empty} check{'s' if empty > 1 else ''} not done yet")
+    return f"{label}: {pct}% right · ✗ not done yet: " + "; ".join(todo)
+
+
 def part2_job():
-    """Run tools/check_part2.py in this process; returns (passed, total)."""
+    """Run tools/check_part2.py in this process; returns (right, total, wrong, not reached)."""
     spec = importlib.util.spec_from_file_location("check_part2", Path(__file__).with_name("check_part2.py"))
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     mod.main()
-    return mod.total - mod.failures, mod.total
+    return mod.RESULT
 
 
 def main():
@@ -87,18 +106,18 @@ def main():
     answers, err = load_answers()
     if err:
         print("!!", err)
-    done = total = 0
+    done = total = bad = empty = 0
     for part in parts:
         print(f"\nPart {part}: {TITLE[part]}")
-        p_ok = p_n = 0
+        p_ok = p_n = p_bad = p_empty = 0
         if part == 2:
             print("  -- your job's output (tools/check_part2.py) --")
             try:
-                j_ok, j_n = part2_job()
+                j_ok, j_n, j_bad, j_empty = part2_job()
             except Exception as exc:  # noqa: BLE001  (no Java, no data...: still check the answers)
                 print(f"  ✗ check_part2.py could not run ({type(exc).__name__}: {exc}): python tools/check_env.py")
-                j_ok, j_n = 0, 1
-            p_ok, p_n = j_ok, j_n
+                j_ok, j_n, j_bad, j_empty = 0, 1, 0, 1
+            p_ok, p_n, p_bad, p_empty = j_ok, j_n, j_bad, j_empty
             print("  -- your answers --")
         for qid, (p, label, wanted, hint) in KEY.items():
             if p != part:
@@ -111,13 +130,17 @@ def main():
                 why = f"{given!r} is not right. Hint: {hint}"
             print(f"  {'✓' if good else '✗'} {qid:<5} {label}" + ("  Well done" if good else f"  -> {why}"))
             p_ok, p_n = p_ok + good, p_n + 1
-        pct = round(100 * p_ok / p_n) if p_n else 0
-        print(f"  Part {part}: {p_ok} / {p_n} done ({pct}%)")
-        done, total = done + p_ok, total + p_n
-    pct = round(100 * done / total) if total else 0
-    print(f"\nOverall: {done} / {total} ({pct}%) " + "█" * round(30 * pct / 100) + "░" * (30 - round(30 * pct / 100)))
-    if pct == 100:
-        print("All done. Now write the explanations in your report (list at the end of LAB.md).")
+            p_bad += given is not None and not good
+            p_empty += given is None
+        print(f"  Part {part}: {p_ok} / {p_n} checks right · {p_bad} wrong, {p_empty} not done yet")
+        print("  " + verdict_line(f"Part {part}", p_ok, p_n, p_bad, p_empty,
+                                  "go to Part 2" if part == 1 else "the lab is finished"))
+        done, total, bad, empty = done + p_ok, total + p_n, bad + p_bad, empty + p_empty
+    pct = 100 * done // total if total else 0
+    print(f"\nOverall: {done} / {total} checks right · {bad} wrong, {empty} not done yet "
+          + "█" * (30 * pct // 100) + "░" * (30 - 30 * pct // 100))
+    print(verdict_line("Overall", done, total, bad, empty,
+                       "now write the explanations in your report (list at the end of LAB.md)"))
     return 0
 
 

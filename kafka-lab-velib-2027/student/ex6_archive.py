@@ -21,7 +21,7 @@ lab.connect(["velib-stations"])
 
 consumer = lab.Consumer({**lab.BASE, "group.id": "archive", "auto.offset.reset": "earliest",
                          # TODO 6.1: two settings, so that the position is saved only when WE decide, and only for
-                         #           messages we marked as done ("You will need": the commit settings)
+                         #           messages we marked as done ("New words": the commit settings)
                          })
 consumer.subscribe(["velib-stations"])
 progress = lab.Progress(consumer, "messages read")

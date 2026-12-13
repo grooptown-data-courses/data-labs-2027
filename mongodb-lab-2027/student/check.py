@@ -6,7 +6,8 @@
 
 Read-only: it never writes to MongoDB nor to your files. Python 3.9+, standard library only.
 For each step it prints ✓ (done and right) or ✗ (not done yet, or wrong) with a one-line hint,
-then "Part N: x / y (z%)" and an overall progress bar. ★ = optional, counted apart.
+then "Part N: x / y checks right · w wrong, e not done yet" and, on a new line, "Part N: z% right · ✓ done" or
+"✗ not done yet: …" (z = right checks only), and the same two lines overall with a bar of right checks. ★ = optional, counted apart.
 The expected answers are not printed: open student/ANSWERS.md after you tried.
 Options: --project mongolab (Compose project name), same as `docker compose -p`.
 """
@@ -104,10 +105,13 @@ def load_answers():
     if not path.exists():
         return {}, "student/my_answers.py is missing (it comes with the lab)"
     try:
-        spec = importlib.util.spec_from_file_location("my_answers", path)
-        mod = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(mod)
-        return dict(getattr(mod, "ANSWERS", {})), None
+        # compiled from the source every run: no __pycache__, so an edit made in the same second
+        # with the same file size is never hidden by stale bytecode (#1014)
+        with open(path, encoding="utf-8") as fh:
+            code = compile(fh.read(), str(path), "exec")
+        mod = {"__name__": "my_answers", "__file__": str(path)}
+        exec(code, mod)
+        return dict(mod.get("ANSWERS", {})), None
     except Exception as exc:                          # a typo must not hide the other checks
         return {}, f"student/my_answers.py cannot be read ({type(exc).__name__}: {exc}): fix the line it names"
 
@@ -373,8 +377,39 @@ def answer_ok(given, wanted):
 
 
 def bar(pct, width=30):
-    full = round(width * pct / 100)
+    full = width * pct // 100                       # pct = right checks only (floor): full only when all right
     return "█" * full + "░" * (width - full)
+
+
+
+def is_not_done(why):
+    """A ✗ whose message says the step was not started (nothing to compare yet) counts as 'not done yet', not 'wrong'."""
+    w = why.lower()
+    return w.startswith(("not ", "no ", "todo ", "load ")) or " not loaded" in w or "not done yet" in w \
+        or "not reachable" in w
+
+
+def _n(count, word):
+    return f"{count} {word}" + ("" if count == 1 else "s")
+
+
+def verdict_line(label, right, total, wrong=0, empty=0, given=0, next_step="go on"):
+    """Second progress line (lab rule, Thibaut 2026-12-12): the % counts RIGHT checks only (wrong, not done and
+    given by a catch-up are not right) and says ✓ done only when every check is right."""
+    pct = 100 * right // total if total else 100          # floor: 99.9% never prints as 100%
+    if right >= total:
+        return f"{label}: {pct}% right · ✓ done, {next_step}"
+    todo = []
+    if wrong:
+        todo.append(f"fix the {_n(wrong, 'wrong check')} above (hint printed next to {'it' if wrong == 1 else 'each'})")
+    if empty:
+        todo.append(f"do the {_n(empty, 'check')} not done yet")
+    if given:
+        todo.append(f"redo the {_n(given, 'step')} given by the catch-up (↺) with your own code")
+    rest = total - right - wrong - empty - given
+    if rest > 0:
+        todo.append(f"fix the {_n(rest, 'other check')} marked ✗ above")
+    return f"{label}: {pct}% right · ✗ not done yet: " + "; ".join(todo)
 
 
 def main():
@@ -393,10 +428,10 @@ def main():
     if state_error:
         print("!!", state_error, "\n   (the answers of my_answers.py are still checked below)")
 
-    tot = {"ok": 0, "n": 0, "ok_s": 0, "n_s": 0}
+    tot = {"ok": 0, "n": 0, "ok_s": 0, "n_s": 0, "bad": 0, "empty": 0}
     for part in parts:
         print(f"\nPart {part}: {TITLE[part]}")
-        ok = n = ok_s = n_s = 0
+        ok = n = ok_s = n_s = bad = empty = 0
         for p, cid, label, kind, key, optional, hint in CHECKS:
             if p != part:
                 continue
@@ -425,17 +460,25 @@ def main():
             else:
                 n += 1
                 ok += good
-        pct = round(100 * ok / n) if n else 0
+                if not good and is_not_done(why):
+                    empty += 1
+                elif not good:
+                    bad += 1
         star = f"   ★ {ok_s} / {n_s}" if n_s else ""
-        print(f"  Part {part}: {ok} / {n} done ({pct}%){star}")
+        print(f"  Part {part}: {ok} / {n} checks right · {bad} wrong, {empty} not done yet{star}")
+        nxt = f"go to Part {part + 1}" if part + 1 in TITLE else "core lab finished: the ★ and 'Go further'"
+        print("  " + verdict_line(f"Part {part}", ok, n, bad, empty, 0, nxt))
         tot["ok"] += ok
         tot["n"] += n
+        tot["bad"] += bad
+        tot["empty"] += empty
         tot["ok_s"] += ok_s
         tot["n_s"] += n_s
-    pct = round(100 * tot["ok"] / tot["n"]) if tot["n"] else 0
-    print(f"\nOverall: {tot['ok']} / {tot['n']} core steps ({pct}%) {bar(pct)}   ★ {tot['ok_s']} / {tot['n_s']}")
-    if pct == 100:
-        print("All core steps done. Exit ticket on paper, then the ★ and 'Go further' if you have time.")
+    pct = 100 * tot["ok"] // tot["n"] if tot["n"] else 0
+    print(f"\nOverall: {tot['ok']} / {tot['n']} core checks right · {tot['bad']} wrong, {tot['empty']} not done yet "
+          f"{bar(pct)}   ★ {tot['ok_s']} / {tot['n_s']}")
+    print(verdict_line("Overall", tot["ok"], tot["n"], tot["bad"], tot["empty"], 0,
+                       "every core step is right: exit ticket, then the ★ and 'Go further' if you have time"))
     return 0
 
 

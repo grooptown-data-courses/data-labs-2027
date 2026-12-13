@@ -1,5 +1,5 @@
 """Part 5 (stretch, for those who are done) - three open questions. Write your own code; there is no template.
-Answers Q5.1-Q5.3 go in my_answers.py (python check_results.py 5). For (c), read the LAB.md box "Time windows".
+Answers Q5.1-Q5.3 go in my_answers.py (python check_results.py 5). For (c), read the LAB.md box "a Python UDF and a time window" (Part 5).
 
 (a) Parquet vs JSON. Count the rows of data/raw (JSON, flattened) and of data/fmt (Parquet) and time both. Then compute
     the average of one column only. Which format wins, and why (columnar, schema, compression)?  -> Q5.1

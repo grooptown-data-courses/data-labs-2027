@@ -28,7 +28,7 @@ if topic == "velib-stations":
     lab.require(1)
 lab.connect([topic])
 
-# TODO 1.1: make this producer idempotent (one setting: see "You will need" in README.md)
+# TODO 1.1: make this producer idempotent (one setting: see "New words" in README.md)
 producer = lab.Producer({**lab.BASE})
 
 delivered, failed = 0, 0

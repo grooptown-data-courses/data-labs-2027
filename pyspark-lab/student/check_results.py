@@ -4,7 +4,8 @@
     python check_results.py 1      Part 1 only
 
 Read-only: it never changes your files. For each id of LAB.md it prints ✓ (right) or ✗ (wrong or not done yet)
-with a one-line hint, then "Part N: x / y correct (z%)" and an overall %. ★ = optional, counted apart.
+with a one-line hint, then "Part N: x / y checks right · w wrong, e not done yet" and, on a new line,
+"Part N: z% right · ✓ done" or "✗ not done yet: …" (z = right checks only), same for the overall total. ★ = optional, counted apart.
 ↺ = a Part 1 table given by catchup.py (you skipped Part 1 for now): not counted as correct.
 Where the values come from:
   - steps that write a table (1.5, 1.6, 1.7, 2.2, 2.4, 3.3): the Parquet files under data/
@@ -42,8 +43,8 @@ CHECKS = [
     (0, "Q0.5", "jobs of the whole script", ("answer", "Q0.5"), False, "LAB.md Part 0 box 'You will need': one action = at least one job, read.json infers a schema"),
     (1, "Q1.1", "extra column of the inferred schema", ("answer", "Q1.1"), False, "the first line under 'root' in the 1.1 output"),
     (1, "Q1.2", "counters with two spellings", ("answer", "Q1.2"), False, "in the 1.1 output, look for camelCase twins of snake_case fields"),
-    (1, "Q1.3", "why not infer in production", ("answer", "Q1.3"), False, "LAB.md box 'Read modes'; deck slide 40 \"Common pitfalls\" (schema changes between runs)"),
-    (1, "Step 1.2", "files read / unreadable files", ("step", "1.2"), False, "LAB.md box 'Read modes' (deck slide 62 \"Bad records\"): unreadable = _corrupt_record is not null"),
+    (1, "Q1.3", "why not infer in production", ("answer", "Q1.3"), False, "LAB.md box 'Read modes'; deck slide 41 \"Common pitfalls\" (schema changes between runs)"),
+    (1, "Step 1.2", "files read / unreadable files", ("step", "1.2"), False, "LAB.md box 'Read modes' (deck slide 63 \"Bad records\"): unreadable = _corrupt_record is not null"),
     (1, "Q1.4", "FAILFAST", ("answer", "Q1.4"), False, "LAB.md box 'Read modes', or run the experiment of 1.2"),
     (1, "Q1.5", "why PERMISSIVE in a lake", ("answer", "Q1.5"), False, "LAB.md box 'Read modes'"),
     (1, "Step 1.3", "rows after flatten (explode)", ("step", "1.3"), False, "one row per station per readable poll: explode(data.stations)"),
@@ -62,34 +63,34 @@ CHECKS = [
     (1, "Q1.10", "date= folders in fmt", ("answer", "Q1.10"), False, "open data/fmt/stationfeed/station_status in your file explorer"),
     (1, "Q1.11", "smaller on disk", ("answer", "Q1.11"), False, "compare the folder sizes (du -sh data/raw data/fmt)"),
     (2, "Step 2.1", "enriched rows (renting stations)", ("step", "2.1"), False, "inner join with info, then keep is_renting only"),
-    (2, "Q2.3", "why broadcast the station table", ("answer", "Q2.3"), False, "LAB.md hint 2.1; deck slide 43 \"Join strategies\""),
+    (2, "Q2.3", "why broadcast the station table", ("answer", "Q2.3"), False, "LAB.md hint 2.1; deck slide 44 \"Join strategies\""),
     (2, "Step 2.2", "hourly occupancy rows (station x date x hour)", ("table", "occupancy_rows"), False, "groupBy(\"station_id\", \"date\", \"hour\")"),
     (2, "Step 2.3", "emptiest station and its share", ("step", "2.3"), False, "empty_share = round(avg(is_empty), 4), is_empty must be 0/1 (cast int)"),
     (2, "Step 2.4", "24 hours in the profile", ("table", "profile_hours"), False, "groupBy(\"hour\") on the enriched rows"),
     (2, "Step 2.4", "empty_share by hour (tolerance 0.001)", ("table", "profile_empty"), False, "average of is_empty per hour, renting stations only"),
     (2, "Q2.1", "hour with the most empty stations", ("answer", "Q2.1"), False, "read the 2.4 table (empty_share column)"),
     (2, "Q2.2", "the dip around 5-6 a.m.", ("answer", "Q2.2"), False, "Part 3 step 3.6 finds what happens at night"),
-    (2, "Step 2.5", "SQL result identical to the DataFrame one", ("step", "2.5"), False, "same columns, same rounding, same ORDER BY ... LIMIT 10; deck slide 51 \"Spark SQL\""),
-    (2, "Q2.4", "DataFrame vs SQL", ("answer", "Q2.4"), False, "deck slide 51 \"Spark SQL\"; compare top_empty.explain() and top_empty_sql.explain()"),
-    (3, "Step 3.1", "rows with a previous poll (lag)", ("step", "3.1"), False, "LAB.md box 'Window functions' (deck slide 63): lag over partitionBy(station_id).orderBy(polled_at)"),
+    (2, "Step 2.5", "SQL result identical to the DataFrame one", ("step", "2.5"), False, "same columns, same rounding, same ORDER BY ... LIMIT 10; deck slide 52 \"Spark SQL\""),
+    (2, "Q2.4", "DataFrame vs SQL", ("answer", "Q2.4"), False, "deck slide 52 \"Spark SQL\"; compare top_empty.explain() and top_empty_sql.explain()"),
+    (3, "Step 3.1", "rows with a previous poll (lag)", ("step", "3.1"), False, "LAB.md box 'Window functions' (deck slide 64): lag over partitionBy(station_id).orderBy(polled_at)"),
     (3, "Step 3.2", "polls with a change", ("step", "3.2"), False, "bikes != prev_bikes"),
     (3, "Step 3.3", "events by type", ("table", "events"), False, "two F.when: had bikes and now 0, had 0 and now bikes; drop the nulls"),
     (3, "Q3.3", "an event during the outage", ("answer", "Q3.3"), False, "lag() reads the previous ROW, not the previous 5 minutes"),
     (3, "Step 3.4 ★", "empty periods / average minutes", ("step", "3.4"), True, "LAB.md box 'Window functions': lead(), then (t2 - t1) in seconds / 60"),
     (3, "Step 3.5", "holes in the feed (minutes)", ("step", "3.5"), False, "one row per distinct polled_at, lag over Window.orderBy(\"polled_at\"), keep gaps > 7.5 min"),
-    (3, "Q3.1", "No Partition Defined for Window", ("answer", "Q3.1"), False, "LAB.md box 'Window functions'; deck slide 40 \"Common pitfalls\" (one task runs forever)"),
+    (3, "Q3.1", "No Partition Defined for Window", ("answer", "Q3.1"), False, "LAB.md box 'Window functions'; deck slide 41 \"Common pitfalls\" (one task runs forever)"),
     (3, "Q3.2", "the two holes of about 10 minutes", ("answer", "Q3.2"), False, "compare the times with the unreadable files of step 1.2"),
     (3, "Step 3.6 ★", "time of day of the big jumps", ("step", "3.6"), True, "F.abs(bikes - prev_bikes) >= 10, then F.date_format(\"polled_at\", \"HH:mm\")"),
     (3, "Q3.4 ★", "what happens at that time", ("answer", "Q3.4"), True, "who moves 10 bikes at once, at night?"),
-    (4, "Q4.1", "what creates the Exchange", ("answer", "Q4.1"), False, "deck slides 27-28 \"Reading a plan\": Exchange hashpartitioning = rows regrouped by key"),
-    (4, "Q4.2", "PushedFilters", ("answer", "Q4.2"), False, "deck slide 28 \"Reading a plan\" ('done in the reader')"),
-    (4, "Q4.3", "a filter on date", ("answer", "Q4.3"), False, "deck slide 30 \"Partitioning on disk\""),
-    (4, "Q4.4", "tasks reading the Parquet files", ("answer", "Q4.4"), False, "the script prints the partitions of the Parquet read; deck slide 29 \"Partitions\": 1 partition = 1 task"),
-    (4, "Q4.5", "what the cache gives in Q4", ("answer", "Q4.5"), False, "compare 'with cache' with the 2nd run; deck slides 32-33 \"Caching\""),
+    (4, "Q4.1", "what creates the Exchange", ("answer", "Q4.1"), False, "deck slides 29-30 \"Reading a plan\": Exchange hashpartitioning = rows regrouped by key"),
+    (4, "Q4.2", "PushedFilters", ("answer", "Q4.2"), False, "deck slide 30 \"Reading a plan\" ('done in the reader')"),
+    (4, "Q4.3", "a filter on date", ("answer", "Q4.3"), False, "deck slide 32 \"Partitioning on disk\""),
+    (4, "Q4.4", "tasks reading the Parquet files", ("answer", "Q4.4"), False, "the script prints the partitions of the Parquet read; deck slide 31 \"Partitions\": 1 partition = 1 task"),
+    (4, "Q4.5", "what the cache gives in Q4", ("answer", "Q4.5"), False, "compare 'with cache' with the 2nd run; deck slide 34 \"cache() when it pays\""),
     (4, "Q4.6 ★", "why the cache pays in Q5", ("answer", "Q4.6"), True, "Jobs tab: how many jobs scan the JSON files in each round?"),
-    (5, "Q5.1 ★", "JSON vs Parquet", ("answer", "Q5.1"), True, "time both on the same rows; deck slide 30 \"Partitioning on disk\" (Parquet is columnar)"),
-    (5, "Q5.2 ★", "UDF node in the plan", ("answer", "Q5.2"), True, "with_udf.explain(): the node with 'Python' in its name; deck slide 40 \"Common pitfalls\""),
-    (5, "Q5.3 ★", "window with the most bikes returned", ("answer", "Q5.3"), True, "LAB.md box 'Time windows': F.window(\"polled_at\", \"1 hour\")"),
+    (5, "Q5.1 ★", "JSON vs Parquet", ("answer", "Q5.1"), True, "time both on the same rows; deck slide 32 \"Partitioning on disk\" (Parquet is columnar)"),
+    (5, "Q5.2 ★", "UDF node in the plan", ("answer", "Q5.2"), True, "with_udf.explain(): the node with 'Python' in its name; deck slide 41 \"Common pitfalls\""),
+    (5, "Q5.3 ★", "window with the most bikes returned", ("answer", "Q5.3"), True, "LAB.md box 'a Python UDF and a time window' (Part 5): F.window(\"polled_at\", \"1 hour\")"),
 ]
 
 # --------------------------------------------------------------------------------------------- reading values
@@ -172,10 +173,13 @@ def load_answers():
     if not path.exists():
         return {}, "my_answers.py is missing (it comes with the lab: get it again from the kit)"
     try:
-        spec = importlib.util.spec_from_file_location("my_answers", path)
-        mod = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(mod)
-        return dict(getattr(mod, "ANSWERS", {})), None
+        # compiled from the source every run: no __pycache__, so an edit made in the same second
+        # with the same file size is never hidden by stale bytecode (#1014)
+        with open(path, encoding="utf-8") as fh:
+            code = compile(fh.read(), str(path), "exec")
+        mod = {"__name__": "my_answers", "__file__": str(path)}
+        exec(code, mod)
+        return dict(mod.get("ANSWERS", {})), None
     except Exception as exc:                                    # a typo in the file must not hide the other checks
         return {}, f"my_answers.py cannot be read ({type(exc).__name__}: {exc}): fix the line it names"
 
@@ -221,15 +225,38 @@ def answer_ok(given, wanted):
     return any(same(given, w, 0) for w in options)
 
 
+def _n(count, word):
+    return f"{count} {word}" + ("" if count == 1 else "s")
+
+
+def verdict_line(label, right, total, wrong=0, empty=0, given=0, next_step="go on"):
+    """Second progress line (lab rule, Thibaut 2026-12-12): the % counts RIGHT checks only (wrong, not done and
+    given by a catch-up are not right) and says ✓ done only when every check is right."""
+    pct = 100 * right // total if total else 100          # floor: 99.9% never prints as 100%
+    if right >= total:
+        return f"{label}: {pct}% right · ✓ done, {next_step}"
+    todo = []
+    if wrong:
+        todo.append(f"fix the {_n(wrong, 'wrong check')} above (hint printed next to {'it' if wrong == 1 else 'each'})")
+    if empty:
+        todo.append(f"do the {_n(empty, 'check')} not done yet")
+    if given:
+        todo.append(f"redo the {_n(given, 'step')} given by the catch-up (↺) with your own code")
+    rest = total - right - wrong - empty - given
+    if rest > 0:
+        todo.append(f"fix the {_n(rest, 'other check')} marked ✗ above")
+    return f"{label}: {pct}% right · ✗ not done yet: " + "; ".join(todo)
+
+
 def run(parts):
     answers, answers_error = load_answers()
     steps = load_steps()
     if answers_error:
         print(f"!! {answers_error}")
-    totals = {"ok": 0, "n": 0, "ok_star": 0, "n_star": 0}
+    totals = {"ok": 0, "n": 0, "ok_star": 0, "n_star": 0, "bad": 0, "empty": 0, "given": 0}
     for part in parts:
         print(f"\nPart {part}: {TITLE[part]}   ({SCRIPT[part]})")
-        ok = n = ok_star = n_star = 0
+        ok = n = ok_star = n_star = bad = empty = n_given = 0
         for p, cid, label, (kind, key), optional, hint in CHECKS:
             if p != part:
                 continue
@@ -274,23 +301,36 @@ def run(parts):
             else:
                 n += 1
                 ok += good
+                if "↺" in mark:
+                    n_given += 1
+                elif not good and why.startswith("not "):            # not done yet / not answered yet
+                    empty += 1
+                elif not good:
+                    bad += 1
         star = f" · ★ optional: {ok_star} / {n_star}" if n_star else ""
         if n:
-            print(f"  Part {part}: {ok} / {n} correct ({round(100 * ok / n)}%){star}")
+            print(f"  Part {part}: {ok} / {n} checks right · {bad} wrong, {empty} not done yet"
+                  + (f", {n_given} given by the catch-up" if n_given else "") + star)
+            nxt = f"go to Part {part + 1}" if part + 1 in SCRIPT else "core lab finished: try the ★ ones"
+            print("  " + verdict_line(f"Part {part}", ok, n, bad, empty, n_given, nxt))
         else:
             print(f"  Part {part}: optional part{star}")
         totals["ok"] += ok
         totals["n"] += n
+        totals["bad"] += bad
+        totals["empty"] += empty
+        totals["given"] += n_given
         totals["ok_star"] += ok_star
         totals["n_star"] += n_star
     if len(parts) > 1:
         t = totals
         print("\n" + "-" * 78)
-        print(f"Overall: {t['ok']} / {t['n']} correct ({round(100 * t['ok'] / t['n'])}%)"
-              f" · ★ optional: {t['ok_star']} / {t['n_star']}")
-        if t["ok"] == t["n"]:
-            print("Every core step and question is right. Compare your reasoning with ANSWERS.md, then try the ★ ones.")
-        else:
+        print(f"Overall: {t['ok']} / {t['n']} checks right · {t['bad']} wrong, {t['empty']} not done yet"
+              + (f", {t['given']} given by the catch-up" if t["given"] else "")
+              + f" · ★ optional: {t['ok_star']} / {t['n_star']}")
+        print(verdict_line("Overall", t["ok"], t["n"], t["bad"], t["empty"], t["given"],
+                           "the core lab is finished: compare your reasoning with ANSWERS.md, then try the ★ ones"))
+        if t["ok"] != t["n"]:
             print("✗ = wrong or not done yet. Fix the first ✗ of the part you are on; stuck for 5 minutes: hint, then "
                   "ANSWERS.md (open it after you tried), then the teacher.")
         print("-" * 78)

@@ -10,7 +10,8 @@ Read-only: it never changes your files or your warehouse. It reads
     target/compiled/ (it runs the compiled SQL of your tests on the warehouse), logs/dbt.log (PASS / WARN / FAIL);
   - your answers to the questions in my_answers.py (the expected answers are not printed: open ANSWERS.md after
     you tried).
-It ends with "Part N: x / y (z%)" per part and an overall line (Parts 0-3; Part 4 is counted apart).
+It ends each part with "Part N: x / y checks right · n ✗" and, on a new line, "Part N: z% right · ✓ done" or
+"✗ not done yet: …" (z = right checks only), then the same two lines overall (Parts 0-3; Part 4 is counted apart).
 If it says the database is locked: dbt is running, or a tool opened velib.duckdb for writing. Wait or close it.
 """
 import importlib.util
@@ -192,10 +193,13 @@ def load_answers():
     if not path.exists():
         return {}
     try:
-        spec = importlib.util.spec_from_file_location("my_answers", path)
-        mod = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(mod)
-        return dict(getattr(mod, "ANSWERS", {}))
+        # compiled from the source every run: no __pycache__, so an edit made in the same second
+        # with the same file size is never hidden by stale bytecode (#1014)
+        with open(path, encoding="utf-8") as fh:
+            code = compile(fh.read(), str(path), "exec")
+        mod = {"__name__": "my_answers", "__file__": str(path)}
+        exec(code, mod)
+        return dict(mod.get("ANSWERS", {}))
     except Exception as e:                                # noqa: BLE001
         print(f"{RED}my_answers.py has an error, fix it first: {e}{END}")
         return {}
@@ -284,10 +288,22 @@ def c_deps():
 
 # ---------------------------------------------------------------------------------- Part 1: worked example
 def c_seed():
+    if not W.error and "hour_bands" not in W.tables:
+        raise Fail("hour_bands is not built yet: run `dbt seed` first (it creates the table from seeds/hour_bands.csv), "
+                   "then the models that ref() it (or `dbt build`, which runs seeds first)")
     W.need("hour_bands")
     got = W.one(f"select count(*) from {W.T('hour_bands')}")
     if got != 24:
-        raise Fail(f"hour_bands has {got} rows, expected 24: dbt seed")
+        raise Fail(f"hour_bands has {got} rows, expected 24: dbt seed --full-refresh")
+    if TARGET == "bigquery":
+        typ = W.one(f"select data_type from `{GCP_PROJECT}.{DATASET}.INFORMATION_SCHEMA.COLUMNS` "
+                    "where table_name = 'hour_bands' and column_name = 'hour'")
+    else:
+        typ = W.one("select data_type from information_schema.columns "
+                    "where table_name = 'hour_bands' and column_name = 'hour'")
+    if str(typ).upper() not in ("INTEGER", "INT64", "BIGINT", "INT"):
+        raise Fail(f"hour_bands.hour is {typ}, not a whole number: this table was not made by `dbt seed` with "
+                   "seeds/_seeds.yml (column_types). Run `dbt seed --full-refresh`, then `dbt build`")
     return True
 
 
@@ -503,7 +519,8 @@ def c_3a_table():
 def c_3a_yaml():
     node = P.node("model.velib_dbt.mart_station_empty_events")
     if node is None:
-        raise Fail("models/marts/mart_station_empty_events.sql does not exist yet")
+        raise Fail("mart_station_empty_events is not enabled yet: fill the blanks of models/marts/mart_station_empty_events.sql, "
+                   "delete its first line {{ config(enabled = false) }}, then dbt build --select mart_station_empty_events")
     if not (node.get("description") or "").strip():
         raise Fail("add the model to _marts__models.yml with a description:")
     av = [t for t in P.tests_on("mart_station_empty_events") if meta(t)[0] == "accepted_values"
@@ -519,7 +536,8 @@ def c_3a_yaml():
 def c_3b_test():
     node = P.node("test.velib_dbt.warn_feed_gaps")
     if node is None:
-        raise Fail("tests/warn_feed_gaps.sql does not exist yet (or dbt has not parsed it: dbt test)")
+        raise Fail("warn_feed_gaps is not enabled yet: fill the blanks of tests/warn_feed_gaps.sql, delete its first line "
+                   "{{ config(enabled = false) }}, then dbt test --select warn_feed_gaps")
     if str(node["config"].get("severity", "")).lower() != "warn":
         raise Fail("start the file with {{ config(severity = 'warn') }}: holes are real, the test must WARN")
     return True
@@ -528,7 +546,7 @@ def c_3b_test():
 def c_3b_rows():
     node = P.node("test.velib_dbt.warn_feed_gaps")
     if node is None:
-        raise Fail("tests/warn_feed_gaps.sql does not exist yet")
+        raise Fail("warn_feed_gaps is not enabled yet (first line of tests/warn_feed_gaps.sql)")
     n = run_test(node)
     if n != 3:
         raise Fail(f"your test returns {n} row(s), expected 3 (WARN 3): one row per poll that comes more than "
@@ -552,7 +570,8 @@ def unit_tests():
 def c_3c_declared():
     units = unit_tests()
     if not units:
-        raise Fail("no unit_tests: block for int_station_status_checked yet (_intermediate__models.yml)")
+        raise Fail("no unit_tests: block for int_station_status_checked yet: uncomment the skeleton at the end of "
+                   "models/intermediate/_intermediate__models.yml and fill its blanks")
     u = units[0]
     given = {g["input"]: g.get("rows") or [] for g in u.get("given", [])}
     stg = next((rows for k, rows in given.items() if "stg_station_status" in k), [])
@@ -754,8 +773,19 @@ CHECKS = [
 
 
 def bar(done, total, width=20):
-    full = round(width * done / total) if total else 0
+    full = width * done // total if total else 0          # fills with right checks only, full only when all right
     return "█" * full + "░" * (width - full)
+
+
+def verdict_line(label, right, total, next_step):
+    """Second progress line (lab rule, Thibaut 2026-12-12): % of RIGHT checks only (✗ = wrong or not done yet,
+    never right); ✓ done only when every check is right."""
+    pct = 100 * right // total if total else 100          # floor: 99.9% never prints as 100%
+    if right >= total:
+        return f"{label}: {pct}% right · ✓ done, {next_step}"
+    left = total - right
+    return (f"{label}: {pct}% right · ✗ not done yet: fix the {left} ✗ check{'s' if left > 1 else ''} above "
+            f"(what to do is printed next to {'it' if left == 1 else 'each'})")
 
 
 def run_one(fn):
@@ -794,15 +824,19 @@ def main():
         else:
             done, total = sum(options.get(False, [])), len(options.get(False, []))
         score[part] = (done, total)
-        print(f"  Part {part}: {done} / {total} ({round(100 * done / total)}%)  {bar(done, total)}")
+        print(f"  Part {part}: {done} / {total} checks right · {total - done} ✗ (wrong or not done yet)  {bar(done, total)}")
+        nxt = f"go to Part {part + 1}" if part < 4 else "the lab is finished"
+        line = verdict_line(f"Part {part}", done, total, nxt)
+        print("  " + (f"{GREEN}{line}{END}" if done == total else line))
     core = [score[p] for p in range(4) if p in score]
     if core:
         done, total = sum(d for d, _ in core), sum(t for _, t in core)
-        print(f"\n{BOLD}Overall, Parts {', '.join(str(p) for p in range(4) if p in score)}: {done} / {total} "
-              f"({round(100 * done / total)}%)  {bar(done, total)}{END}")
+        label = f"Overall, Parts {', '.join(str(p) for p in range(4) if p in score)}"
+        print(f"\n{BOLD}{label}: {done} / {total} checks right · {total - done} ✗  {bar(done, total)}{END}")
+        print(BOLD + verdict_line(label, done, total, "Part 4 is the next step (ISEP, or when you have time)") + END)
     if 4 in score:
         d, t = score[4]
-        print(f"Part 4 (production patterns: ISEP, or when you finished Part 3): {d} / {t} ({round(100 * d / t)}%)")
+        print(f"Part 4 (production patterns: ISEP, or when you finished Part 3): {d} / {t} checks right · {t - d} ✗")
     print(f"{GREY}Explained answers: ANSWERS.md (open one only after you tried). Telecom: Parts 0-2 in class.{END}")
     return 1 if STRICT and any(d < t for d, t in score.values()) else 0
 

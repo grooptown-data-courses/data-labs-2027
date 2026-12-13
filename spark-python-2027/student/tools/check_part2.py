@@ -1,7 +1,8 @@
 """Self-check of Part 2: reads what your job wrote in usage/velibAnalysis/ and compares it with the reference numbers.
 
     python tools/check_part2.py            (from the student/ folder, venv activated, after the job ran for both days)
-Ends with a progress line "Part 2 (job output): x / y checks passed (z%)". tools/check.py runs it too, with Q1-Q16.
+Ends with "Part 2 (job output): x / y checks right · w wrong, u not reached" and, on a new line,
+"Part 2 (job output): z% right · ✓ done" or "✗ not done yet: …" (z = right checks only). tools/check.py runs it too, with Q1-Q16.
 env: LAKE (default data/datalake)
 """
 import os
@@ -25,17 +26,39 @@ REF = {
 }
 failures = 0
 total = 0
+unreached = 0
+RESULT = (0, 0, 0, 0)  # (right, total, wrong, not done yet), set by main(); read by tools/check.py
+FULL = 16          # checks per day when the three tables exist (a missing table skips its sub-checks)
 
 
-def check(label, cond, hint):
-    global failures, total
+def check(label, cond, hint, exists=False):
+    """exists=True: the check that a table was written; when it fails the table is 'not done yet', not 'wrong'."""
+    global failures, total, unreached
     total += 1
     try:
         ok = bool(cond())
     except Exception:  # a missing column, an empty table...: the check fails, the hint says why
         ok = False
-    failures += not ok
+    if exists and not ok:
+        unreached += 1
+    else:
+        failures += not ok
     print(f"{'OK  ' if ok else 'FAIL'} {label:<62} {'' if ok else '-> ' + hint}")
+
+
+def verdict_line(label, right, total, wrong=0, empty=0, next_step="go on"):
+    """Second progress line (lab rule, Thibaut 2026-12-12): % of RIGHT checks only (wrong and not done/not reached
+    are not right); ✓ done only when every check is right."""
+    pct = 100 * right // total if total else 100          # floor: 99.9% never prints as 100%
+    if right >= total:
+        return f"{label}: {pct}% right · ✓ done, {next_step}"
+    todo = []
+    if wrong:
+        todo.append(f"fix the {wrong} wrong check{'s' if wrong > 1 else ''} above "
+                    f"(hint printed next to {'it' if wrong == 1 else 'each'})")
+    if empty:
+        todo.append(f"do the {empty} check{'s' if empty > 1 else ''} not done yet")
+    return f"{label}: {pct}% right · ✗ not done yet: " + "; ".join(todo)
 
 
 def files(path: Path):
@@ -50,7 +73,7 @@ def main() -> int:
         print(f"===== {day}")
         p1 = USAGE / "StationsMostOftenEmpty" / day
         check(f"StationsMostOftenEmpty/{day} exists, one Parquet file", lambda: len(files(p1)) == 1,
-              "run the job for this day; one file = coalesce(1) in write() (BLANK 5)")
+              "run the job for this day; one file = coalesce(1) in write() (BLANK 5)", exists=True)
         if files(p1):
             df = spark.read.parquet(str(p1))
             check("  columns station_id, polls, empty_polls, empty_pct",
@@ -65,7 +88,7 @@ def main() -> int:
                   f"found {first[0]} / {first[3]}: ORDER BY empty_pct DESC, station_id; ROUND(..., 1)")
         p2 = USAGE / "OccupancyByHour" / day
         check(f"OccupancyByHour/{day} exists, one Parquet file", lambda: len(files(p2)) == 1,
-              "run the job; coalesce(1) (BLANK 5)")
+              "run the job; coalesce(1) (BLANK 5)", exists=True)
         if files(p2):
             df = spark.read.parquet(str(p2))
             check("  columns hour, polls, occupancy_pct, empty_pct",
@@ -81,7 +104,7 @@ def main() -> int:
                   "AVG ignores NULLs: did you divide by NULLIF(bikes + docks, 0)?")
         p3 = USAGE / "StationDailyReport" / day
         check(f"StationDailyReport/{day} exists, one Parquet file", lambda: len(files(p3)) == 1,
-              "run the job; coalesce(1) (BLANK 5)")
+              "run the job; coalesce(1) (BLANK 5)", exists=True)
         if files(p3):
             df = spark.read.parquet(str(p3))
             check(f"  {n_stations} stations (open ones)", lambda: df.count() == n_stations,
@@ -96,14 +119,20 @@ def main() -> int:
                   and df.select("day").distinct().count() == 1,
                   'F.to_date(F.lit(day), "yyyyMMdd") (BLANK 4)')
     spark.stop()
-    done = total - failures
-    pct = round(100 * done / total) if total else 0
-    bar = "█" * round(30 * pct / 100) + "░" * (30 - round(30 * pct / 100))
-    print(f"\nPart 2 (job output): {done} / {total} checks passed ({pct}%) {bar}")
-    print("ALL CHECKS PASSED: your usage layer is ready to be indexed into Elasticsearch (the ELK step of your project)."
-          if failures == 0 else
-          f"\n{failures} check(s) failed: read the hints above, fix, rerun the job for the day, check again.")
-    return 0 if failures == 0 else 1
+    global unreached, RESULT
+    skipped = max(FULL * len(REF) - total, 0)        # sub-checks of a missing table: not reached, not right
+    unreached += skipped
+    done = total - failures - (unreached - skipped)
+    n = total + skipped
+    RESULT = (done, n, failures, unreached)
+    pct = 100 * done // n if n else 0
+    bar = "█" * (30 * pct // 100) + "░" * (30 - 30 * pct // 100)
+    print(f"\nPart 2 (job output): {done} / {n} checks right · {failures} wrong, {unreached} not done yet {bar}")
+    print(verdict_line("Part 2 (job output)", done, n, failures, unreached,
+                       "your usage layer is ready to be indexed into Elasticsearch (the ELK step of your project)"))
+    if failures or unreached:
+        print("Read the hints above, fix, rerun the job for the day, check again.")
+    return 0 if failures == 0 and unreached == 0 else 1
 
 
 if __name__ == "__main__":

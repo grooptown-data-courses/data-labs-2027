@@ -406,7 +406,7 @@ class StudentDaoTest {
 
     // ================================================================== the progress line at the end
 
-    /** Prints "DAO self-test: x / 8 passed" once all the tests have run. */
+    /** Prints "DAO self-test: x / 8 passed …" then "DAO self-test: z% right · ✓ done | ✗ not done yet: …" at the end. */
     static class Summary implements TestWatcher, AfterAllCallback {
         final Map<String, String> result = new TreeMap<>();
 
@@ -435,9 +435,21 @@ class StudentDaoTest {
             });
             if (result.isEmpty()) out.append("  no test ran: read the error above (database not started?)\n");
             int total = Math.max(1, result.size());
-            int filled = (int) Math.round(20.0 * ok / total);
-            out.append(String.format("DAO self-test: %d / %d passed [%s%s] (%d%%) · %d failed · %d not written yet%n",
-                    ok, result.size(), "#".repeat(filled), "-".repeat(20 - filled), Math.round(100.0 * ok / total), ko, todo));
+            int filled = (int) (20 * ok / total);          // the bar fills with passed tests only
+            out.append(String.format("DAO self-test: %d / %d passed [%s%s] · %d failed · %d not written yet%n",
+                    ok, result.size(), "#".repeat(filled), "-".repeat(20 - filled), ko, todo));
+            long pct = 100 * ok / total;                    // passed tests only; floor: 100% only when all pass
+            if (!result.isEmpty() && ok == result.size()) {
+                out.append(String.format("DAO self-test: %d%% right · ✓ done, your DAO passes every test%n", pct));
+            } else {
+                List<String> left = new ArrayList<>();
+                if (ko > 0) left.add("fix the " + ko + " failed test" + (ko > 1 ? "s" : "") + " above (message next to "
+                        + (ko > 1 ? "each" : "it") + ")");
+                if (todo > 0) left.add("write the " + todo + " DAO class" + (todo > 1 ? "es" : "") + " or method"
+                        + (todo > 1 ? "s" : "") + " not written yet (·)");
+                if (left.isEmpty()) left.add("no test ran: read the error above");
+                out.append(String.format("DAO self-test: %d%% right · ✗ not done yet: %s%n", pct, String.join("; ", left)));
+            }
             System.out.println(out);
         }
     }

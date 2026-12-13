@@ -6,6 +6,10 @@
     python load_data.py tickets    [--index velib-tickets] [--pipeline NAME]
 
 Create the index / template / pipeline FIRST (Dev Tools, see LAB.md): this script only sends documents.
+It REFUSES to load into an index that does not exist yet or that Elasticsearch created by itself (dynamic
+mapping), and into velib-status before the 3.6 template exists: it says which step's PUT to run first.
+(An early load would auto-create a plain index with guessed types, and your PUT would then fail with
+resource_already_exists_exception.) Teachers: --no-guard skips the check.
 
 `status` replays the 572 polls of the replay dataset (velib-lab-data.zip, the same data as the PySpark,
 Kafka and Structured Streaming labs) in time order. Every station of every poll becomes one document,
@@ -63,6 +67,60 @@ def station_doc(s: dict) -> dict:
     }
 
 
+# index -> (lab step whose PUT creates it, a field the step maps as keyword: a dynamic mapping makes it text or long)
+STEP_OF = {"velib-stations": ("1.3", "station_id"), "velib-station-ref": ("3.1", "station_id"),
+           "velib-tickets": ("6.1", "ticket_id"), "velib-tickets-sem": ("A.3", "ticket_id")}
+
+
+def refuse(msg: str) -> None:
+    raise SystemExit("NOT LOADED: " + msg)
+
+
+def guard_index(es, index: str) -> None:
+    """Refuse to load into a missing index, or into one that a previous load auto-created (dynamic mapping)."""
+    step, key = STEP_OF.get(index, ("your mapping", "station_id" if "station" in index else "ticket_id"))
+    where = f"step {step} of LAB.md" if step[0].isdigit() else (
+        f"step {step} of advanced/LAB-ADVANCED.md" if step[0] in "ABC" else step)
+    if not es.indices.exists(index=index):
+        refuse(f"the index {index} does not exist yet. PUT first, then load: run the PUT {index} request of "
+               f"{where} in the Kibana Console, then run this command again.")
+    mapping = es.indices.get_mapping(index=index)
+    props = next(iter(mapping.body.values()))["mappings"].get("properties", {})
+    if props and props.get(key, {}).get("type") != "keyword":
+        refuse(f"{index} exists but {key} is mapped as {props.get(key, {}).get('type')!r}, not keyword: the index "
+               f"was most likely auto-created by a load that ran before your PUT (dynamic mapping). Fix: "
+               f"DELETE {index} in the Console, run the PUT {index} request of {where}, then load again.")
+
+
+def guard_status(es, target: str) -> None:
+    """velib-status must be created by the 3.6 template as a DATA STREAM with the cleaning pipeline."""
+    try:
+        t = es.indices.get_index_template(name=target).body["index_templates"][0]["index_template"]
+    except Exception:  # 404: no template with that name
+        t = None
+    if t is None:
+        refuse(f"no index template {target} yet. Do step 3.6 first (PUT _index_template/{target}), then load: "
+               "without it Elasticsearch would create a plain index with guessed types and no pipeline.")
+    settings = t.get("template", {}).get("settings", {}).get("index", {})
+    pipeline = settings.get("default_pipeline")
+    if "data_stream" not in t or not pipeline:
+        refuse(f'the template {target} has no "data_stream": {{}} or no index.default_pipeline: fix it (step 3.6, '
+               "PUT it again), then load.")
+    try:
+        es.ingest.get_pipeline(id=pipeline)
+    except Exception:
+        refuse(f"the template points to the pipeline {pipeline}, which does not exist: do step 3.3 first.")
+    if es.indices.exists(index=target):
+        try:
+            streams = es.indices.get_data_stream(name=target).body.get("data_streams")
+        except Exception:  # 404 on some versions when the name is a plain index
+            streams = []
+        if not streams:     # a plain index answers 200 with an EMPTY list
+            refuse(f"{target} is a plain index, not a data stream: it was auto-created by a load that ran before "
+                   f"the 3.6 template existed. Fix: DELETE {target} in the Console (the template stays), then load "
+                   "again.")
+
+
 def report(results) -> collections.Counter:
     c: collections.Counter = collections.Counter()
     first_errors = []
@@ -86,6 +144,8 @@ def bulk(es, actions):
 
 
 def load_stations(es, a):
+    if not a.no_guard:
+        guard_index(es, a.index)
     data = json.loads(STATIONS_FILE.read_text(encoding="utf-8"))["data"]["stations"]
     acts = ({"_index": a.index, "_id": str(s["station_id"]), "_source": station_doc(s)} for s in data)
     c = bulk(es, acts)
@@ -94,6 +154,8 @@ def load_stations(es, a):
 
 
 def load_station_ref(es, a):
+    if not a.no_guard:
+        guard_index(es, a.index)
     with zipfile.ZipFile(find_zip()) as z:
         name = next(n for n in z.namelist() if n.endswith("station_information.json"))
         data = json.loads(z.read(name))["data"]["stations"]
@@ -104,6 +166,8 @@ def load_station_ref(es, a):
 
 
 def load_status(es, a):
+    if not a.no_guard:
+        guard_status(es, a.target)
     corrupt, polls, docs_sent = [], 0, 0
 
     def actions():
@@ -138,6 +202,8 @@ def load_status(es, a):
 
 
 def load_tickets(es, a):
+    if not a.no_guard:
+        guard_index(es, a.index)
     data = json.loads(TICKETS_FILE.read_text(encoding="utf-8"))["tickets"]
 
     def acts():
@@ -160,6 +226,8 @@ def main() -> None:
     s = sub.add_parser("status"); s.add_argument("--target", default="velib-status")
     s.add_argument("--limit-files", type=int, default=0); s.add_argument("--pipeline")
     s = sub.add_parser("tickets"); s.add_argument("--index", default="velib-tickets"); s.add_argument("--pipeline")
+    for sp in sub.choices.values():
+        sp.add_argument("--no-guard", action="store_true", help="teacher: skip the 'PUT first' checks")
     a = p.parse_args()
     es = labenv.es_client(request_timeout=300)
     {"stations": load_stations, "station-ref": load_station_ref, "status": load_status,

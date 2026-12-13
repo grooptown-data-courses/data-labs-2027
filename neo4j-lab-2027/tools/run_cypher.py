@@ -35,6 +35,15 @@ def stable(text):
     return re.sub(r"([Nn]ode[(<])\d+([)>])", r"\1#\2", text)       # internal node ids in error messages
 
 
+def stable_hits(op, hits):
+    """--no-timing: the db hits of an Expand operator depend on how the store lays out the relationship chains
+    (214,856 then 264,506 for the same query on two installs, fix-637), so print only the order of magnitude
+    ('~1e5'). Every other counter is exact and stable (the 1,527 / 7 / 2 cited in LAB.md)."""
+    if not STABLE or not isinstance(hits, int) or "Expand" not in op or hits < 10:
+        return hits
+    return f"~1e{len(str(hits)) - 1}"
+
+
 def split_statements(text):
     stmts, buf = [], []
     for line in text.splitlines():
@@ -95,7 +104,7 @@ def print_plan(plan, depth=0, profiled=False):
     details = args.get("Details", "")
     extra = ""
     if profiled:
-        extra = f"  rows={plan.get('rows', '?')} dbHits={plan.get('dbHits', '?')}"
+        extra = f"  rows={plan.get('rows', '?')} dbHits={stable_hits(op, plan.get('dbHits', '?'))}"
     else:
         est = args.get("EstimatedRows")
         extra = f"  estRows={est:.0f}" if isinstance(est, (int, float)) else ""

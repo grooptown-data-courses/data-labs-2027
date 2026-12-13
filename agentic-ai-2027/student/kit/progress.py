@@ -1,4 +1,5 @@
-"""Your progress through the lab: one line per TODO of the kit, then a % and a bar.
+"""Your progress through the lab: one line per TODO of the kit, then the counts with a bar and, on a new line,
+the % of green steps only with a verdict (✓ done only when every step is green).
 
     python progress.py          (from kit/, venv active)
 
@@ -46,21 +47,29 @@ def run(test_file: str) -> tuple[int, int, str]:
 
 
 def main() -> int:
-    done = 0
+    done = bad = empty = 0
     print("Agentic AI lab: your progress (offline tests of each step)\n")
     for part, step, test_file, todo in STEPS:
         passed, total, err = run(test_file)
         good = total > 0 and passed == total
         done += good
+        bad += total > 0 and not good
+        empty += total == 0
         tests = f"{passed}/{total} tests" if total else f"tests did not run ({err})"
         print(f"  {'✓' if good else '✗'} Part {part:<3} {step:<32} {tests}" + ("" if good else f"  -> {todo}"))
-    pct = round(100 * done / len(STEPS))
-    print(f"\nProgress: {done} / {len(STEPS)} steps ({pct}%) " + "█" * round(30 * pct / 100)
-          + "░" * (30 - round(30 * pct / 100)))
-    if pct == 100:
-        print("All steps green. Now: python run_evals.py with your own LLM, without and with --context.")
+    n = len(STEPS)
+    pct = 100 * done // n                                  # right (green) steps only; floor: 100 only when all green
+    print(f"\nProgress: {done} / {n} steps green · {bad} with failing tests, {empty} whose tests did not run "
+          + "█" * (30 * pct // 100) + "░" * (30 - 30 * pct // 100))
+    if done == n:
+        print(f"Progress: {pct}% right · ✓ done, now: python run_evals.py with your own LLM, without and with --context")
+    else:
+        todo = ([f"fix the {bad} ✗ step{'s' if bad > 1 else ''} above (what to do is printed next to "
+                 f"{'it' if bad == 1 else 'each'})"] if bad else []) + \
+               ([f"make the tests of {empty} step{'s' if empty > 1 else ''} run (error printed next to "
+                 f"{'it' if empty == 1 else 'each'})"] if empty else [])
+        print(f"Progress: {pct}% right · ✗ not done yet: " + "; ".join(todo))
     return 0
-
 
 if __name__ == "__main__":
     sys.exit(main())

@@ -70,9 +70,9 @@ If `check_env.py` fails, read the `FAIL` line, fix it, run it again. Stuck for m
 You work in the `.py` files of this folder. Each file is cut into steps with `# %%` markers: run the whole file (`python part1_raw_to_fmt.py`) or, if your editor supports it (VS Code, PyCharm), run it cell by cell. Replace each `None  # TODO` with your code; a step still `None` stops the script with a one-line message (no crash), and the steps before it are kept.
 
 ## How you are checked (every step, every question)
-- **Steps** (1.2, 1.3 …, the rows of the tables below): nothing to copy by hand. Steps that write a table are read back from `data/`; steps that only print a number call `record("1.2", …)`, which saves it in `data/lab_results.json`.
+- **Steps** (**Step 1.2**, **Step 1.3** …, one block each below): nothing to copy by hand. Steps that write a table are read back from `data/`; steps that only print a number call `record("1.2", …)`, which saves it in `data/lab_results.json`.
 - **Questions** (ids **Q0.1 … Q5.3**, in bold below and in the comments of the scripts): write your answer in **`my_answers.py`**, next to its id: a number (`200`), the letter of a multiple choice in quotes (`"c"`), or a name in quotes (`"_corrupt_record"`). The choices are written in `my_answers.py`.
-- **After each part, run `python check_results.py`** (Docker: `lab python check_results.py`; one part only: `python check_results.py 1`). It prints ✓ or ✗ for every id, a one-line hint for each ✗ (where the notion is explained: a box of this file or a slide of the course deck), then `Part 1: 14 / 21 correct (67%)` and an overall %. It never prints the answer of a question.
+- **After each part, run `python check_results.py`** (Docker: `lab python check_results.py`; one part only: `python check_results.py 1`). It prints ✓ or ✗ for every id, a one-line hint for each ✗ (where the notion is explained: a box of this file or a slide of the course deck), then two lines per part, `Part 1: 14 / 21 checks right · 3 wrong, 4 not done yet` and `Part 1: 66% right · ✗ not done yet: …` (the % counts right answers only; `Part 1: 100% right · ✓ done, go to Part 2` means the part is finished), and the same two lines for the overall total. It never prints the answer of a question.
 - **`ANSWERS.md`** explains every answer (click an id to open it). Open one **only after you tried**: a wrong guess you correct teaches more than an answer you read. Nothing is graded.
 - ★ = optional (stretch): counted apart, never in the %.
 - **Part 1 not finished and time is running?** Run `python catchup.py 2` (or 3, 4, 5: the part you want to start; Docker: `lab python catchup.py 2`). It asks first, then puts the fmt tables of a reference Part 1 in `data/fmt` (Parquet only, no code); your own tables, if any, are moved to `data/_before_catchup_<time>/`, never deleted. Parts 2–4 offer it themselves when the fmt layer is missing. `check_results.py` then shows those Part 1 tables as **↺ given by catchup.py** (not counted); run `part1_raw_to_fmt.py` later to write your own, it replaces them.
@@ -84,28 +84,44 @@ The slide numbers of this lab are those of the full course deck `pyspark-intro-2
 
 | Full deck | Title | 24-min version |
 |---|---|---|
-| 10 | Vocabulary (job, stage, task) | slide 5 |
-| 13–14 | Predict, then reveal (+ the answer) | hidden slides 28–29 |
-| 22 | Completion problem (emptiest hours) | hidden slide 34 |
-| 27 | ConcepTest: which step creates the Exchange | hidden slide 36 |
-| 28 | Reading a plan | hidden slide 37 (shown slide 14 "Reading a plan · the S13 data" explains the same `Exchange`) |
-| 29 | Partitions | hidden slide 38 |
-| 30 | Partitioning on disk | hidden slide 39 |
-| 32–33 | Caching · cache() when it pays | hidden slides 41–42 |
-| 35 | The lab · raw → fmt → agg | hidden slide 44 |
-| 39 | Spark UI · a reading path | hidden slide 48 |
-| 40 | Common pitfalls | hidden slide 49 |
-| 43 | Join strategies | slide 15 |
-| 51 | Spark SQL | hidden slide 59 |
-| 62 | Bad records: the read mode decides… (lab helper, step 1.2) | hidden slide 70 |
-| 63 | Window functions: lag and lead… (lab helper, Part 3) | hidden slide 71 |
+| 12 | Vocabulary (job, stage, task) | slide 5 |
+| 15–16 | Predict, then reveal (+ the answer) | hidden slides 30–31 |
+| 24 | Completion problem (emptiest hours) | hidden slide 36 |
+| 29 | ConcepTest: which step of this query is the shuffle | hidden slide 38 |
+| 30 | Reading a plan | hidden slide 39 (shown slide 14 "Reading a plan · the S13 data" explains the same `Exchange`) |
+| 31 | Partitions | hidden slide 40 |
+| 32 | Partitioning on disk | hidden slide 41 |
+| 34 | cache() · when it pays | hidden slide 43 |
+| 36 | The lab · raw → fmt → agg | hidden slide 45 |
+| 40 | Spark UI · a reading path | hidden slide 49 |
+| 41 | Common pitfalls | hidden slide 50 |
+| 44 | Join strategies | slide 15 |
+| 52 | Spark SQL | hidden slide 60 |
+| 63 | Bad records: the read mode decides… (lab helper, step 1.2) | hidden slide 71 |
+| 64 | Window functions: lag and lead… (lab helper, Part 3) | hidden slide 72 |
 
 ---
 
-## Part 0 — First look (10 min, `part0_first_look.py`)
-Run the script, read the output, answer the questions in `my_answers.py`. Nothing to code. Keep the Spark UI open (http://localhost:4040, **Jobs** tab) while it waits for Enter.
+## How a step is written
+Every step below gives, in this order: the **Goal** (what we want, in the story), the **New words** (defined before you meet them), what to **Do** (with a code skeleton: replace each `___`, keep the rest as it is) and what **You should see** in the terminal, so you know it worked *before* you run `check_results.py`. The ids (**Step 1.2**, **Q1.4**) are the ones `check_results.py` prints.
 
-> **You will need (course deck: slide 10 "Vocabulary" and slides 13–14 "Predict, then reveal"; slide numbers and titles: [Finding a slide of the deck](#finding-a-slide-of-the-deck)):** a *transformation* (`select`, `filter`, `explode`…) only builds a plan; an *action* (`show`, `count`, `collect`, `write`) runs it as **at least one job**. Reading JSON *without* a schema is also a job: Spark reads the file to guess the schema. With Adaptive Query Execution, an action that needs a shuffle (`count()` after a `filter`) shows as 2 jobs. The Jobs tab lists them in order: match them with the lines of the script.
+## Part 0 — First look (10 min, `part0_first_look.py`)
+Nothing to code: run the script, read its output, answer Q0.1–Q0.5 in `my_answers.py`. Keep the Spark UI open (http://localhost:4040, **Jobs** tab) while the script waits for Enter.
+
+> **You will need (course deck: slide 12 "Vocabulary" and slides 15–16 "Predict, then reveal"; slide numbers and titles: [Finding a slide of the deck](#finding-a-slide-of-the-deck)):** a *transformation* (`select`, `filter`, `explode`…) only builds a plan; an *action* (`show`, `count`, `collect`, `write`) runs it as **at least one job**. Reading JSON *without* a schema is also a job: Spark reads the file to guess the schema. With Adaptive Query Execution, an action that needs a shuffle (`count()` after a `filter`) shows as 2 jobs. The Jobs tab lists them in order: match them with the lines of the script.
+
+**0a · Open one poll file.**
+- *Goal:* see what the operator really sends us every 5 minutes, before we decide what a clean table looks like.
+- *New words:* **poll** = one JSON file, the state of every station at one moment; **schema** = the list of columns and their types; **struct** = a column made of named sub-fields (`data.stations`); **array** = a list of values inside one cell.
+- *Do:* `python part0_first_look.py` (Docker: `lab python part0_first_look.py`). Read the cells of the script next to their output.
+- *You should see:* `Spark 4.… - Spark UI: http://…:4040`, then a schema starting with `root`, with `data` (holding `stations`), `lastUpdatedOther` and `ttl`; then a **one-row** table with `lastUpdatedOther` and `n_stations` (Q0.1); then 5 rows of stations, one column per field, where `num_bikes_available` and `numBikesAvailable` both appear (Q0.4).
+- Answer **Q0.1**, **Q0.2**, **Q0.3**, **Q0.4** below.
+
+**0b · Count the jobs.**
+- *Goal:* link each line of the script to the work Spark really did.
+- *New words:* **job** = the work one action starts, listed in the Jobs tab of the Spark UI; **lazy** = a transformation waits until an action needs its result.
+- *Do:* when the script prints `Look at http://localhost:4040 (Jobs, then SQL/DataFrame tab), then press Enter…`, open the **Jobs** tab, count the jobs, click one to see which line made it. Then press Enter.
+- *You should see:* the line `empty stations in this poll: …` just before the prompt, and a list of *completed* jobs in the UI, the most recent at the top. Their number is Q0.5.
 
 - **Q0.1** How many stations does this one poll contain?
 - **Q0.2** What type is `data.stations`? (multiple choice)
@@ -113,10 +129,12 @@ Run the script, read the output, answer the questions in `my_answers.py`. Nothin
 - **Q0.4** The counters exist twice (`num_bikes_available` / `numBikesAvailable`): which do you keep in a clean table? (multiple choice)
 - **Q0.5** How many jobs does the Jobs tab show for the whole script?
 
-## Part 1 — raw → fmt (45 min, `part1_raw_to_fmt.py`)
-**Goal:** a clean, typed, deduplicated Parquet table of station status, partitioned by day, plus a table of rejected rows.
+Then: `python check_results.py 0` → `Part 0: 5 / 5 checks right · 0 wrong, 0 not done yet` and `Part 0: 100% right · ✓ done, go to Part 1`.
 
-> **You will need: read modes and corrupt records (before step 1.2; course deck: slide 62 "Bad records: the read mode decides what Spark does with them", a lab-helper slide after the references, hidden in the 24-min file).** When the JSON reader meets a record it cannot parse (here: a truncated file), its `mode` decides:
+## Part 1 — raw → fmt (45 min, `part1_raw_to_fmt.py`)
+**Goal of the part:** a clean, typed, deduplicated Parquet table of station status, partitioned by day, plus a table of rejected rows. Fill the `None  # TODO` of `part1_raw_to_fmt.py` one step at a time, and run the script again after each one: it stops with a one-line message at the first TODO still empty, so you always see how far you are.
+
+> **You will need: read modes and corrupt records (before step 1.2; course deck: slide 63 "Bad records: the read mode decides what Spark does with them", a lab-helper slide after the references, hidden in the 24-min file).** When the JSON reader meets a record it cannot parse (here: a truncated file), its `mode` decides:
 > `PERMISSIVE` (the default) keeps going and puts the raw text of the bad record into a string column, `_corrupt_record`, with nulls in the other columns; `DROPMALFORMED` drops it silently; `FAILFAST` stops the job with an error.
 > With an explicit schema, the column must be **in the schema** (`STATUS_SCHEMA` of `common.py` has it). `columnNameOfCorruptRecord` only renames it. Example:
 > ```python
@@ -127,18 +145,81 @@ Run the script, read the output, answer the questions in `my_answers.py`. Nothin
 > ```
 > Spark refuses a query that reads *only* `_corrupt_record` from the JSON files: the `.cache()` (already in the script) avoids it.
 
+**Step 1.1 · Let Spark guess the schema of all the files.**
+- *Goal:* see why a data platform never lets the engine guess the structure of its input.
+- *New words:* **schema inference** = Spark reads the files once just to guess columns and types (`spark.read.json(path)` without `.schema(...)`); **`recursiveFileLookup`** = read the files of every sub-folder (one per day here).
+- *Do:* nothing to write: run the script and read the first schema it prints. Notice how long it takes before anything appears.
+- *You should see:* a long schema starting with `root`; its **first** line is a column that no poll file contains (Q1.1), and some counters appear twice, in two spellings (Q1.2). Then the script stops at `>>> TODO 1.2 is still empty`.
+
+**Step 1.2 · Read with the given schema; find the unreadable files.**
+- *Goal:* read the 572 polls with the schema *we* decided, and find the files the reader could not parse instead of crashing or losing them silently.
+- *New words:* **`_corrupt_record`** = the column where `PERMISSIVE` mode puts a record it cannot parse (box above); **`_metadata.file_path`** = a hidden column that tells which file each row comes from (here renamed `source_file`); **`distinct()`** = keep one copy of each value.
+- *Do:* in TODO 1.2, replace the two `None`:
+  ```python
+  n_files = raw.select("source_file").___().count()            # how many different files were read
+  corrupt = raw.filter(F.col("_corrupt_record").___())          # the rows of the unreadable files
+  ```
+  Then the experiment of Q1.4: add `.option("mode", "FAILFAST")` after `.schema(STATUS_SCHEMA)`, run, read the error, **remove it**.
+- *You should see:* `files read: 572 | unreadable files: 2`, `[lab] step 1.2 recorded: [572, 2]`, then a table with the 2 file paths (one on 16/11 at 08:35, one on 17/11 at 05:35).
+
+**Step 1.3 · Flatten: one row per station per poll, with clean names and types.**
+- *Goal:* turn "one file = one big array" into a table with one row per (poll, station), only the snake_case counters, booleans for the 0/1 flags and real timestamps.
+- *New words:* **`F.explode(array)`** = one output row per element of the array (given in the script); **`s.field`** = a sub-field of the struct `s`; **`.alias("name")`** = the name of the new column (without it Spark calls it `(s.is_renting = 1)` and Part 2 cannot find `is_renting`); **epoch seconds** = a time written as seconds since 1970-01-01 (`last_reported`), turned into a timestamp by `F.timestamp_seconds(...)`.
+- *Do:* one line per TODO 1.3, on this model (the first one is complete, copy its shape):
+  ```python
+  bikes            = F.col("s.num_bikes_available").alias("bikes")
+  docks            = F.col("s.___").alias("docks")
+  is_installed     = (F.col("s.is_installed") == ___).alias("is_installed")   # a comparison gives a boolean
+  is_renting       = ___                                                      # same shape, field is_renting
+  is_returning     = ___                                                      # same shape, field is_returning
+  last_reported_at = F.timestamp_seconds("s.___").alias("___")
+  ```
+- *You should see:* `rows after flatten: 114000` and `[lab] step 1.3 recorded: 114000` (570 readable polls × 200 stations).
+
+**Step 1.4 · Remove the duplicates of the retries.**
+- *Goal:* when the feed retries, the same poll arrives twice; a clean table keeps it once.
+- *New words:* **retry** = the sender sends a file again because it did not get an answer, so the file is there twice; **`dropDuplicates([cols])`** = keep one row for each combination of the listed columns.
+- *Do:* a poll **of a station** is identified by two columns: which ones?
+  ```python
+  status = status.dropDuplicates([___, ___])
+  ```
+- *You should see:* `duplicates removed: 2400` (12 retried files × 200 stations).
+
+**Step 1.5 · Write the station reference data (given).**
+- *Goal:* store the station list (name, capacity…) in `fmt` too: Steps 1.6 and Part 2 join with it.
+- *New words:* **reference data** = a small, slowly changing table that describes the things the facts talk about (here the 198 known stations).
+- *Do:* nothing to write: the cell runs once your TODOs above are filled.
+- *You should see:* nothing printed; a folder `data/fmt/stationfeed/station_information/` appears (198 rows, checked by `check_results.py`).
+
 > **You will need: one reason per row (step 1.6).** `F.when(c1, "r1").when(c2, "r2").when(c3, "r3")` is an *if / elif*: the **first** true condition wins, and a row that matches none gets `null` (no `.otherwise`). A **left** join keeps every status row; when the station is missing from `info`, its `capacity` is `null`: test it with `F.col("capacity").isNull()`. An inner join would silently drop those rows.
 
-| Step | What you do | Checkpoint |
-|---|---|---|
-| 1.1 | Let Spark infer the schema of all raw files. Observe. | a surprising extra column |
-| 1.2 | Read with the given schema. Find the unreadable files. | **572 files** read, **2 unreadable** |
-| 1.3 | `explode` the array of stations, rename, cast, build booleans and timestamps. | **114,000** rows |
-| 1.4 | Remove duplicates. A poll of a station is identified by …? | **2,400** duplicates removed |
-| 1.5 | Write the station reference data to `fmt` (given). | |
-| 1.6 | Join with the reference data and give each bad row **one** reason, in this order: `unknown_station`, `negative_value`, `over_capacity`. | **1,116 / 18 / 14** rows |
-| 1.6b | No row of the dataset breaks two rules: run your rules on 3 hand-made rows (given), then with the first two rules swapped. Which row changes reason? | row 1 changes |
-| 1.7 | Write the valid rows as Parquet, partitioned by `date`. | **110,452** rows; 287 polls on 2026-11-16, 271 on 2026-11-17 |
+**Step 1.6 · Give each bad row one reason, and keep it.**
+- *Goal:* separate the rows we can trust from the ones we cannot, **without deleting** the bad ones: each rejected row gets one reason, in this order: `unknown_station`, `negative_value`, `over_capacity`.
+- *New words:* **validation rule** = a condition a valid row must meet; **reject reason** = the name of the first rule a row breaks; **quarantine** = the table of rejected rows (`data/fmt/.../rejected`), kept for the people who will fix the source; **left join** (box above).
+- *Do:* TODO 1.6, three `.when` in the order above (the left join and the split into `valid` / `rejected` are given):
+  ```python
+  reason = (F.when(F.col("capacity").___(), "unknown_station")
+            .when((F.col("bikes") < 0) | (___), "negative_value")
+            .when(___, "over_capacity"))                       # more bikes than the station can hold
+  ```
+- *You should see:* a 3-row table `negative_value 18`, `over_capacity 14`, `unknown_station 1116` (sorted by name), then the first toy table of 1.6b.
+
+**Step 1.6b · Swap two rules: does the order matter?**
+- *Goal:* no row of the dataset breaks two rules at once, so test on 3 hand-made rows (given in `toy`) what the order of the rules changes.
+- *New words:* **toy rows** = a tiny DataFrame written by hand to test a rule on a case the real data does not contain.
+- *Do:* TODO 1.6b: `swapped` = a copy of your `reason` with its first two `.when(...)` lines exchanged (`negative_value` first). The script prints the toy rows with `reason`, then with `swapped`.
+- *You should see:* two tables of 3 rows (`station_id` 1, 2, 3) and `[lab] step 1.6b recorded: [...]`. Exactly **one** row has a different `reject_reason` in the second table: that is Q1.6. Think about which team fixes each kind of error (Q1.7).
+
+**Step 1.7 · Write the valid rows as Parquet, partitioned by day.**
+- *Goal:* the clean `fmt` table Parts 2–4 read: valid rows only, one folder per day.
+- *New words:* **Parquet** = a columnar, compressed file format with its schema inside; **`partitionBy("date")`** = one sub-folder `date=2026-11-16/` per value, so a query on one day opens one folder; **`mode("overwrite")`** = replace the table if it exists (the script can be run again); **`repartition("date")`** = one task per day before writing, so one file per day instead of many small ones.
+- *Do:* in place of the comment `# TODO 1.7` (before the line that writes `rejected`), write:
+  ```python
+  (valid.withColumn("date", F.to_date(___))
+        .repartition("date")
+        .write.mode(___).partitionBy(___).parquet(FMT_STATUS))
+  ```
+- *You should see:* `fmt rows: 110452`, then a table `2026-11-16 | 287 | 56808` and `2026-11-17 | 271 | 53644` (date, polls, rows). In your file explorer: `data/fmt/stationfeed/station_status/date=…` folders (Q1.10).
 
 <details><summary>Hints (open only if you are stuck)</summary>
 
@@ -163,16 +244,80 @@ Run the script, read the output, answer the questions in `my_answers.py`. Nothin
 - **Q1.10** (step 1.7) How many `date=…` folders are in `data/fmt/stationfeed/station_status`?
 - **Q1.11** (step 1.7) Which is smaller on disk, `data/raw` (JSON) or `data/fmt` (Parquet)?
 
-## Part 2 — fmt → agg (25 min, `part2_fmt_to_agg.py`)
-**Goal:** answer the operator's questions with joins and aggregations, then write the same question in SQL.
+Then: `python check_results.py 1` → `Part 1: 21 / 21 checks right · 0 wrong, 0 not done yet` and `Part 1: 100% right · ✓ done, go to Part 2`.
 
-| Step | What you do | Checkpoint |
-|---|---|---|
-| 2.1 | Join status with station names and capacities; keep **renting** stations only; add `hour`, `fill_rate`, `is_empty`. | **109,083** rows |
-| 2.2 | Hourly occupancy per station and day, written to `agg`. | **9,384** rows |
-| 2.3 | The 10 stations empty most often. | #1: **Victor Cousin - Cujas**, 22.94% of polls |
-| 2.4 | For each hour of the day: average fill rate, share of empty and of full stations. | busiest empty hour: **hour 9** (10.2%) |
-| 2.5 | Rewrite 2.3 in SQL on a temp view. | `True` printed |
+## Part 2 — fmt → agg (25 min, `part2_fmt_to_agg.py`)
+**Goal of the part:** answer the operator's questions with joins and aggregations, then write the same question in SQL.
+
+> **You will need (course deck):** `F.broadcast(small_df)` in a join (slide 44 "Join strategies"), `F.hour("polled_at")` (slide 24 "Completion problem"), SQL on a temp view with `df.createOrReplaceTempView("name")` then `spark.sql("SELECT …")` (slide 52 "Spark SQL"). A boolean is not a number: average `(F.col("bikes") == 0).cast("int")`, not the boolean itself.
+
+**Step 2.1 · Enrich the status rows with the station names and capacities.**
+- *Goal:* one table that has, on every poll of a renting station, its name, its capacity, the hour, how full it is and whether it is empty.
+- *New words:* **enrich** = add columns taken from another table with a join; **broadcast join** = the small table is copied whole to every executor, so the big one does not move (no shuffle for the join); **renting** = the station lends bikes (`is_renting`); a closed station with 0 bikes is not an "empty station" problem; **fill rate** = bikes / capacity (0 = empty, 1 = full).
+- *Do:* replace the `None` of TODO 2.1 (the comments of the script say the same):
+  ```python
+  enriched = (
+      status.join(F.broadcast(___), "station_id")
+      .filter(F.col(___))                                        # renting stations only
+      .withColumn("hour", F.hour(___))
+      .withColumn("fill_rate", F.col(___) / F.col(___))
+      .withColumn("is_empty", (F.col("bikes") == 0).cast(___))   # 1 if empty, else 0
+  )
+  ```
+- *You should see:* `enriched rows: 109083` (110,452 minus the polls of closed stations).
+
+**Step 2.2 · Hourly occupancy of every station, every day.**
+- *Goal:* a table the operator's dashboard can read directly: one row per station, day and hour.
+- *New words:* **`groupBy(...).agg(...)`** = one output row per group, each column of `agg` computed over the rows of that group; **agg layer** = tables that answer a question, written to `data/agg/`.
+- *Do:* TODO 2.2:
+  ```python
+  occupancy = enriched.groupBy("station_id", "date", "hour").agg(
+      F.count("*").alias("polls"),
+      F.round(F.avg(___), 3).alias("avg_fill_rate"),
+      F.___("bikes").alias("min_bikes"),
+      F.___("is_empty").alias("empty_polls"),                    # how many polls of this hour were empty
+  )
+  ```
+- *You should see:* `station-hours: 9384`, then 5 rows starting with `6296 | 2026-11-16 | 0 | 12 | 0.735 | 25 | 0`.
+
+**Step 2.3 · The 10 stations that are empty most often.**
+- *Goal:* the first list the operator asked for: where do users find no bike?
+- *New words:* **empty share** = the share of a station's polls with 0 bike = the average of `is_empty`; **tie-break** = a second sort column (`station_id`) so equal shares always come out in the same order.
+- *Do:* TODO 2.3, columns `station_id, name, polls, empty_share`:
+  ```python
+  top_empty = (enriched.groupBy("station_id", ___)
+               .agg(F.count("*").alias("polls"), F.round(F.avg(___), 4).alias("empty_share"))
+               .orderBy(F.desc(___), "station_id")
+               .limit(___))
+  ```
+- *You should see:* a 10-row table whose first row is **Victor Cousin - Cujas**, 558 polls, `0.2294`; second **Édouard Vaillant - Place Jean Jaurès**, `0.1918`; then `[lab] step 2.3 recorded: ['Victor Cousin - Cujas', 0.2294]`.
+
+**Step 2.4 · The daily rhythm of the network.**
+- *Goal:* for each hour of the day, over the whole network and both days: average fill rate, share of empty polls, share of full polls.
+- *New words:* **full** = no free dock left (`docks == 0`): a user cannot return a bike there.
+- *Do:* TODO 2.4, columns `hour, avg_fill_rate, empty_share, full_share`, rounded to 4 decimals:
+  ```python
+  rhythm = (enriched.withColumn("is_full", (F.col(___) == 0).cast("int"))
+            .groupBy(___)
+            .agg(F.round(F.avg("fill_rate"), 4).alias("avg_fill_rate"),
+                 F.round(F.avg(___), 4).alias("empty_share"),
+                 F.round(F.avg(___), 4).alias("full_share")))
+  ```
+- *You should see:* 24 rows, hours 0 to 23; the first one is `0 | 0.4273 | 0.0266 | 0.0305`. Read the `empty_share` column from top to bottom for Q2.1 and Q2.2.
+
+**Step 2.5 · The same question as 2.3, in SQL.**
+- *Goal:* see that SQL and the DataFrame API are two ways to write the same query for the same engine.
+- *New words:* **temp view** = a name given to a DataFrame so SQL can read it (`enriched.createOrReplaceTempView("enriched")`, given); **`spark.sql(...)`** = run a SQL query, get a DataFrame back.
+- *Do:* write the query of TODO 2.5 (same columns, same rounding, same order):
+  ```sql
+  SELECT station_id, name, COUNT(*) AS polls, ROUND(AVG(___), 4) AS empty_share
+  FROM enriched
+  GROUP BY ___
+  ORDER BY ___ DESC, station_id
+  LIMIT ___
+  ```
+  Then compare `top_empty.explain()` and `top_empty_sql.explain()` (Q2.4).
+- *You should see:* `SQL result identical to the DataFrame one: True`.
 
 <details><summary>Hints</summary>
 
@@ -181,18 +326,18 @@ Run the script, read the output, answer the questions in `my_answers.py`. Nothin
 - 2.5: `SELECT ... FROM enriched GROUP BY ... ORDER BY ... LIMIT 10`.
 </details>
 
-> **You will need (course deck):** `F.broadcast(small_df)` in a join (slide 43 "Join strategies"), `F.hour("polled_at")` (slide 22 "Completion problem"), SQL on a temp view with `df.createOrReplaceTempView("name")` then `spark.sql("SELECT …")` (slide 51 "Spark SQL"). A boolean is not a number: average `(F.col("bikes") == 0).cast("int")`, not the boolean itself.
-
 **Questions** (answer in `my_answers.py`):
 - **Q2.1** (step 2.4) Which hour of the day has the highest `empty_share`?
 - **Q2.2** (step 2.4) Why is there a dip of empty stations around 5–6 a.m.? (multiple choice)
 - **Q2.3** (step 2.1) Why broadcast the station table in the join? (multiple choice)
 - **Q2.4** (step 2.5) What is the difference, for Spark, between the DataFrame version and the SQL version? (multiple choice)
 
-## Part 3 — Empty-station events (30 min, `part3_empty_events.py`)
-This is the **batch version of tomorrow's Kafka lab**: Kafka lab script 2 (*what changed?*) and script 3 (*became empty / no longer empty*), but on files with window functions.
+Then: `python check_results.py 2` → `Part 2: 10 / 10 checks right · 0 wrong, 0 not done yet` and `Part 2: 100% right · ✓ done, go to Part 3`.
 
-> **You will need: window functions (course deck: slide 63 "Window functions: lag and lead read the previous and the next row", a lab-helper slide after the references, hidden in the 24-min file; slide 35 "The lab · raw → fmt → agg" names them).** A window function computes a value for each row from *other rows of the same group*, without collapsing the rows like `groupBy` does.
+## Part 3 — Empty-station events (30 min, `part3_empty_events.py`)
+**Goal of the part:** turn polls into **events** (a station became empty, it has bikes again) and find the holes of the feed. This is the **batch version of tomorrow's Kafka lab**: Kafka lab script 2 (*what changed?*) and script 3 (*became empty / no longer empty*), but on files with window functions.
+
+> **You will need: window functions (course deck: slide 64 "Window functions: lag and lead read the previous and the next row", a lab-helper slide after the references, hidden in the 24-min file; slide 36 "The lab · raw → fmt → agg" names them).** A window function computes a value for each row from *other rows of the same group*, without collapsing the rows like `groupBy` does.
 > ```python
 > from pyspark.sql import Window
 > w = Window.partitionBy("station_id").orderBy("polled_at")         # one group per station, in time order
@@ -201,17 +346,77 @@ This is the **batch version of tomorrow's Kafka lab**: Kafka lab script 2 (*what
 > ```
 > - `lag` / `lead` read the previous / next **row**, whatever the time between them.
 > - Minutes between two timestamps: `(F.col("t2").cast("long") - F.col("t1").cast("long")) / 60` (a timestamp cast to `long` = seconds).
-> - `Window.orderBy(...)` **without** `partitionBy` puts all rows in one partition, so one task does all the work; Spark warns `No Partition Defined for Window operation!` (deck slide 40 "Common pitfalls").
+> - `Window.orderBy(...)` **without** `partitionBy` puts all rows in one partition, so one task does all the work; Spark warns `No Partition Defined for Window operation!` (deck slide 41 "Common pitfalls").
 > - For 3.6: `F.abs(x)` = absolute value, `F.date_format("polled_at", "HH:mm")` = time of day as text.
 
-| Step | What you do | Checkpoint |
-|---|---|---|
-| 3.1 | `lag()` over each station ordered by time: the previous number of bikes. | **108,886** rows |
-| 3.2 | Keep the polls where the number of bikes changed. | **24,268** changes |
-| 3.3 | Label `became_empty` / `no_longer_empty`; write to `agg`. | **784 / 770** events |
-| 3.4 ★ | How long does a station stay empty? (`lead()`) | **768** periods, average **34.6** min |
-| 3.5 | Find the holes in the feed (a poll every 5 min…). | **3** holes: ≈ 10, 85 and ≈ 10 minutes (polls are not exactly 5 min apart) |
-| 3.6 ★ | A truck rebalances the stations once a day: at what time? | one time of day stands out |
+**Step 3.1 · The previous poll of each station.**
+- *Goal:* put, next to each poll, the number of bikes the same station had at its previous poll.
+- *New words:* **window** = the group and the order a window function looks at (`w` is given: per station, by time); **`F.lag(col)`** = the value of `col` on the previous row of the window (box above).
+- *Do:* TODO 3.1, columns `station_id, polled_at, bikes, prev_bikes`; drop the first poll of each station (it has no previous one):
+  ```python
+  with_prev = (status.select("station_id", "polled_at", "bikes", F.lag(___).over(w).alias("prev_bikes"))
+                     .filter(F.col("prev_bikes").___()))
+  ```
+- *You should see:* `rows with a previous poll: 108886`.
+
+**Step 3.2 · Keep the polls where something changed.**
+- *Goal:* the batch twin of the Kafka lab's "what changed?": most polls repeat the previous one, the interesting rows are the changes.
+- *New words:* **change** = a poll whose `bikes` differs from `prev_bikes`.
+- *Do:* TODO 3.2: `changes = with_prev.filter(___ != ___)`.
+- *You should see:* `polls with a change: 24268 of 108886`, then the 5 stations that change most (first: `85152599 | 299`).
+
+**Step 3.3 · Label the events and write them to agg.**
+- *Goal:* the operator's alert list: when did a station *become* empty, when did it have bikes again?
+- *New words:* **event** = a row that says something happened at a moment (`became_empty`, `no_longer_empty`), as opposed to a **state** (how many bikes now).
+- *Do:* TODO 3.3, columns `station_id, polled_at, event`:
+  ```python
+  events = (with_prev
+            .withColumn("event", F.when((F.col("prev_bikes") > 0) & (___), "became_empty")
+                                  .when(___, "no_longer_empty"))
+            .filter(F.col("event").___())                    # polls with no event get null: drop them
+            .select("station_id", "polled_at", "event"))
+  ```
+- *You should see:* a 2-row table `became_empty | 784` and `no_longer_empty | 770`; the events are written to `data/agg/`.
+
+**Step 3.4 ★ · How long does a station stay empty?**
+- *Goal:* pair each `became_empty` with the next event of the same station and measure the time in between.
+- *New words:* **`F.lead(col)`** = the value of `col` on the **next** row of the window (the mirror of `lag`); **empty period** = from `became_empty` to the next `no_longer_empty` (a period still open at the end of the data is not counted).
+- *Do:* TODO 3.4, two numbers:
+  ```python
+  w_ev = Window.partitionBy("station_id").orderBy("polled_at")
+  durations = (events.withColumn("next_event", F.lead("event").over(w_ev))
+                     .withColumn("next_at", F.lead(___).over(w_ev))
+                     .filter((F.col("event") == "became_empty") & (F.col("next_event") == ___))
+                     .withColumn("minutes_empty", (F.col("next_at").cast("long") - F.col(___).cast("long")) / 60))
+  row = durations.agg(F.count("*").alias("n"), F.round(F.avg("minutes_empty"), 1).alias("avg")).first()
+  n_periods, avg_minutes = row["n"], row["avg"]
+  ```
+- *You should see:* `[lab] step 3.4 recorded: [768, 34.6]` (768 periods, 34.6 minutes on average).
+
+**Step 3.5 · Where did the data go? The holes of the feed.**
+- *Goal:* a poll should come every 5 minutes: find every poll that came more than 7.5 minutes after the previous one, whatever the station.
+- *New words:* **hole (gap)** = a time where the feed sent nothing; **jitter** = the few seconds by which polls are late or early (so not exactly 5 min apart); a window **without `partitionBy`** = all rows in one task (Spark warns you: read the warning, it is Q3.1).
+- *Do:* TODO 3.5, one row per hole with a column `gap_minutes`:
+  ```python
+  polls = status.select("polled_at").___()                    # one row per poll time
+  w_all = Window.orderBy("polled_at")                          # no partitionBy, on purpose
+  gaps = (polls.withColumn("prev_poll", F.lag(___).over(w_all))
+               .withColumn("gap_minutes", (F.col(___).cast("long") - F.col(___).cast("long")) / 60)
+               .filter(F.col("gap_minutes") > ___))
+  ```
+- *You should see:* the warning `WARN WindowExec: No Partition Defined for Window operation! Moving all data to a single partition…` (printed several times), then 3 rows: `2026-11-16 08:40:14` (≈ 10.0 min), `2026-11-17 03:30:12` (84.95 min), `2026-11-17 05:40:14` (≈ 9.9 min); `[lab] step 3.5 recorded: [10, 10, 85]`.
+
+**Step 3.6 ★ · Find the rebalancing truck.**
+- *Goal:* a normal poll moves a few bikes at most; a truck moves 10 or more at once. At what time of day does it come?
+- *New words:* **rebalancing** = the operator moves bikes by truck from full stations to empty ones; **jump** = a change of 10 bikes or more between two polls of a station.
+- *Do:* TODO 3.6, a `"HH:mm"` string:
+  ```python
+  jumps = with_prev.filter(F.abs(___) >= 10)
+  by_time = (jumps.groupBy(F.date_format("polled_at", "HH:mm").alias("time_of_day")).count()
+                  .orderBy(F.desc("count"), "time_of_day"))
+  truck_time = by_time.first()[___]
+  ```
+- *You should see:* `[lab] step 3.6 recorded: …` with one time of day; `by_time.show(5)` (add it) shows that this time has several dozen jumps, far more than any other.
 
 <details><summary>Hints</summary>
 
@@ -228,8 +433,34 @@ This is the **batch version of tomorrow's Kafka lab**: Kafka lab script 2 (*what
 - **Q3.3** (step 3.3) A station became empty *during* the 85-minute outage: what does your events table show? (multiple choice)
 - **Q3.4 ★** (step 3.6) What happens at the time of day you found? (multiple choice)
 
+Then: `python check_results.py 3` → `Part 3: 7 / 7 checks right · 0 wrong, 0 not done yet · ★ optional: 3 / 3` and `Part 3: 100% right · ✓ done, go to Part 4`.
+
 ## Part 4 — What did Spark just do? (10 min, `part4_understand.py`)
-Run it, look at the plan and at the Spark UI, answer in `my_answers.py`: shuffle (`Exchange`), filters, partitions and tasks, caching. The course deck explains each notion: reading a plan (slides 27–28 "ConcepTest" + "Reading a plan"), partitions and tasks (slides 10 "Vocabulary", 29 "Partitions"), partitioning on disk (slide 30 "Partitioning on disk"), cache (slides 32–33 "Caching" + "cache() · when it pays"), the Spark UI (slide 39 "Spark UI · a reading path").
+**Goal of the part:** read what Spark really did for the "top empty stations" query: the plan, the shuffle, the tasks, the cache. Nothing to code: run `python part4_understand.py`, read the output and the Spark UI, answer Q4.1–Q4.6 in `my_answers.py`. The course deck explains each notion: reading a plan (slides 29–30 "ConcepTest" + "Reading a plan"), partitions and tasks (slide 12 "Vocabulary", 31 "Partitions"), partitioning on disk (slide 32 "Partitioning on disk"), cache (slide 34 "cache() · when it pays", after the vote of slide 33), the Spark UI (slide 40 "Spark UI · a reading path").
+
+**4a · Read the plan.**
+- *Goal:* find, in the plan Spark prints, where it reads the files, where it joins, and where rows travel between machines.
+- *New words:* **physical plan** = the steps Spark will really run, printed by `explain()` (read it from the bottom up); **`Exchange hashpartitioning`** = a **shuffle**: rows are regrouped by key across partitions; **`PushedFilters`** = filters handed to the Parquet reader; **`PartitionFilters`** = filters on the `date=` folders, so whole folders are skipped.
+- *Do:* read the `== Physical Plan ==` the script prints. Then, in the script, add `.filter("date = '2026-11-16'")` before the join in `top`, run again and compare.
+- *You should see:* lines with `FileScan parquet`, `BroadcastHashJoin`, `Exchange hashpartitioning(...)`, `HashAggregate` and `TakeOrderedAndProject`; after your filter, a non-empty `PartitionFilters: [...]` on the scan line. Answer **Q4.1**, **Q4.2**, **Q4.3**.
+
+**4b · Partitions, stages and tasks.**
+- *Goal:* link the number of files of the fmt table to the number of tasks Spark runs.
+- *New words:* **partition** = one slice of the data, handled by one **task**; **stage** = a group of tasks that run without a shuffle in between; **`spark.sql.shuffle.partitions`** = the number of partitions after a shuffle (8 in this lab, 200 by default).
+- *Do:* read the two `partitions…` lines, then open http://localhost:4040 → **Jobs** → a job of `top.collect()` → its stages.
+- *You should see:* `partitions of the Parquet read: …` (Q4.4), `shuffle partitions setting   : 8`, `1st run (no cache, includes warm-up): …s` and `2nd run (no cache, warm): …s` (the 2nd is faster, and one of its stages is *skipped*).
+
+**4c · Cache: does it pay here?**
+- *Goal:* measure what `cache()` gives on this small query, compared with the 2nd run (not the 1st, which pays the warm-up).
+- *New words:* **cache** = keep a DataFrame in memory after the first action that computes it; the **Storage** tab of the Spark UI shows its size.
+- *Do:* read `with cache: …s`, compare with `2nd run`, open the **Storage** tab. Answer **Q4.5**.
+- *You should see:* `with cache: …s`, close to the 2nd run (times vary from one laptop to another).
+
+**4d ★ · A case where the cache pays.**
+- *Goal:* three questions asked one after the other on a DataFrame that is costly to rebuild (Part 1 in a nutshell: read all the JSON, explode, deduplicate, join).
+- *Do:* wait ≈ 20 s, read the four `3 questions, …` lines, count in the Jobs tab how many jobs scan the JSON files in each round. Answer **Q4.6 ★**. Then press Enter in the terminal to stop Spark.
+- *You should see:* four lines `3 questions, no cache, 1st round …`, `… no cache, 2nd round …`, `… cached, 1st round …`, `… cached, 2nd round …`: the cached rounds are clearly faster.
+
 - **Q4.1** Which step creates the `Exchange hashpartitioning` node, the shuffle? (multiple choice)
 - **Q4.2** What does `PushedFilters` mean? (multiple choice)
 - **Q4.3** Add `.filter("date = '2026-11-16'")` and run `explain()` again: what changes? (multiple choice)
@@ -237,8 +468,10 @@ Run it, look at the plan and at the Spark UI, answer in `my_answers.py`: shuffle
 - **Q4.5** Compared with the **2nd** run (not the 1st), what does the cache give? (multiple choice)
 - **Q4.6 ★** (end of the file, ≈ 20 s more: three questions asked on the same costly DataFrame) Why does the cache pay there? (multiple choice)
 
+Then: `python check_results.py 4` → `Part 4: 5 / 5 checks right · 0 wrong, 0 not done yet · ★ optional: 1 / 1` and `Part 4: 100% right · ✓ done, go to Part 5`.
+
 ## Part 5 — Stretch (if you are done, `part5_stretch.py`)
-Three open questions: Parquet vs JSON, a Python UDF (user-defined function) vs a built-in function, and a one-hour tumbling window (tomorrow's streaming). Write your own code in the file.
+Three open questions, all ★. The file has no template: write your own code (start each one by reading `fmt` with `spark = get_spark("part5")` and `spark.read.parquet(FMT_STATUS)`, imported from `common`).
 
 > **You will need: a Python UDF and a time window (not in the course deck's main part).**
 > ```python
@@ -249,9 +482,29 @@ Three open questions: Parquet vs JSON, a Python UDF (user-defined function) vs a
 > df.groupBy("station_id", F.window("polled_at", "1 hour")).agg(...)   # tumbling 1-hour windows: column window.start / window.end
 > ```
 
+**5a ★ · Parquet vs JSON.**
+- *Goal:* measure what the columnar format changes.
+- *New words:* **columnar** = the values of one column are stored together, so a query reads only the columns it needs.
+- *Do:* count the rows of `data/raw` (JSON, read with `STATUS_SCHEMA` and flattened as in 1.3) and of `data/fmt` (Parquet); time both with `time.time()`. Then time `avg` of one column on each.
+- *You should see:* two row counts (114,000 in JSON: duplicates and rejected rows included; 110,452 in `fmt`) and two times per question; Parquet wins, by far on `count()`, less on `avg` (example run: count 1.3 s vs 0.13 s, avg 0.4 s vs 0.3 s; your times differ). → **Q5.1 ★**
+
+**5b ★ · Python UDF vs built-in function.**
+- *Goal:* see what a Python function costs inside a Spark query.
+- *New words:* **UDF** (user-defined function) = your own Python function called by Spark once per row (box above); **built-in function** = a function of `pyspark.sql.functions`, run inside the JVM.
+- *Do:* write a UDF that returns `"empty"` / `"low"` / `"ok"` / `"full"` from `bikes` and `capacity` (join `fmt` with the station information for the capacity), then the same with `F.when`. Compare their `explain()` and their time on all rows.
+- *You should see:* one extra node in the UDF plan, whose name says that rows go to Python and back (→ **Q5.2 ★**), and a longer time for the UDF.
+
+**5c ★ · Preview of tomorrow: a one-hour tumbling window.**
+- *Goal:* write today, on files, the very `groupBy` you will write tomorrow on a stream.
+- *New words:* **tumbling window** = fixed time slots that do not overlap (10:00–11:00, 11:00–12:00…); **bikes returned** = the positive differences `bikes - prev_bikes` between two polls of a station (Part 3).
+- *Do:* on the renting stations (`filter("is_renting")`), from `lag` as in 3.1, keep the positive differences, then `groupBy("station_id", F.window("polled_at", "1 hour"))` and sum them; sort by bikes returned (descending), then `station_id`.
+- *You should see:* a table with a `window` column (`{start, end}`) and the sum; the `start` of the first row, as `"HH:MM"`, is **Q5.3 ★**.
+
 - **Q5.1 ★** (a) Which format answers `count()` and `avg(one column)` faster, and why? (multiple choice)
 - **Q5.2 ★** (b) Which node of the UDF plan (`explain()`) shows that rows travel to Python and back? (a name)
 - **Q5.3 ★** (c) Sorted by bikes returned, at what time (`"HH:MM"`) does the top 1-hour window start?
+
+Then: `python check_results.py` (all parts) → `Overall: 48 / 48 checks right · 0 wrong, 0 not done yet · ★ optional: 7 / 7` and `Overall: 100% right · ✓ done, …`.
 
 ---
 

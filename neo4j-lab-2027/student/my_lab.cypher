@@ -27,6 +27,11 @@ MATCH (s:Station) RETURN count(s) AS stations;
 // MERGE (s)-[:___]->(a);
 
 // --- Part 2.4 Trips (complete the blanks): one TRIP relationship per CSV row, in batches
+// // Guard (given, lab-authoring rule 13): refuses when 2.2 was not run or the trips are already loaded
+// MATCH (s:Station) WITH count(s) AS stations
+// OPTIONAL MATCH ()-[t:TRIP]->() WITH stations, count(t) AS trips
+// CALL apoc.util.validate(stations = 0, 'REFUSED: no :Station yet. Run 2.1 (constraints) then 2.2 (stations) first, then this load', [])
+// CALL apoc.util.validate(trips > 0, 'REFUSED: %d TRIP relationships are already loaded; a second load doubles them. Delete them first: MATCH ()-[t:TRIP]->() DELETE t', [trips])
 // LOAD CSV WITH HEADERS FROM 'file:///trips.csv' AS row
 // CALL (row) {
 //   MATCH (a:Station {station_id: toInteger(row.start_station_id)})
@@ -43,6 +48,11 @@ MATCH (s:Station) RETURN count(s) AS stations;
 // --- Part 2.5 Check the load (write it): how many TRIP relationships? which CSV rows were not loaded, and why?
 
 // --- Part 2.6 NEAR (given): stations at most 400 m apart, one relationship per pair
+// // Guard (given, lab-authoring rule 13): refuses when 2.2 was not run or NEAR already exists
+// MATCH (s:Station) WITH count(s) AS stations
+// OPTIONAL MATCH ()-[n:NEAR]->() WITH stations, count(n) AS near
+// CALL apoc.util.validate(stations = 0, 'REFUSED: no :Station yet. Run 2.1 (constraints) then 2.2 (stations) first, then this load', [])
+// CALL apoc.util.validate(near > 0, 'REFUSED: %d NEAR relationships already exist; a second load doubles them. Delete them first: MATCH ()-[n:NEAR]->() DELETE n', [near])
 // MATCH (a:Station), (b:Station)
 // WHERE a.station_id < b.station_id AND point.distance(a.location, b.location) <= 400
 // CREATE (a)-[:NEAR {meters: round(point.distance(a.location, b.location))}]->(b);

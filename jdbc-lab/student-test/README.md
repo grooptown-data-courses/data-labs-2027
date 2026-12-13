@@ -26,7 +26,7 @@ Database running (`docker compose up -d --wait` in `jdbc-lab/`), then in your `j
 mvn test                       # or the green arrow next to the class in IntelliJ
 ```
 The end of the output lists the 8 tests (✓ passed, ✗ failed, · not written yet) and a line
-`DAO self-test: x / 8 passed`. A failed test says what was expected and which trap of Exercise 11 it is.
+`DAO self-test: x / 8 passed · f failed · t not written yet`, then on a new line `DAO self-test: z% right · ✓ done` (all 8 pass) or `✗ not done yet: …` (z counts passed tests only). A failed test says what was expected and which trap of Exercise 11 it is.
 
 - It finds your classes **by name in any package**, so you can copy it on day one: what you have not written yet is
   *skipped* ("not written yet"), not a compile error. Classes not found although written? `mvn test -Dlab.package=com.example.lab3`.

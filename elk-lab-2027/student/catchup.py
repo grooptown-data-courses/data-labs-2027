@@ -30,9 +30,10 @@ import devtools  # noqa: E402
 # episode -> (catch-up file, check ids that must pass, objects it replaces)
 EPISODES = {
     1: ("ep1.es", ["1.3a", "1.3b", "1.3c", "1.5"], ["index velib-stations"]),
-    3: ("ep3.es", ["3.1", "3.2", "3.3a", "3.3b", "3.5", "3.6", "3.7a", "3.7b"],
+    3: ("ep3.es", ["3.1", "3.2", "3.3a", "3.3b", "3.3c", "3.5", "3.6", "3.7a", "3.7b"],
         ["index velib-station-ref", "enrich policy velib-station-ref-policy", "pipeline velib-status-clean",
-         "ILM policy velib-status-ilm", "index template velib-status", "data stream velib-status"]),
+         "ILM policy velib-status-ilm", "index template velib-status",
+         "data stream velib-status (or a plain index velib-status auto-created by an early load)"]),
     4: ("ep4.es", ["4.5c-index"], ["index velib-station-lookup"]),
     5: (None, ["5.2"], ["the shipped dashboard (saved objects, overwritten by the import)"]),
 }
@@ -92,6 +93,15 @@ def main() -> int:
         print(f"Episode {ep}: " + ("OK, kept as it is" if not probs else "not finished: " + probs[0]))
         if probs:
             todo.append(ep)
+        if ep == 3 and any(p.startswith(("3.6", "3.7a", "3.7b")) for p in probs) \
+                and not any(p.startswith(("3.1", "3.2", "3.3")) for p in probs):
+            print("  Your pipeline is right; only the loaded data is wrong. To keep your own work instead of the "
+                  "catch-up:\n"
+                  "    - 'plain index' message: in the Console DELETE velib-status, then python student/load_data.py "
+                  "status\n"
+                  "    - documents not cleaned (pipeline fixed after the load): DELETE _data_stream/velib-status, then "
+                  "python student/load_data.py status (a second load alone changes nothing: every document is a "
+                  "duplicate, 409)")
     if not todo:
         print(f"Nothing to do: you can start Episode {a.episode}.")
         return 0

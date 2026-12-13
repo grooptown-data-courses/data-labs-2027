@@ -7,7 +7,12 @@
 //         velib.load_log   one document per input file (loaded / unreadable)
 // Deliberately NOT cleaned (you find it in the lab): duplicate "_retry" polls, values -1 or above capacity,
 // stations missing from the reference file. Unreadable (truncated) files are skipped and logged.
-// Idempotent: does nothing if velib.status already has data, unless the environment variable RELOAD=1.
+// Idempotent: does nothing once a load has finished (one load_log document per poll file), unless RELOAD=1.
+// State before load (lab-authoring rule 13): it refuses, and names the way out, when
+//   - the dataset is not unzipped, or a folder of it is empty;
+//   - the server is not the PRIMARY of the replica set rs0 (docker compose starts it first);
+//   - velib already holds documents but no finished load (written by hand before the load, or a load stopped
+//     halfway): it would otherwise call that half-database "loaded". Way out: RELOAD=1 docker compose up loader.
 
 const fs = require('fs');
 const path = require('path');
@@ -19,17 +24,10 @@ if (!fs.existsSync(ROOT)) {
   print(`ERROR: ${ROOT} not found. Unzip velib-lab-data.zip into the data/ folder next to docker-compose.yml.`);
   quit(2);
 }
-if (velib.status.estimatedDocumentCount() > 0 && process.env.RELOAD !== '1') {
-  print(`velib already loaded (${velib.status.estimatedDocumentCount()} status documents). Set RELOAD=1 to reload.`);
-  quit(0);
-}
-velib.dropDatabase();
-
-const toLong = (n) => Long.fromString(String(n));
-const toDate = (epochSeconds) => new Date(epochSeconds * 1000);
 
 function listJson(dir) {
   const out = [];
+  if (!fs.existsSync(dir)) return out;
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
     const p = path.join(dir, entry.name);
     if (entry.isDirectory()) out.push(...listJson(p));
@@ -38,8 +36,49 @@ function listJson(dir) {
   return out.sort();
 }
 
-// 1. Reference file -> stations
 const infoFiles = listJson(path.join(ROOT, 'station_information'));
+const pollFiles = listJson(path.join(ROOT, 'station_status'));
+if (infoFiles.length === 0 || pollFiles.length === 0) {
+  print(`ERROR: ${ROOT} holds ${infoFiles.length} station_information and ${pollFiles.length} station_status JSON files.` +
+        ' Unzip velib-lab-data.zip again into data/ (unzip velib-lab-data.zip -d data), then: docker compose up loader');
+  quit(2);
+}
+
+// The target must be ready: the PRIMARY of the replica set rs0 (the mongo1 healthcheck initiates it).
+const hello = db.hello();
+if (!hello.isWritablePrimary || hello.setName !== 'rs0') {
+  print(`ERROR: this MongoDB is not the PRIMARY of the replica set rs0 (set=${hello.setName || 'none'}).` +
+        ' Start the lab first: docker compose up -d (the loader waits for mongo1 to be healthy), then: docker compose up loader');
+  quit(2);
+}
+
+// Already loaded? Only a FINISHED load counts: one load_log document per poll file and the stations present.
+const logged = velib.load_log.countDocuments();
+const nStations = velib.stations.countDocuments();
+const nStatus = velib.status.estimatedDocumentCount();
+const finished = nStations > 0 && logged === pollFiles.length;
+if (process.env.RELOAD !== '1') {
+  if (finished) {
+    print(`velib already loaded (${nStations} stations, ${nStatus} status documents, ${logged} poll files logged).` +
+          ' Set RELOAD=1 to reload.');
+    quit(0);
+  }
+  const used = velib.getCollectionNames().filter((c) => !c.startsWith('system.'));
+  if (used.length > 0) {
+    print(`REFUSED: the velib database already holds data (${used.join(', ')}; ${nStations} stations,` +
+          ` ${nStatus} status documents, ${logged} of ${pollFiles.length} poll files logged) but no finished load.`);
+    print('  Written by hand before the load, or a load stopped halfway: every number of the lab would be wrong.');
+    print('  Way out (drops velib and loads it again; your files in my_answers/ are not touched):');
+    print('    RELOAD=1 docker compose up loader');
+    quit(3);
+  }
+}
+velib.dropDatabase();
+
+const toLong = (n) => Long.fromString(String(n));
+const toDate = (epochSeconds) => new Date(epochSeconds * 1000);
+
+// 1. Reference file -> stations
 const info = JSON.parse(fs.readFileSync(infoFiles[infoFiles.length - 1], 'utf8'));
 velib.stations.insertMany(info.data.stations.map((s) => ({
   _id: toLong(s.station_id),
@@ -52,7 +91,7 @@ velib.stations.insertMany(info.data.stations.map((s) => ({
 
 // 2. Poll files -> status (one document per station and poll)
 let loaded = 0, unreadable = 0, docs = 0;
-for (const file of listJson(path.join(ROOT, 'station_status'))) {
+for (const file of pollFiles) {
   const name = path.basename(file);
   let poll;
   try {

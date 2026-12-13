@@ -5,7 +5,8 @@
 
 Read-only: every query runs in a READ transaction; it never changes the graph nor your files.
 For each step: ✓ (done and right) or ✗ (not done yet, or wrong) with a one-line hint, then
-"Part N: x / y (z%)" and an overall progress bar. ★ = optional, counted apart.
+"Part N: x / y checks right · w wrong, e not done yet" then "Part N: z% right · ✓ done | ✗ not done yet: …"
+(z = right checks only), and the same two lines overall with a bar of right checks. ★ = optional, counted apart.
 Parts 3 and 4 are checked through your answers and the ✅ checkpoints of LAB.md (their queries only read).
 Part 8 (your own graph) is judged by the other teams, not by this script.
 Connection: NEO4J_URI (default neo4j://localhost:7687), NEO4J_USER, NEO4J_PASSWORD, like tools/run_cypher.py.
@@ -104,10 +105,17 @@ def c_stations(st, drv):
     return st["stations"] == EXPECTED["stations"], f"{st['stations']} stations: run the given load of 2.2"
 
 
+def _no_stations(st):
+    """A load that MATCHes stations writes nothing when 2.2 was not run: say so before any other hint."""
+    if not st["stations"]:
+        return "no :Station yet, so this load wrote nothing: run 2.1 (constraints) then 2.2 (stations) first, then this step"
+    return ""
+
+
 def c_areas(st, drv):
     a = st["areas"]
     if a["n"] == 0:
-        return False, "no :Area yet (2.3): the area = station code without its last 3 digits"
+        return False, _no_stations(st) or "no :Area yet (2.3): the area = station code without its last 3 digits"
     if a != EXPECTED["areas"]:
         return False, f"{a['n']} areas, {a['paris']} with code <= 20: cut the LAST 3 digits (left(code, size - 3))"
     if st["in_area_n"] != EXPECTED["stations"]:
@@ -118,25 +126,30 @@ def c_areas(st, drv):
 def c_trips(st, drv):
     n = st["trips"]
     if n == 0:
-        return False, "no TRIP yet (2.4): complete the blanks, then run the LOAD CSV ... IN TRANSACTIONS"
+        return False, _no_stations(st) or "no TRIP yet (2.4): complete the blanks, then run the LOAD CSV ... IN TRANSACTIONS"
     if n > EXPECTED["trips"]:
-        return False, f"{n} TRIP relationships: more than the file allows; you loaded twice? reset_db.py, reload Part 2"
+        return False, (f"{n} TRIP relationships: more than the file allows, loaded twice. "
+                       "Delete them (MATCH ()-[t:TRIP]->() DELETE t), then run the 2.4 load once")
     return n == EXPECTED["trips"], f"{n} TRIP relationships: end station = toInteger(row.end_station_id)"
 
 
 def c_near(st, drv):
     v = st["near"]
     if v["n"] == 0:
-        return False, "no NEAR yet: run the given load of 2.6"
+        return False, _no_stations(st) or "no NEAR yet: run the given load of 2.6"
     return v == EXPECTED["near"], f"NEAR = {v}: one relationship per pair (a.station_id < b.station_id), loaded once"
 
 
 def c_flow(st, drv):
     v = st["flow"]
     if v["n"] == 0:
-        return False, "no FLOW yet (2.7): MATCH (a)-[t:TRIP]->(b) WHERE a <> b WITH a, b, count(t) ... CREATE"
+        return False, (_no_stations(st) or ("no TRIP yet, so FLOW has nothing to read: load 2.4 first, then 2.7" if not st["trips"] else
+                       "no FLOW yet (2.7): MATCH (a)-[t:TRIP]->(b) WHERE a <> b WITH a, b, count(t) ... CREATE"))
     if v["self"]:
         return False, f"{v['self']} FLOW from a station to itself: keep origin <> destination"
+    if v["trips"] > EXPECTED["flow"]["trips"]:
+        return False, (f"FLOW = {v['n']} relationships carrying {v['trips']} trips: more than the TRIP load, run twice. "
+                       "Delete them (MATCH ()-[f:FLOW]->() DELETE f), then run 2.7 once")
     return v == EXPECTED["flow"], (f"FLOW = {v['n']} relationships, {v['trips']} trips, max {v['max']}: "
                                     "one per (origin, destination), created once")
 
@@ -275,10 +288,13 @@ def load_answers():
     if not path.exists():
         return {}, "student/my_answers.py is missing (it comes with the lab)"
     try:
-        spec = importlib.util.spec_from_file_location("my_answers", path)
-        mod = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(mod)
-        return dict(getattr(mod, "ANSWERS", {})), None
+        # compiled from the source every run: no __pycache__, so an edit made in the same second
+        # with the same file size is never hidden by stale bytecode (#1014)
+        with open(path, encoding="utf-8") as fh:
+            code = compile(fh.read(), str(path), "exec")
+        mod = {"__name__": "my_answers", "__file__": str(path)}
+        exec(code, mod)
+        return dict(mod.get("ANSWERS", {})), None
     except Exception as exc:  # noqa: BLE001
         return {}, f"student/my_answers.py cannot be read ({type(exc).__name__}: {exc}): fix the line it names"
 
@@ -301,8 +317,39 @@ def answer_ok(given, wanted):
 
 
 def bar(pct, width=30):
-    full = round(width * pct / 100)
+    full = width * pct // 100                       # pct = right checks only (floor): full only when all right
     return "█" * full + "░" * (width - full)
+
+
+
+def is_not_done(why):
+    """A ✗ whose message says the step was not started (nothing to compare yet) counts as 'not done yet', not 'wrong'."""
+    w = why.lower()
+    return w.startswith(("not ", "no ", "todo ", "load ")) or " not loaded" in w or "not done yet" in w \
+        or "not reachable" in w
+
+
+def _n(count, word):
+    return f"{count} {word}" + ("" if count == 1 else "s")
+
+
+def verdict_line(label, right, total, wrong=0, empty=0, given=0, next_step="go on"):
+    """Second progress line (lab rule, Thibaut 2026-12-12): the % counts RIGHT checks only (wrong, not done and
+    given by a catch-up are not right) and says ✓ done only when every check is right."""
+    pct = 100 * right // total if total else 100          # floor: 99.9% never prints as 100%
+    if right >= total:
+        return f"{label}: {pct}% right · ✓ done, {next_step}"
+    todo = []
+    if wrong:
+        todo.append(f"fix the {_n(wrong, 'wrong check')} above (hint printed next to {'it' if wrong == 1 else 'each'})")
+    if empty:
+        todo.append(f"do the {_n(empty, 'check')} not done yet")
+    if given:
+        todo.append(f"redo the {_n(given, 'step')} given by the catch-up (↺) with your own code")
+    rest = total - right - wrong - empty - given
+    if rest > 0:
+        todo.append(f"fix the {_n(rest, 'other check')} marked ✗ above")
+    return f"{label}: {pct}% right · ✗ not done yet: " + "; ".join(todo)
 
 
 def main():
@@ -321,10 +368,10 @@ def main():
         print("!!", derr, "\n   (the answers of my_answers.py are still checked below)")
     st = read_state(drv) if drv else None
 
-    tot = [0, 0, 0, 0]
+    tot = [0, 0, 0, 0, 0, 0]                        # right, total, ★ right, ★ total, wrong, not done
     for part in parts:
         print(f"\nPart {part}: {TITLE[part]}")
-        ok = n = ok_s = n_s = 0
+        ok = n = ok_s = n_s = bad = empty = 0
         for p, cid, label, kind, key, optional, hint in CHECKS:
             if p != part:
                 continue
@@ -347,15 +394,22 @@ def main():
                 n_s, ok_s = n_s + 1, ok_s + good
             else:
                 n, ok = n + 1, ok + good
-        pct = round(100 * ok / n) if n else 0
-        print(f"  Part {part}: {ok} / {n} done ({pct}%)" + (f"   ★ {ok_s} / {n_s}" if n_s else ""))
-        tot = [tot[0] + ok, tot[1] + n, tot[2] + ok_s, tot[3] + n_s]
+                if not good and is_not_done(why):
+                    empty += 1
+                elif not good:
+                    bad += 1
+        print(f"  Part {part}: {ok} / {n} checks right · {bad} wrong, {empty} not done yet"
+              + (f"   ★ {ok_s} / {n_s}" if n_s else ""))
+        nxt = f"go to Part {part + 1}" if part + 1 in TITLE else "core lab finished"
+        print("  " + verdict_line(f"Part {part}", ok, n, bad, empty, 0, nxt))
+        tot = [tot[0] + ok, tot[1] + n, tot[2] + ok_s, tot[3] + n_s, tot[4] + bad, tot[5] + empty]
     if drv:
         drv.close()
-    pct = round(100 * tot[0] / tot[1]) if tot[1] else 0
-    print(f"\nOverall: {tot[0]} / {tot[1]} core steps ({pct}%) {bar(pct)}   ★ {tot[2]} / {tot[3]}")
-    if pct == 100:
-        print("All core steps done: Part 8, your own graph.")
+    pct = 100 * tot[0] // tot[1] if tot[1] else 0
+    print(f"\nOverall: {tot[0]} / {tot[1]} core checks right · {tot[4]} wrong, {tot[5]} not done yet "
+          f"{bar(pct)}   ★ {tot[2]} / {tot[3]}")
+    print(verdict_line("Overall", tot[0], tot[1], tot[4], tot[5], 0,
+                       "every core step is right: Part 8, your own graph"))
     return 0
 
 

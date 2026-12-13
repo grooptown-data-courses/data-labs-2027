@@ -41,6 +41,8 @@ if n_periods is not None:
 # %% 3.5 Where did the data go? Find the holes in the feed itself: one row per distinct poll time, whatever the station.
 #     A poll comes every 5 minutes. Show every poll that comes more than 7.5 minutes after the previous one.
 #     Spark will WARN about "No Partition Defined for Window": read it, it is a lesson.
+# Skeleton (LAB.md Step 3.5): polls = status.select("polled_at").___()  ;  w_all = Window.orderBy("polled_at")
+#   gaps = polls.withColumn("prev_poll", F.lag(___).over(w_all)).withColumn("gap_minutes", (... - ...) / 60).filter(...)
 gaps = None         # TODO 3.5: one row per hole, with a column gap_minutes
 todo("3.5", gaps)
 gaps.show(truncate=False)

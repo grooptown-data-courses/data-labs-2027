@@ -2,12 +2,12 @@
 # Start:   docker compose up -d          (MongoDB 9.0.8 single-node replica set + one-shot data loader)
 # Shell:   docker compose exec mongo1 mongosh velib
 # Part 5:  docker compose --profile rs up -d     (2 extra replica-set members for the failover demo)
-# Box:     docker compose --profile pg up -d --wait   (PostgreSQL 18 with the same raw JSON, for the JSONB contrast;
+# Box:     docker compose --profile pg up -d --wait   (PostgreSQL 19 with the same raw JSON, for the JSONB contrast;
 #          --wait returns once the healthcheck sees the loaded data, ~30 s on the first start)
 # Stop:    docker compose down          (keep data)  |  docker compose down -v   (wipe everything)
 #
 # Versions pinned on 2026-11-25: mongo:9.0.8 (latest patch on Docker Hub, image ships mongosh 2.14.2),
-# postgres:18.7. Ports are bound to 127.0.0.1 only; no authentication (local lab only, never expose it).
+# postgres:19.0. Ports are bound to 127.0.0.1 only; no authentication (local lab only, never expose it).
 # Change the host ports with MONGO_PORT / PG_PORT if 27017 / 5432 are already used on your laptop.
 
 name: mongolab
@@ -67,7 +67,7 @@ services:
       - mongo3-data:/data/db
 
   postgres:
-    image: postgres:18.7
+    image: postgres:19.0
     profiles: ["pg"]
     environment:
       POSTGRES_HOST_AUTH_METHOD: trust   # local lab only (port bound to 127.0.0.1)

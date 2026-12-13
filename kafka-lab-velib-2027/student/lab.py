@@ -66,7 +66,7 @@ OK, KO, SKIP = green("✓"), red("✗"), yellow("–")
 
 
 def bar(pct, width=24):
-    full = round(width * pct / 100)
+    full = int(width * pct / 100)          # floor: the bar is full only at 100% right
     return green("█" * full) + dim("░" * (width - full))
 
 

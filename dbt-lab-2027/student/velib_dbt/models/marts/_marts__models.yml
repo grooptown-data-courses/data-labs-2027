@@ -14,4 +14,33 @@ models:
               arguments:
                 min_value: 1
 
-# STEP 2.3: describe and test fct_station_status here (see LAB.md).
+# STEP 2.3 (c): describe and test fct_station_status here. Uncomment the skeleton below (remove the leading "# " of
+# each line, e.g. select the lines and press Ctrl+/ or Cmd+/ in VS Code: `  - name:` must be aligned with `  - name: dim_stations` above), then fill the
+# 4 blanks (____). Check: dbt test --select fct_station_status, then python ../check.py 2.
+#
+#   - name: fct_station_status
+#     description: Valid polls, one row per station and poll.
+#     data_tests:
+#       - dbt_utils.unique_combination_of_columns:
+#           arguments:
+#             combination_of_columns: [station_id, polled_at_epoch]
+#     columns:
+#       - name: station_id
+#         data_tests:
+#           - not_null
+#           - relationships:
+#               arguments:
+#                 to: ref('____')                 # blank 1: the dimension every station must exist in
+#                 field: station_id
+#       - name: polled_at
+#         data_tests: [____]                      # blank 2: never missing
+#       - name: bikes
+#         data_tests:
+#           - dbt_utils.accepted_range:
+#               arguments:
+#                 min_value: ____                 # blank 3
+#       - name: docks
+#         data_tests:
+#           - ____:                               # blank 4: same test as bikes
+#               arguments:
+#                 min_value: 0

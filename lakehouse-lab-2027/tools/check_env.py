@@ -123,9 +123,11 @@ for line in out.splitlines():
         states[item.get("Service")] = item.get("State")
 killed = False
 if rc == 0:
-    # peak measured 2026-11-27: lab 1.26 GiB + S3 0.75 GiB + catalog 0.25 GiB (same 4 GB as tools/check_setup.py);
+    # peak measured 2026-11-27: lab 1.26 GiB + S3 0.75 GiB + catalog 0.25 GiB; same 3.7 GiB floor as
+    # tools/check_setup.py (a "4 GB" Docker Desktop setting shows about 3.8 GiB), the hint asks for 5 GB (margin);
     # run before the "not started" test: `compose ps` lists running containers only, a killed lab must not look new
-    killed = check_docker_memory(compose, ROOT, emit, min_gb=4, need="the lab stack peaks at about 2.3 GB")
+    killed = check_docker_memory(compose, ROOT, emit, min_gb=3.7,
+                                 need="the lab stack peaks at about 2.3 GB, set 5 GB to keep a margin")
 if ok and not states and killed:  # only the killed line(s) above are WARN: the lab was started, not new
     report(False, "no service of the lab is running: a container was killed (see above)",
            "stop your other Docker stacks, then `docker compose up -d --build` and run check_env.py again")

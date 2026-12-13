@@ -4,7 +4,8 @@
     python check_results.py 1      Part 1 only (0-4)
 
 Read-only: it never changes your files, the topics or the checkpoints. For each step and question of LAB.md it prints
-✓ (right) or ✗ (wrong or not done yet) with a one-line hint, then "Part N: x / y done (z%)" and an overall bar.
+✓ (right) or ✗ (wrong or not done yet) with a one-line hint, then "Part N: x / y checks right · w wrong, e not done yet" and, on a new
+line, "Part N: z% right · ✓ done" or "✗ not done yet: …" (z = right checks only); same two lines for the whole lab.
 ★ = optional, counted apart. ↺ = a table given by catchup.py or the Rodez jump.py (it carries a _CATCHUP
 marker, not your code): shown, not counted as done.
 Where the values come from:
@@ -225,10 +226,13 @@ def load_answers():
     if not path.exists():
         return {}, "my_answers.py is missing (it comes with the lab: get it again from the kit)"
     try:
-        spec = importlib.util.spec_from_file_location("my_answers", path)
-        mod = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(mod)
-        return dict(getattr(mod, "ANSWERS", {})), None
+        # compiled from the source every run: no __pycache__, so an edit made in the same second
+        # with the same file size is never hidden by stale bytecode (#1014)
+        with open(path, encoding="utf-8") as fh:
+            code = compile(fh.read(), str(path), "exec")
+        mod = {"__name__": "my_answers", "__file__": str(path)}
+        exec(code, mod)
+        return dict(mod.get("ANSWERS", {})), None
     except Exception as exc:                                    # a typo in the file must not hide the other checks
         return {}, f"my_answers.py cannot be read ({type(exc).__name__}: {exc}): fix the line it names"
 
@@ -276,16 +280,39 @@ def step_ok(key, value):
     return value == rule, f"you have {value}, expected {rule}"
 
 
+def _n(count, word):
+    return f"{count} {word}" + ("" if count == 1 else "s")
+
+
+def verdict_line(label, right, total, wrong=0, empty=0, given=0, next_step="go on"):
+    """Second progress line (lab rule, Thibaut 2026-12-12): the % counts RIGHT checks only (wrong, not done and
+    given by a catch-up are not right) and says ✓ done only when every check is right."""
+    pct = 100 * right // total if total else 100          # floor: 99.9% never prints as 100%
+    if right >= total:
+        return f"{label}: {pct}% right · ✓ done, {next_step}"
+    todo = []
+    if wrong:
+        todo.append(f"fix the {_n(wrong, 'wrong check')} above (hint printed next to {'it' if wrong == 1 else 'each'})")
+    if empty:
+        todo.append(f"do the {_n(empty, 'check')} not done yet")
+    if given:
+        todo.append(f"redo the {_n(given, 'step')} given by the catch-up (↺) with your own code")
+    rest = total - right - wrong - empty - given
+    if rest > 0:
+        todo.append(f"fix the {_n(rest, 'other check')} marked ✗ above")
+    return f"{label}: {pct}% right · ✗ not done yet: " + "; ".join(todo)
+
+
 def run(parts):
     answers, answers_error = load_answers()
     steps = load_steps()
     if answers_error:
         print(red(f"!! {answers_error}"))
-    tot = {"ok": 0, "n": 0, "ok_star": 0, "n_star": 0}
+    tot = {"ok": 0, "n": 0, "ok_star": 0, "n_star": 0, "bad": 0, "empty": 0, "given": 0}
     per_part = {}
     for part in parts:
         print(bold(f"\nPart {part}: {TITLE[part]}") + dim(f"   ({SCRIPT[part]})"))
-        ok = n = ok_star = n_star = 0
+        ok = n = ok_star = n_star = bad = empty = n_given = 0
         for i, (p, cid, label, (kind, key), optional, hint) in enumerate(CHECKS):
             if p != part:
                 continue
@@ -330,23 +357,36 @@ def run(parts):
             else:
                 n += 1
                 ok += bool(good)
+                if given_by_catchup:
+                    n_given += 1
+                elif not good and why.startswith("not "):            # not done yet / not answered yet
+                    empty += 1
+                elif not good:
+                    bad += 1
         star = f" · ★ optional: {ok_star} / {n_star}" if n_star else ""
-        pct = round(100 * ok / n) if n else 0
-        print(bold(f"  Part {part}: {ok} / {n} done ({pct}%)") + star + ("  " + green("✓ part complete") if ok == n else ""))
+        extra = f", {n_given} given by the catch-up" if n_given else ""
+        print(bold(f"  Part {part}: {ok} / {n} checks right · {bad} wrong, {empty} not done yet{extra}") + star)
+        nxt = f"go to Part {part + 1}" if part + 1 in SCRIPT else "core lab finished: try the ★ ones"
+        line = verdict_line(f"Part {part}", ok, n, bad, empty, n_given, nxt)
+        print("  " + (green(line) if ok == n else bold(line)))
         per_part[part] = ok == n
         for k in tot:
-            tot[k] += {"ok": ok, "n": n, "ok_star": ok_star, "n_star": n_star}[k]
+            tot[k] += {"ok": ok, "n": n, "ok_star": ok_star, "n_star": n_star,
+                       "bad": bad, "empty": empty, "given": n_given}[k]
     if len(parts) > 1:
-        pct = round(100 * tot["ok"] / tot["n"]) if tot["n"] else 0
-        full = round(24 * pct / 100)
+        pct = 100 * tot["ok"] // tot["n"] if tot["n"] else 0
+        full = 24 * pct // 100                                   # the bar fills with right checks only
         done = " ".join(str(p) for p, v in per_part.items() if v) or "none yet"
         print("\n" + "-" * 78)
-        print(bold("Whole lab ") + green("█" * full) + dim("░" * (24 - full)) + bold(f" {pct}%")
-              + f"  {tot['ok']} / {tot['n']} checks · ★ optional: {tot['ok_star']} / {tot['n_star']}"
-              + f"   parts complete: {done}")
-        if tot["ok"] == tot["n"]:
-            print(green("Every core step and question is right. Compare your reasoning with ANSWERS.md, then try the ★ ones."))
-        else:
+        extra = f", {tot['given']} given by the catch-up" if tot["given"] else ""
+        print(bold("Whole lab ") + green("█" * full) + dim("░" * (24 - full))
+              + f"  {tot['ok']} / {tot['n']} checks right · {tot['bad']} wrong, {tot['empty']} not done yet{extra}"
+              + f" · ★ optional: {tot['ok_star']} / {tot['n_star']}   parts complete: {done}")
+        line = verdict_line("Whole lab", tot["ok"], tot["n"], tot["bad"], tot["empty"], tot["given"],
+                            "every core step and question is right: compare your reasoning with ANSWERS.md, "
+                            "then try the ★ ones")
+        print(green(line) if tot["ok"] == tot["n"] else bold(line))
+        if tot["ok"] != tot["n"]:
             print("✗ = wrong or not done yet. Fix the first ✗ of the part you are on; stuck for 5 minutes: the hint in "
                   "LAB.md, then ANSWERS.md (open it after you tried), then the teacher.")
         print("-" * 78)

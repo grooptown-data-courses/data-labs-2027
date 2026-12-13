@@ -8,6 +8,7 @@ Measured values come from the reference runs on Elasticsearch 9.5.7 (2026-11-25 
 ## Part 0: fast track
 
 <details><summary>0.1: which analyzer for a corpus that mixes English and French?</summary>
+<!-- answer: written -->
 
 None of them alone. One analyzer per language is wrong for the other language (Episode 6: the English stemmer
 "understands" `batterie` by luck, the standard analyzer misses `vélos` vs `vélo`). Two good designs:
@@ -19,6 +20,7 @@ Semantic search (Part A) adds a third answer: a multilingual model matches meani
 </details>
 
 <details><summary>0.2: the ingestion path</summary>
+<!-- answer: written -->
 
 Nothing to answer in writing here: read the reasoning, then be ready to defend **your** path in the project with the
 same three questions: who owns the producer, where does the cleaning live so that every producer gets it, and how is a
@@ -26,6 +28,15 @@ replay made idempotent (deterministic `_id` + `op_type: create`).
 </details>
 
 <details><summary>0.3: why is <code>velib-status</code> append-only, and what does a rollover do to an aggregation's cost?</summary>
+
+```bash
+python tools/verify_lab.py
+```
+```text
+GET _data_stream/velib-status
+
+GET .ds-velib-status-*/_ilm/explain
+```
 
 - **Append-only** because a data stream accepts only `op_type: create`: each record is an immutable event at a point in
   time (`@timestamp` is mandatory). You never update a poll; a correction is a new event. This is what makes the
@@ -40,6 +51,10 @@ replay made idempotent (deterministic `_id` + `op_type: create`).
 
 <details><summary>A.1: the endpoints the cluster already knows</summary>
 
+```text
+GET _inference
+```
+
 `GET _inference` lists **preconfigured** endpoints (ELSER, multilingual E5, a reranker), with their `model_id`. They are
 definitions only: no model is downloaded or deployed until one is used. That is why the first call of A.2 takes a few
 minutes.
@@ -51,6 +66,11 @@ minutes.
 PUT _inference/text_embedding/lab-e5-small?timeout=300s
 { "service": "elasticsearch",
   "service_settings": { "model_id": ".multilingual-e5-small", "num_allocations": 1, "num_threads": 1 } }
+
+GET _ml/trained_models/_stats
+
+POST _inference/text_embedding/lab-e5-small
+{ "input": "bike will not unlock from the dock" }
 ```
 - The preconfigured endpoint uses **adaptive allocations from 0 to 32**: it can scale to zero when idle (the next query
   waits for a cold start) and up beyond the memory of a laptop. A fixed size gives a **predictable** latency and cost:
@@ -65,8 +85,33 @@ PUT _inference/text_embedding/lab-e5-small?timeout=300s
 <details><summary>A.3: where are the vectors stored, and why not in <code>_source</code>?</summary>
 
 ```text
-PUT velib-tickets-sem   (the Episode 6 mapping, title and body copied to text AND text_semantic, plus)
-  "text_semantic": { "type": "semantic_text", "inference_id": "lab-e5-small" }
+PUT velib-tickets-sem
+{
+  "settings": { "number_of_shards": 1, "number_of_replicas": 0 },
+  "mappings": {
+    "dynamic": "strict",
+    "properties": {
+      "ticket_id":  { "type": "keyword" },
+      "created_at": { "type": "date" },
+      "station_id": { "type": "keyword" },
+      "lang":       { "type": "keyword" },
+      "category":   { "type": "keyword" },
+      "title": { "type": "text", "copy_to": ["text", "text_semantic"] },
+      "body":  { "type": "text", "copy_to": ["text", "text_semantic"] },
+      "text":  { "type": "text",
+                 "fields": { "en": { "type": "text", "analyzer": "english" },
+                             "fr": { "type": "text", "analyzer": "french" } } },
+      "text_semantic": { "type": "semantic_text", "inference_id": "lab-e5-small" }
+    }
+  }
+}
+```
+Then (PUT first, then load) `python student/load_data.py tickets --index velib-tickets-sem`, and:
+```text
+GET velib-tickets-sem/_mapping/field/text_semantic
+
+GET velib-tickets-sem/_search
+{ "size": 1, "query": { "ids": { "values": ["T001"] } }, "fields": [ "_inference_fields" ], "_source": false }
 ```
 `GET velib-tickets-sem/_mapping/field/text_semantic` shows the model settings filled in at the first document
 (384 dimensions, cosine). The **chunks and their embeddings** are stored in the hidden metadata field
@@ -77,6 +122,31 @@ read back, and nobody needs them in a search result.
 
 <details><summary>A.4: BM25, semantic, RRF on "vélo bloqué à la borne": what do the semantic extras have in common?</summary>
 
+```text
+### A.4a  BM25
+GET velib-tickets-sem/_search
+{ "query": { "multi_match": { "query": "vélo bloqué à la borne", "fields": ["text", "text.en", "text.fr"] } },
+  "size": 6, "_source": ["title"] }
+
+### A.4b  semantic
+GET velib-tickets-sem/_search
+{ "query": { "semantic": { "field": "text_semantic", "query": "vélo bloqué à la borne" } },
+  "size": 6, "_source": ["title"] }
+
+### A.4c  RRF of the two
+GET velib-tickets-sem/_search
+{
+  "retriever": { "rrf": {
+    "retrievers": [
+      { "standard": { "query": { "multi_match": { "query": "vélo bloqué à la borne", "fields": ["text", "text.en", "text.fr"] } } } },
+      { "standard": { "query": { "semantic": { "field": "text_semantic", "query": "vélo bloqué à la borne" } } } }
+    ],
+    "rank_window_size": 50, "rank_constant": 60
+  } },
+  "size": 6, "_source": ["title"]
+}
+```
+
 Top 3: BM25 **T012, T002, T035** · semantic **T012, T056, T042** · RRF **T012, T056, T002**.
 Semantic found T056 ("Borne qui ne libère pas le vélo"), which shares almost no word with the query: that is the point
 of dense vectors. But the rest of the semantic top 6 ("Aucune place libre", "Batterie à plat", "Vélos dégradés",
@@ -85,7 +155,20 @@ of dense vectors. But the rest of the semantic top 6 ("Aucune place libre", "Bat
 and pulls up the good BM25 hit T002.
 </details>
 
-<details><summary>A.5: scores 0.935 … 0.921, all close: what does it say about a fixed score threshold?</summary>
+<details><summary>A.5: scores 0.935 to 0.921, all close: what does it say about a fixed score threshold?</summary>
+
+```text
+POST _query?format=txt
+{
+  "query": """
+    FROM velib-tickets-sem METADATA _score
+    | WHERE MATCH(text_semantic, "electric bike battery dead") AND category != "app_issue"
+    | KEEP ticket_id, lang, category, title, _score
+    | SORT _score DESC
+    | LIMIT 5
+  """
+}
+```
 
 Top 5: T003, T033, T036, **T019** (French), T006. The cosine scores of a dense model sit in a **narrow band** and their
 absolute value depends on the model and the query, not on how relevant the documents are. A fixed threshold ("keep
@@ -94,6 +177,7 @@ a threshold calibrated per model on judged queries (Part B), never a magic const
 </details>
 
 <details><summary>A.6 (stretch): re-ranking</summary>
+<!-- answer: written -->
 
 Not tested by the teacher. The point is the **memory budget**: E5 needs ~1.5 GB, Elastic Rerank ~1.8 GB, and the
 advanced profile gives ML models 2 GB, so they do not fit together. Either stop E5 and rerank a BM25 top 50, or read the
@@ -103,6 +187,10 @@ teacher's recorded output (slide D2) and write down that you did. Crashing the n
 ## Part B: relevance evaluation
 
 <details><summary>B.1: the five metric functions</summary>
+
+```bash
+python advanced/eval_relevance.py --self-test        # -> self-test OK
+```
 
 ```python
 def dcg(rels):
@@ -136,6 +224,10 @@ only (then a missed relevant document costs nothing), `rank` from 0 in RRF.
 
 <details><summary>B.2: the table, and client_rrf = hybrid_rrf</summary>
 
+```bash
+python advanced/eval_relevance.py -v
+```
+
 | strategy | nDCG@10 | recall@10 | MRR |
 |---|---|---|---|
 | bm25_standard | 0.5427 | 0.3958 | 0.8750 |
@@ -149,6 +241,7 @@ on the same two lists: RRF needs no licence, only the two result lists.
 </details>
 
 <details><summary>B.2a: what do you ship for a support search box? For an agent that reads the top 10?</summary>
+<!-- answer: written -->
 
 - **Support search box**: a person reads the first result or two. MRR measures exactly that, and **hybrid** has MRR 1.0:
   the first good answer is at rank 1 for every query. Ship hybrid.
@@ -159,6 +252,12 @@ on the same two lists: RRF needs no licence, only the two result lists.
 </details>
 
 <details><summary>B.2b: why does semantic lose Q05 ("cannot return my bike because the station is full")?</summary>
+
+```text
+GET velib-tickets-sem/_search
+{ "query": { "semantic": { "field": "text_semantic", "query": "cannot return my bike because the station is full" } },
+  "size": 10, "_source": ["title", "lang"] }
+```
 
 The query is long and its key fact is a precise one ("station full" = no free dock). Its 6 relevant tickets (rating 3)
 are T008, T031, T051 (English) and T017, T042, T062 (French).
@@ -174,6 +273,7 @@ Dense vectors blur precise words; hybrid search exists for that.
 </details>
 
 <details><summary>B.2c: is a 0.04 gap on 12 queries meaningful?</summary>
+<!-- answer: written -->
 
 No. The per-query table shows gaps of ±0.2–0.5 between systems on single queries; with 12 queries, a 0.04 difference of
 means is well within that noise. You would need:
@@ -185,6 +285,10 @@ means is well within that noise. You would need:
 
 <details><summary>B.3: why does <code>_rank_eval</code> say nDCG 1.0 for Q06 while your script says 0.587?</summary>
 
+```bash
+python advanced/eval_relevance.py --rank-eval
+```
+
 `_rank_eval` builds the ideal ranking from the hits the query **returned**. Q06 "flat tyre" returns one hit, T006
 (rating 3): the ideal list is just [3], the actual list is [3], nDCG = 1.0. But the French ticket **T022 "Pneu crevé"**
 (rating 3 too) was missed. Your script builds the ideal list from **all** judged documents ([3, 3, …]) and gives 0.587:
@@ -193,6 +297,7 @@ the miss costs. Recall divides by all judged relevant documents, so `_rank_eval`
 </details>
 
 <details><summary>B.4: build or buy?</summary>
+<!-- answer: written -->
 
 On Basic (tested on 9.5.7) the local inference endpoint, the `semantic` query, the RRF retriever and creating or
 executing Agent Builder tools answer HTTP 403. **Build**: compute embeddings outside (Python, a model server), store them
@@ -205,6 +310,10 @@ time, the number of teams that will use it, lock-in, and who is on call when the
 ## Part C: tools for agents, over MCP, with least privilege
 
 <details><summary>C.1: which built-in tools would you NOT give to an agent that answers the public?</summary>
+
+```text
+GET kbn:/api/agent_builder/tools
+```
 
 Anything that runs **arbitrary** queries, reveals the structure of the cluster or acts on it. In the list of 9.5.7
 (re-read 2026-12-06): `platform.core.execute_esql` and `platform.core.generate_esql` (any query),
@@ -219,7 +328,7 @@ Console. A public agent gets **curated** tools (C.2) only, on data it may show.
 ```text
 POST kbn:/api/agent_builder/tools
 { "id": "velib.station_emptiness", "type": "esql",
-  "description": "Share of 5-minute polls where a Vélib' station had no bike, per station, for stations whose name contains a word. …",
+  "description": "Share of 5-minute polls where a Vélib' station had no bike, per station, for stations whose name contains a word. Use it to answer questions like 'is station X often empty?'. Data: replay of 16-17 Nov 2026, valid records of open stations only.",
   "configuration": {
     "query": "FROM velib-status | WHERE is_valid AND is_renting AND station.name.keyword LIKE ?pattern | EVAL empty = CASE(num_bikes_available == 0, 1, 0) | STATS polls = COUNT(*), empty_polls = SUM(empty) BY station.name.keyword | EVAL empty_share = ROUND(TO_DOUBLE(empty_polls) / polls, 3) | SORT empty_share DESC | LIMIT 10",
     "params": { "pattern": { "type": "string", "description": "Wildcard pattern on the station name, e.g. *Bastille* or *Gare*" } } } }
@@ -230,6 +339,11 @@ it cannot change the query, the index or the limit.
 
 <details><summary>C.3: running the tool</summary>
 
+```text
+POST kbn:/api/agent_builder/tools/_execute
+{ "tool_id": "velib.station_emptiness", "tool_params": { "pattern": "*Gare*" } }
+```
+
 `Gare - Aristide Briand` (0.145) first, then `Gare du Nord - Place de Valenciennes` (re-run 2026-12-06). The result
 contains the **ES|QL query actually run**, with the parameter substituted (`LIKE "*Gare*"`): the audit trail of what the
 agent saw.
@@ -237,12 +351,23 @@ agent saw.
 
 <details><summary>C.4: who should get <code>platform.core.execute_esql</code>?</summary>
 
+```text
+POST kbn:/api/agent_builder/tools/_execute
+{ "tool_id": "platform.core.execute_esql",
+  "tool_params": { "query": "FROM velib-status | STATS n = COUNT(*) BY quality_flags | SORT n DESC" } }
+```
+
 It runs any ES|QL query (the request counted the records per quality flag, re-run 2026-12-06): same power as the
 Console. Only **trusted internal users and analysts' agents**, with a key whose role limits the indices (C.6), never a
 public or customer-facing agent.
 </details>
 
 <details><summary>C.5: MCP</summary>
+
+```bash
+python solutions/mcp_client.py --query namespace=velib
+python solutions/mcp_client.py --tool velib_station_emptiness --args '{"pattern": "*Bastille*"}'
+```
 
 `server: elastic-mcp-server`; with `--query namespace=velib` → `tools/list: 1 tools` (67 without the filter: too many for
 an agent to choose well); Bastille - Beaumarchais ≈ 0.102. Over MCP the tool is named `velib_station_emptiness` (dots
@@ -261,6 +386,12 @@ POST _security/api_key
     "indices": [ { "names": ["velib-*"], "privileges": ["read", "view_index_metadata"] } ],
     "applications": [ { "application": "kibana-.kibana", "privileges": ["feature_agentBuilder.read"], "resources": ["*"] } ] } } }
 ```
+Then, with the `encoded` value of the answer (never commit it, never paste it in a chat):
+```bash
+export ES_API_KEY=<the "encoded" value of the answer above>
+python solutions/mcp_client.py --tool velib_station_emptiness --args '{"pattern": "*Gare*"}'
+python solutions/mcp_client.py --tool platform_core_execute_esql --args '{"query": "FROM .kibana | LIMIT 1"}'
+```
 With this key, `FROM .kibana | LIMIT 1` through the generic ES|QL tool returns **no rows**, and `GET .kibana/_search`
 is HTTP 403 (tested by the teacher). The access is decided in **Elasticsearch**, on the role of the key, whatever the tool
 or the Kibana feature: tools shape what is *easy*, roles decide what is *possible*. Never give an agent the `elastic`
@@ -269,14 +400,25 @@ superuser, always set an expiration, and keep one key per agent so you can revok
 
 <details><summary>C.7 (stretch): row-level governance</summary>
 
-Not tested by the teacher. Adding `"query": { "term": { "station.name.keyword": "…" } }` to the index privilege
-(document-level security, trial or paid licence) makes Elasticsearch filter **every** read of that key: the same tool,
+Not tested by the teacher. A key restricted to the stations of the Gare du Nord (document-level security, trial or
+paid licence):
+```text
+POST _security/api_key
+{ "name": "elk-lab-mcp-gare-du-nord", "expiration": "7d",
+  "role_descriptors": { "velib-agent-gdn": {
+    "cluster": ["monitor_inference"],
+    "indices": [ { "names": ["velib-*"], "privileges": ["read", "view_index_metadata"],
+                   "query": { "wildcard": { "station.name.keyword": "Gare du Nord*" } } } ],
+    "applications": [ { "application": "kibana-.kibana", "privileges": ["feature_agentBuilder.read"], "resources": ["*"] } ] } } }
+```
+The `query` of the index privilege makes Elasticsearch filter **every** read of that key: the same tool,
 called with two keys, returns different rows. Governance lives in the data layer, not in the prompt.
 </details>
 
 ## Debrief
 
 <details><summary>D: what would you put in production?</summary>
+<!-- answer: written -->
 
 No single answer; a good one is **measured and owned**:
 - **Retrieval**: the strategy that wins on **your** judged queries with the metric that matches the consumer (B.2a),
