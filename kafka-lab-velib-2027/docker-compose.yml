@@ -1,6 +1,9 @@
 # The Kafka lab broker: one Apache Kafka 4.4 node in KRaft mode (it is its own controller).
 #   docker compose up -d       start (also works from the student/ folder: Compose looks in the parent folders)
 #   docker compose down        stop, keep the topics      docker compose down -v   stop and delete every topic
+# name: fixed Compose project name, so the volume (kafka-lab_kafka-data) and `docker compose ps` do not depend on the
+#   folder the lab was cloned into (-p / COMPOSE_PROJECT_NAME still win: tools/verify.sh uses them for its private broker)
+name: kafka-lab
 services:
   kafka:
     image: apache/kafka:4.4.0

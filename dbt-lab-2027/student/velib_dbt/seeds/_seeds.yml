@@ -1,7 +1,7 @@
 version: 2
 
 seeds:
-  - name: hour_bands
+  - name: day_periods
     description: Business names of the hours of the day, chosen by the operations team (a small static mapping = a typical seed).
     config:
       # Declared, not guessed from the CSV: `dbt seed` creates the table with this type (`integer` is valid on DuckDB
@@ -18,7 +18,7 @@ seeds:
               arguments:
                 min_value: 0
                 max_value: 23
-      - name: band
+      - name: period
         description: night, early_morning, morning_peak, daytime, evening_peak, evening.
         data_tests:
           - accepted_values:

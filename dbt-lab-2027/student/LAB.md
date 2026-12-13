@@ -42,8 +42,10 @@ step it prints a green **✓** or a red **✗ with a hint**, then `Part N: x / y
 `Part N: z% right · ✓ done` or `✗ not done yet` (right checks only), and the same two lines overall. It only
 **reads** your warehouse, your project files and your answers. Do not move on with a ✗ on a step.
 
-**Questions** (ids `Q1.1`, `Q1.2`…): write your answer in **`my_answers.py`** (in `student/`: a number, a letter for
-the multiple choices, or a command); `check.py` says right or wrong. The **explained answers** are in
+**Questions** (ids `Q1.1`, `Q1.2`…): write your answer in **`my_answers.py`** (in `student/`); `check.py` says right
+or wrong. Every question says its **answer format** (here and on its line in `my_answers.py`, after `→`); there are
+only three: **one letter in quotes** for a multiple choice (`"c"`), **a whole number without quotes** (`1234`; `-7` if
+negative), or **a dbt command in quotes** exactly as you would type it (`"dbt run --select marts"`). The **explained answers** are in
 [`ANSWERS.md`](ANSWERS.md): open one only after you tried. **See your data:** [`DUCKDB-VIEW.md`](DUCKDB-VIEW.md)
 (the DuckDB UI in your browser, from step 1.3 on).
 
@@ -219,7 +221,9 @@ nothing to write yet, every file already works.
 - **Model:** one `.sql` file holding one `select`; dbt turns it into a view or a table named like the file.
 - **Materialization:** *how* a model is built in the warehouse: `view` (a saved query, recomputed at each read) or `table` (the rows are stored).
 - **Seed:** a small CSV of the project that dbt loads as a table (`dbt seed`).
+- **Jinja:** the template language dbt reads before sending SQL to the warehouse: `{{ … }}` inserts a value (a table name, a macro result), `{% … %}` is logic (`if`, `macro`).
 - **Macro:** a reusable SQL snippet written in Jinja (`{% macro %}`), called like a function inside models.
+- **Day period:** a period = a named range of hours of the day (column `period`), e.g. `night` = 0–5 h, `morning_peak` = 7–9 h, `evening_peak` = 17–19 h. The seed `seeds/day_periods.csv` gives one period per hour (24 rows: `hour`, `period`), so a chart can say "morning peak" instead of "8".
 - **Singular test:** a `.sql` file in `tests/` that returns the *bad* rows; it passes when it returns none.
 
 **Do.** Read the tree, then open `dbt_project.yml`.
@@ -230,7 +234,7 @@ velib_dbt/
 ├── profiles.yml             where to connect (you made it in 0.4)
 ├── packages.yml             dependencies (dbt_utils)
 ├── data/landing/*.parquet   the raw tables loaded by the EL tool (DuckDB reads them in place)
-├── seeds/hour_bands.csv     a small CSV that dbt loads as a table (business names of the hours)
+├── seeds/day_periods.csv    a small CSV that dbt loads as a table: the day period (business name) of each hour 0-23
 ├── macros/                  reusable SQL snippets (Jinja): epoch_to_paris_time
 ├── models/staging/          sources + 1 model per source table: rename, cast, deduplicate. Nothing else.
 ├── models/intermediate/     business rules (the reject reasons)
@@ -245,6 +249,7 @@ In `dbt_project.yml`, find where it says that staging models are **views** and m
 `+materialized: table` (marts).
 
 **Question Q1.1** (in `my_answers.py`): why is it reasonable for staging to be views and marts to be tables?
+→ *Answer with one letter in quotes (multiple choice a–d in `my_answers.py`), e.g. `"d"`.*
 
 ### 1.2 Sources: what dbt reads but does not build (10 min)
 
@@ -264,6 +269,7 @@ In `dbt_project.yml`, find where it says that staging models are **views** and m
 **Question Q1.2 (predict before you run!):** yesterday you found that some polls were delivered twice (`*_retry.json`
 files). How many rows do you expect the uniqueness test to flag? Write your guess on paper; after step 1.3, write the
 number the test really reported in `my_answers.py`.
+→ *A whole number without quotes: the N of the `WARN N` line, e.g. `1234`.*
 
 Now open `models/staging/stg_station_status.sql` and `macros/epoch_to_paris_time.sql`. Note:
 
@@ -279,21 +285,22 @@ the `select`: no file path, no time-zone code written twice.
 **Goal.** Build the staging views and run their tests, and check your prediction of Q1.2.
 
 **New words.**
+- **DAG (directed acyclic graph):** the graph of "who reads whom" between sources, seeds, models and tests, drawn by dbt from `source()` and `ref()`; you see it in step 1.5.
 - **`dbt build`:** seeds + models + snapshots + tests, in the order of the DAG (a model is built only after what it reads); a failed test stops what depends on it.
 - **`--select staging`:** only the models of the `models/staging/` folder (and the tests attached to them and to their sources).
 
 **Do.**
 
 ```bash
-dbt seed                     # loads seeds/hour_bands.csv as a table
+dbt seed                     # loads seeds/day_periods.csv as a table
 dbt build --select staging   # builds the staging models AND runs their tests (and the source tests)
 ```
 
 Read the output: one line per model (`OK created sql view model …`) and per test (`PASS`, `WARN`, `FAIL`).
 
-**Create first, then load:** `dbt seed` is the step that **creates** `hour_bands`, with the column type declared in
+**Create first, then load:** `dbt seed` is the step that **creates** `day_periods`, with the column type declared in
 `seeds/_seeds.yml` (`column_types: hour: integer`), not guessed from the CSV. Never create that table yourself; a model
-that `ref()`s it before the seed has run fails with `hour_bands does not exist`: run `dbt seed`, then the model.
+that `ref()`s it before the seed has run fails with `day_periods does not exist`: run `dbt seed`, then the model.
 
 **You should see.** `dbt seed`: `PASS=1`. `dbt build --select staging`: `Done. PASS=13 WARN=1 ERROR=0`; the only
 yellow line is the uniqueness test on the source, **`WARN 2400`** (were you right?): 2,400 duplicated rows in the
@@ -306,7 +313,7 @@ dbt build                    # last line: PASS=22 WARN=1 ERROR=0
 python ../check.py 1
 ```
 
-✅ **Checkpoint 1.3:** ✓ on `seed hour_bands loaded (24 rows)`, `source uniqueness test: WARN 2400`,
+✅ **Checkpoint 1.3:** ✓ on `seed day_periods loaded (24 rows)`, `source uniqueness test: WARN 2400`,
 `stg_station_status: 111600 rows, first poll in Paris time` (= `2026-11-16 00:00:24`), `stg_station_information:
 198 rows` and `dbt build: dim_stations built`; the later steps of Part 1 are still ✗ (not done yet).
 
@@ -336,7 +343,8 @@ became `to_timestamp(...) at time zone 'Europe/Paris'`. **dbt is a SQL compiler 
 does all the work.
 
 **Question Q1.4:** which `dbt` command would you use to *only* run the tests of staging, without rebuilding the models?
-Write it in `my_answers.py` (in quotes), then try it (it should print `PASS=12 WARN=1`).
+Write it in `my_answers.py`, then try it (it should print `PASS=12 WARN=1`).
+→ *The full command in quotes, as you type it in `velib_dbt/`, e.g. `"dbt run --select marts"`.*
 
 ### 1.5 Documentation and lineage (10 min)
 
@@ -378,12 +386,14 @@ In the left panel open **velib → main**: which names are **views**, which are 
 to Q1.1). Click `dim_stations`, then the column `capacity` in the column explorer. Then add a cell (`+`) and run
 `SUMMARIZE stg_station_status`.
 
-**You should see.** The staging names as views, `dim_stations` and `hour_bands` as tables; `SUMMARIZE` prints one
+**You should see.** The staging names as views, `dim_stations` and `day_periods` as tables; `SUMMARIZE` prints one
 line per column of `stg_station_status`.
 
 **Question Q1.6a:** in `stg_station_status`, what is the **smallest** value of `bikes`? **Question Q1.6b:** in
 `dim_stations`, what is the **largest** station capacity? Write both numbers in `my_answers.py`, then
-`python ../check.py 1`. (Q1.6a is a preview of Part 2: staging does not filter anything.)
+`python ../check.py 1`.
+→ *Two whole numbers without quotes, read in the data (Q1.6a may be negative: keep the minus sign, e.g. `-7`;
+Q1.6b is a number of docks, e.g. `45`).* (Q1.6a is a preview of Part 2: staging does not filter anything.)
 
 <details><summary>Hint</summary>
 
@@ -484,6 +494,7 @@ bad value left in the fact.
 - **`relationships` test:** every value of a column must exist in a column of another model (a foreign key that dbt checks).
 - **`dbt_utils.accepted_range`:** a dbt_utils test: every value is between `min_value` and `max_value`.
 - **`dbt test`:** runs tests only, without rebuilding models.
+- **`target/manifest.json`:** the file where dbt writes everything it parsed (models, tests, their SQL); `check.py` reads your YAML tests there, so run a dbt command after each YAML change.
 
 **Do.**
 
@@ -554,8 +565,10 @@ and why. Put your `where` back and rebuild (`dbt build --select fct_station_stat
 
 **Question Q2.3a:** after your sabotage, how many rows does the `relationships` test on `station_id` report (the *N*
 of `FAIL N`)? Which reject reason does that number remind you of?
+→ *A whole number without quotes, the N of the `FAIL N` line, e.g. `1234` (the reason is for you, not written).*
 **Question Q2.3b:** would it have been better to discover this in a dashboard? What is the cost of a test vs the cost
 of a wrong number in a meeting?
+→ *One letter in quotes (multiple choice a–d in `my_answers.py`), e.g. `"d"`.*
 
 ### Step 2.4 — Hourly occupancy per station (5 min)
 
@@ -563,6 +576,7 @@ of a wrong number in a meeting?
 
 **New words.**
 - **Mart (aggregate):** a table shaped for one business question, here one row per station × day × hour.
+- **Renting station:** a station whose feed says `is_renting = true` (open to rent bikes); a closed or test station is left out of the occupancy numbers.
 
 **Do.** File `models/marts/mart_station_hourly.sql`: nothing to fill. Read it, delete the first line, build.
 
@@ -582,7 +596,8 @@ stations.
 the hour: the chart the rebalancing team reads every morning.
 
 **New words.**
-- **`ref()` on a seed:** a seed is read exactly like a model: `{{ ref('hour_bands') }}`.
+- **Day period** (seen in 1.1): the named range an hour belongs to (`night`, `morning_peak`, `evening_peak`…), one row per hour in the seed `day_periods`.
+- **`ref()` on a seed:** a seed is read exactly like a model: `{{ ref('day_periods') }}`.
 - **Share as an average:** with `is_empty` = 1 or 0 per poll, `avg(is_empty)` is the share of empty polls.
 
 **Do.** File `models/marts/mart_network_rhythm.sql` (4 blanks: when a station is full, the average for
@@ -594,17 +609,17 @@ python ../check.py 2
 dbt show --select mart_network_rhythm --limit 24
 ```
 
-**You should see.** `Done. PASS=1`, then 24 rows, one per hour, each with a band (`morning_peak` at 8 and 9,
-`evening_peak` at 17 and 18).
+**You should see.** `Done. PASS=1`, then 24 rows, one per hour, each with a period (`morning_peak` at 7, 8 and 9,
+`evening_peak` at 17, 18 and 19).
 
-✅ **Checkpoint 2.5:** 24 rows, every hour has a band, and the empty/full shares are **the Day 1 ones**
+✅ **Checkpoint 2.5:** 24 rows, every hour has a period, and the empty/full shares are **the Day 1 ones**
 (`check.py` compares all 48 numbers). For example hour 9 (`morning_peak`): `empty_share 0.1019`,
 `full_share 0.0588`.
 
 <details><summary>Hint</summary>
 
 Empty = no bike (`fct.bikes = 0`), full = no free dock (`fct.docks = 0`). `empty_share = round(avg(is_empty), 4)`
-with `is_empty` a 0/1 number, grouped by `poll_hour`; the band comes from the seed: `ref('hour_bands')`.
+with `is_empty` a 0/1 number, grouped by `poll_hour`; the period comes from the seed: `ref('day_periods')`.
 </details>
 
 Then enable the analysis `analyses/top_empty_stations.sql` (delete its first line) and run it:
@@ -616,8 +631,9 @@ dbt show --select top_empty_stations --limit 10
 **You should see.** The top station is **Victor Cousin - C…** with an empty share of about **0.229** (Day 1, step
 2.3). `check.py` runs the compiled analysis (`target/compiled/…/top_empty_stations.sql`) and checks it.
 
-**Question Q2.5a:** at which hour is the network most often empty (a number from 0 to 23)? **Question Q2.5b:**
-explain it with commuters' trips (multiple choice in `my_answers.py`).
+**Question Q2.5a:** at which hour is the network most often empty? → *A whole number from 0 to 23 without quotes
+(the `poll_hour` value, e.g. `14` for 14:00–14:59).* **Question Q2.5b:** explain it with commuters' trips.
+→ *One letter in quotes (multiple choice a–d in `my_answers.py`), e.g. `"d"`.*
 
 ### End of Part 2: the whole project
 
@@ -671,7 +687,8 @@ python ../check.py 3
 
 <details><summary>Hint (A)</summary>
 
-Start from `fct_station_status` (only `is_renting` rows), add `lag(bikes) over (…) as prev_bikes` in a CTE, then keep
+Start from `fct_station_status` (only `is_renting` rows), add `lag(bikes) over (…) as prev_bikes` in a CTE (a
+named sub-query `with x as (select …)` at the top of the model), then keep
 the rows where `prev_bikes > 0 and bikes = 0` (became_empty) or `prev_bikes = 0 and bikes > 0` (no_longer_empty).
 The first poll of a station has no previous one: `prev_bikes` is null, the row is dropped.
 </details>
@@ -696,7 +713,8 @@ python ../check.py 3
 
 **You should see.** **`WARN 3`**: three rows with gaps of **10.0, 85.0 and 9.9** minutes (the gap in minutes is a
 column of your result).
-**Question Q3B:** where do the 3 holes come from (multiple choice in `my_answers.py`)?
+**Question Q3B:** where do the 3 holes come from? → *One letter in quotes (multiple choice a–d in
+`my_answers.py`), e.g. `"d"`; leave it `None` if you chose option A or C.*
 
 <details><summary>Hint (B)</summary>
 
@@ -736,8 +754,12 @@ rows, one expected row per reason plus a valid one, and the unknown-station-with
 </details>
 
 **★ Going further** (if you finish early):
-- declare an **exposure** (the morning dashboard of the operations team that reads `mart_network_rhythm`) and
-  find it in the lineage graph: <https://docs.getdbt.com/docs/build/exposures> (`check.py 3` shows a ★ line for it);
+- declare an **exposure** and find it in the lineage graph. *An exposure is a downstream consumer of your models
+  that dbt does not build (a dashboard, a notebook, an app), declared in YAML with its owner and the models it reads
+  (`depends_on: [ref('…')]`). It appears at the end of the lineage graph and lets you rebuild and test exactly what it
+  reads: `dbt build --select +exposure:<name>`.* Declare the morning dashboard of the operations team that reads
+  `mart_network_rhythm` (a block `exposures:` with `name`, `type: dashboard`, `owner: {name: …}` and `depends_on`, in
+  any `.yml` of `models/`; syntax: <https://docs.getdbt.com/docs/build/exposures>); `check.py 3` shows a ★ line for it;
 - incremental models, snapshots, freshness and contracts: that is **Part 4** below;
 - read `profiles.yml`: what would change to run the *same* project on BigQuery? (answer: only `--target bigquery`
   and a dataset; the SQL is written to work on both, and the macro `epoch_to_paris_time` has a BigQuery version).
@@ -750,7 +772,9 @@ rows, one expected row per reason plus a valid one, and the unknown-station-with
 
 Until now the landing was loaded **once**. In production the EL tool runs every few hours and **appends** what it
 received, sometimes late, sometimes twice. Rebuilding everything at each delivery gets expensive. Part 4 shows the
-four dbt features that deal with this: **incremental models**, **snapshots**, **source freshness** and **contracts**.
+four dbt features that deal with this, each defined in the **New words** of its step: **incremental models** (4.1:
+add only the new rows), **snapshots** (4.2: keep the old versions of an overwritten table), **source freshness** (4.3:
+alert when the loader stops) and **contracts** (4.4: a promised column list and types).
 Every model of Part 4 is already written: you read, predict, run and break.
 
 The script `live_feed.py` (in `student/`) plays the loader. It delivers the same polls as `data/landing/` in
@@ -764,6 +788,16 @@ The script `live_feed.py` (in `student/`) plays the loader. It delivers the same
 
 The station reference file is overwritten at each batch: in batch 2 station 6296 grows from 34 to 38 docks and
 station 38060 is renamed; in batch 3 station 6296 goes to 36 docks and station 38407 disappears.
+
+Two words of the table: a **late duplicate** is a poll delivered a second time in a later batch (the loader retried);
+**late-arriving data** are polls delivered *after* newer polls were already loaded (the loader missed a file and
+sends it later).
+
+**Start Part 4 again at any time, in one command** (from `velib_dbt/`): `python ../live_feed.py reset --all`. It asks
+`[y/N]`, deletes the delivered batches (`data/live/`) **and** your warehouse `velib.duckdb`, runs `dbt build` to
+rebuild Parts 1–3 from your files (your `.sql` / `.yml` are not touched), and prints the next command. You are then
+back at the start of 4.0, batch 1 not delivered yet. A checkpoint of 4.1 or 4.2 that was ✓ once **stays ✓**
+("done earlier") after a reset or the 4.3 experiment: `check.py` remembers it in `velib_dbt/.check_progress.json`.
 
 ### 4.0 Switch Part 4 on (3 min)
 
@@ -782,8 +816,8 @@ python ../check.py 4                         # Part 4 checkpoints, they know whi
 ```
 
 Open `models/live/`: `stg_live_station_status` (a view on the batches), and two **incremental** models.
-`live_feed.py status` shows what was delivered; `live_feed.py reset` starts again (then delete `velib.duckdb`, and
-replay with a full `dbt build` after each batch: deleting the file also deletes your Part 1–3 tables).
+`python ../live_feed.py status` shows what was delivered; `python ../live_feed.py reset --all` starts Part 4 again
+(box above).
 
 **You should see.** `Delivered batch 1: 58200 station_status rows`, `Done. PASS=10 WARN=0 ERROR=0`, and in
 `check.py 4` a ✓ on `4.0` and hints saying `right so far (batch 1 of 3)`.
@@ -795,6 +829,7 @@ replay with a full `dbt build` after each batch: deleting the file also deletes 
 **New words.**
 - **Incremental model:** a table that dbt **does not rebuild**: at each run it selects only the new rows (`{% if is_incremental() %} … {% endif %}`) and adds them to the existing table (`{{ this }}`).
 - **Event time vs load time:** when the poll happened (`polled_at_epoch`) vs when the loader delivered it (`_loaded_at`).
+- **`unique_key`:** the column(s) that identify one row of an incremental model, here `[station_id, polled_at_epoch]` (one poll of one station).
 - **`append` vs `merge` strategy:** `append` inserts the new rows; `merge` updates the rows whose `unique_key` already exists and inserts the others.
 
 **Do.** Compare the two models:
@@ -805,7 +840,9 @@ replay with a full `dbt build` after each batch: deleting the file also deletes 
 | strategy | `append` (insert) | `merge` on `unique_key = [station_id, polled_at_epoch]` |
 
 **Predict before you run:** after batch 2 and after batch 3, will each model have the right number of rows
-(= the distinct polls delivered)? Write your prediction, then:
+(= the distinct polls delivered)? Write your prediction, then run **each line on its own, in this order**: deliver
+**one** batch, build, check. Both incremental models must be built after **each** batch: built only once after the
+3 batches, the naive model reads everything in its first run and never shows its bug.
 
 ```bash
 python ../live_feed.py next && dbt build --select live+ snap_stations && python ../check.py 4    # batch 2
@@ -818,12 +855,29 @@ python ../live_feed.py next && dbt build --select live+ snap_stations && python 
 ✅ **Checkpoint 4.1:** after batch 3, `live_polls` = **111,600** rows, `live_polls_naive` = **109,200**, and the test
 `warn_live_polls_naive_incomplete` says `WARN 1`.
 
-**Questions Q4.1a–c** (in `my_answers.py`): (a) which 2,400 polls did the naive model miss, and why? (b) In
-`live_polls.sql`, remove `unique_key` (and set `incremental_strategy = 'append'`), `live_feed.py reset`, delete
-`velib.duckdb`, replay batches 1 and 2: the uniqueness test on `live_polls` fails; how many rows does it report
-(the *N* of `FAIL N`), and why? **Put the file back afterwards** (reset, delete `velib.duckdb`, replay the
-3 batches): `check.py` checks the file. (c) A full rebuild (`dbt build --full-refresh`) would be correct too: why
-don't we always do that?
+<details><summary>Hint: <code>live_polls_naive</code> = 111,600, or other wrong counts</summary>
+
+`naive 111600` after batch 3 means the naive model was built **once**, after the 3 batches were delivered (its first
+run is a full build that reads every row), or rebuilt with `--full-refresh`. Start Part 4 again and build after
+**each** batch:
+
+```bash
+python ../live_feed.py reset --all                                    # answer y
+python ../live_feed.py next && dbt build --select live+ snap_stations   # batch 1
+python ../live_feed.py next && dbt build --select live+ snap_stations   # batch 2
+python ../live_feed.py next && dbt build --select live+ snap_stations   # batch 3
+python ../check.py 4
+```
+</details>
+
+**Questions Q4.1a–c** (in `my_answers.py`): (a) which 2,400 polls did the naive model miss, and why?
+→ *one letter in quotes, e.g. `"d"`.* (b) In `live_polls.sql`, remove `unique_key` (and set
+`incremental_strategy = 'append'`), then `python ../live_feed.py reset --all` and replay batches 1 and 2 (`next` +
+`dbt build --select live+ snap_stations`, twice): the uniqueness test on `live_polls` fails; how many rows does it
+report (the *N* of `FAIL N`), and why? → *a whole number without quotes, e.g. `1234`.* **Put the file back
+afterwards**, then `python ../live_feed.py reset --all` and replay the 3 batches: `check.py` checks the file.
+(c) A full rebuild (`dbt build --full-refresh`) would be correct too: why don't we always do that? → *one letter in
+quotes, e.g. `"a"`.*
 
 ### 4.2 Snapshot: keep the history of a table that is overwritten (10 min)
 
@@ -853,7 +907,8 @@ snapshot *ran*, not a business date: with `strategy: check` dbt cannot know when
 34 → 38 → 36 (`check.py 4` checks it).
 
 **Question Q4.2:** what happens to the history if nobody runs the snapshot between batch 2 and batch 3? Why is a
-snapshot a *source of truth* that you must back up, unlike a model?
+snapshot a *source of truth* that you must back up, unlike a model? → *One letter in quotes (multiple choice a–d in
+`my_answers.py`), e.g. `"d"`.*
 
 ### 4.3 Source freshness: is the loader still alive? (7 min)
 
@@ -869,28 +924,29 @@ after 6 hours, error after 24 hours). Run:
 dbt source freshness            # PASS: the last batch was loaded a few minutes ago
 ```
 
-Now simulate a loader that stopped: `live_feed.py reset`, delete `velib.duckdb`, then deliver batch 1 as if it had
-been loaded 30 hours ago and run the check again:
+Now simulate a loader that stopped: start Part 4 again, then deliver batch 1 as if it had been loaded 30 hours ago
+and run the check again:
 
 ```bash
-python ../live_feed.py reset
+python ../live_feed.py reset --all          # answer y
 python ../live_feed.py next --hours-ago 30
 dbt source freshness            # ERROR STALE (30 h > 24 h)
 ```
 
 **You should see.** `PASS` the first time, **`ERROR STALE`** the second time.
 
-**Question Q4.3a:** what did `dbt source freshness` say for the batch loaded "30 hours ago"? **Question Q4.3b:**
-freshness checks the **load** time, not the time of the polls (which are from November 2026). Why is that the right
-choice? Where would you run this command in production (and how often)?
-Then go back to a normal state: `python ../live_feed.py reset`, delete `velib.duckdb`, then replay the 3 batches
-(`next` without `--hours-ago`) with a **full** build after each one (deleting `velib.duckdb` also deleted your
-Part 1–3 tables: `dbt build` rebuilds them, ≈ 10 s per batch):
+**Question Q4.3a:** what did `dbt source freshness` say for the batch loaded "30 hours ago"? → *One letter in quotes
+(a–d in `my_answers.py`), e.g. `"a"`.* **Question Q4.3b:** freshness checks the **load** time, not the time of the
+polls (which are from November 2026). Why is that the right choice? Where would you run this command in production
+(and how often)? → *One letter in quotes, e.g. `"d"`.*
+Then go back to a normal state: start Part 4 again and replay the 3 batches (`next` without `--hours-ago`), with a
+build after each one:
 
 ```bash
-for i in 1 2 3; do python ../live_feed.py next && dbt build; done
-# PowerShell: 1..3 | % { python ../live_feed.py next; dbt build }
-python ../check.py            # Parts 0-3 and 4.1, 4.2 back to ✓
+python ../live_feed.py reset --all          # answer y: rebuilds Parts 1-3
+for i in 1 2 3; do python ../live_feed.py next && dbt build --select live+ snap_stations; done
+# PowerShell: 1..3 | % { python ../live_feed.py next; dbt build --select live+ snap_stations }
+python ../check.py            # Parts 0-3 and 4.1, 4.2 right again
 ```
 
 ### 4.4 Contract: a promise to the consumers of `dim_stations` (10 min)
@@ -924,7 +980,7 @@ your contract in `target/manifest.json` and checks that `capacity` is an INTEGER
 
 **Question Q4.4a:** what did dbt say when you built the broken `dim_stations`? **Question Q4.4b:** a test would also
 have caught a wrong type, so what does a contract give you that a test does not? (Hint: *when* does each one run,
-and what is in the table when it fails?)
+and what is in the table when it fails?) → *For each: one letter in quotes (a–d in `my_answers.py`), e.g. `"d"`.*
 
 ✅ **Checkpoint 4:** `python ../check.py 4` → `Part 4: 14 / 14 checks right`, then `Part 4: 100% right · ✓ done, the lab is finished`.
 
@@ -962,9 +1018,10 @@ note your overall %.*
 | YAML error (`mapping values are not allowed here`, …) | indentation: spaces only, align with the lines above |
 | ✗ in `check.py` | read the hint under it; rebuild with `dbt build --select <model>+` after a fix, then run `check.py` again |
 | `check.py`: `velib.duckdb is locked` | dbt is still running, or a tool opened the file for writing: wait or close it (`view_db.py` never locks) |
-| `check.py`: `not answered yet` | write your answer in `student/my_answers.py` (a number, a letter in quotes, or a command in quotes) |
+| `check.py`: `not answered yet` | write your answer in `student/my_answers.py`, in the format given on the `→` line of the question (one letter in quotes, a whole number, or a command in quotes) |
 | `check.py`: `no target/manifest.json yet` | run any dbt command in `velib_dbt/` first (`dbt build`) |
 | `live_polls` / `snap_stations` not built, or `Required var 'part4_live'` | Part 4: set `part4_live: true` in `dbt_project.yml`, then `python ../live_feed.py next` |
 | `No files found that match the pattern "data/live/…"` | Part 4 is on but no batch was delivered: `python ../live_feed.py next` |
-| Part 4 numbers are wrong after an experiment | start again: `python ../live_feed.py reset`, delete `velib.duckdb`, then replay the batches one by one |
-| `[FAIL] snap_rows` | the snapshot must run after **each** batch; a skipped batch is a lost version: reset and replay |
+| Part 4 numbers are wrong (e.g. `naive 111600, expected 109200`) or an experiment is over | start Part 4 again in one command: `python ../live_feed.py reset --all` (answer y), then 3 times `python ../live_feed.py next && dbt build --select live+ snap_stations` (one batch, one build) |
+| `[FAIL] snap_rows` | the snapshot must run after **each** batch; a skipped batch is a lost version: `python ../live_feed.py reset --all`, then replay one batch, one build |
+| `check.py`: `write a whole number` | a number question: digits only, no quotes needed (`1234`, `-7`) |

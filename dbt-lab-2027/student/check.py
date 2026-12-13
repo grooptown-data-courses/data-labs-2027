@@ -4,7 +4,7 @@
     python ../check.py 2          Part 2 only (0, 1, 2, 3 or 4)
     python ../check.py --target bigquery    if your teacher runs the lab on BigQuery (LAB.md 0.6)
 
-Read-only: it never changes your files or your warehouse. It reads
+Read-only for your work: it never changes your .sql/.yml files or your warehouse. It reads
   - your warehouse velib.duckdb (table counts, the Day 1 numbers), opened READ-ONLY;
   - what dbt left in velib_dbt/: target/manifest.json (your models, tests, contract, unit test),
     target/compiled/ (it runs the compiled SQL of your tests on the warehouse), logs/dbt.log (PASS / WARN / FAIL);
@@ -12,6 +12,10 @@ Read-only: it never changes your files or your warehouse. It reads
     you tried).
 It ends each part with "Part N: x / y checks right · n ✗" and, on a new line, "Part N: z% right · ✓ done" or
 "✗ not done yet: …" (z = right checks only), then the same two lines overall (Parts 0-3; Part 4 is counted apart).
+It writes ONE small file, velib_dbt/.check_progress.json: the Part 4 checkpoints that depend on the live batches
+(4.1 counts, 4.1 WARN, 4.2 snapshot) are remembered the first time they are right, and stay ✓ ("done earlier")
+after the later experiments (4.1 b, 4.3 --hours-ago, reset --all) that rebuild the live tables. Delete that file,
+or add --no-memory, to see only the current state.
 If it says the database is locked: dbt is running, or a tool opened velib.duckdb for writing. Wait or close it.
 """
 import importlib.util
@@ -30,9 +34,10 @@ if "--answers" in ARGS:                      # teacher tools: check another answ
     i = ARGS.index("--answers")
     ANSWERS_FILE = Path(ARGS[i + 1]).resolve()
     del ARGS[i:i + 2]
+NO_MEMORY = "--no-memory" in ARGS          # teacher tools / curious students: ignore Part 4 checkpoints done earlier
 TARGET = "bigquery" if "bigquery" in ARGS else "duckdb"
 PARTS = {int(a) for a in ARGS if a.isdigit() and len(a) == 1}
-PATHS = [a for a in ARGS if a not in ("--target", "bigquery", "duckdb", "--strict")
+PATHS = [a for a in ARGS if a not in ("--target", "bigquery", "duckdb", "--strict", "--no-memory")
          and not (a.isdigit() and len(a) == 1)]
 DB = Path(PATHS[0]).resolve() if PATHS else HERE / "velib_dbt" / "velib.duckdb"
 PROJECT = DB.parent if PATHS else HERE / "velib_dbt"
@@ -53,6 +58,10 @@ TITLE = {0: "setup", 1: "worked example", 2: "business rules and marts", 3: "ope
 
 class Fail(Exception):
     """A check that did not pass: the message is the hint shown to the student."""
+
+
+class FailNow(Fail):
+    """A failure that a checkpoint done earlier does not cover (a file the student must put back)."""
 
 
 # ----------------------------------------------------------------------------------------- what dbt left on disk
@@ -220,12 +229,15 @@ def answer(qid):
     if qid == "Q1.4":
         ok = norm_cmd(got) in [norm_cmd(w) for w in want]
     elif isinstance(want, (int, float)) and not isinstance(want, bool):
+        text = str(got).strip().replace(" ", "").replace("_", "")
+        # whole numbers: "2400", "2,400", "2 400" are all fine; decimals: "0.5" or "0,5"
+        text = text.replace(",", "") if isinstance(want, int) else text.replace(",", ".")
         try:
-            ok = abs(float(str(got).replace(",", ".")) - want) < 1e-6
+            ok = abs(float(text) - want) < 1e-6
         except ValueError:
-            raise Fail("write a number, e.g. 42")
+            raise Fail("write a whole number, digits only, e.g. 2400 (no quotes needed)")
     else:
-        ok = str(got).strip().lower().strip(").") == str(want).lower()
+        ok = str(got).strip().lower().strip("().") == str(want).lower()
     if not ok:
         raise Fail("not this one: " + CP["answer_hints"][qid])
     return True
@@ -288,21 +300,21 @@ def c_deps():
 
 # ---------------------------------------------------------------------------------- Part 1: worked example
 def c_seed():
-    if not W.error and "hour_bands" not in W.tables:
-        raise Fail("hour_bands is not built yet: run `dbt seed` first (it creates the table from seeds/hour_bands.csv), "
+    if not W.error and "day_periods" not in W.tables:
+        raise Fail("day_periods is not built yet: run `dbt seed` first (it creates the table from seeds/day_periods.csv), "
                    "then the models that ref() it (or `dbt build`, which runs seeds first)")
-    W.need("hour_bands")
-    got = W.one(f"select count(*) from {W.T('hour_bands')}")
+    W.need("day_periods")
+    got = W.one(f"select count(*) from {W.T('day_periods')}")
     if got != 24:
-        raise Fail(f"hour_bands has {got} rows, expected 24: dbt seed --full-refresh")
+        raise Fail(f"day_periods has {got} rows, expected 24: dbt seed --full-refresh")
     if TARGET == "bigquery":
         typ = W.one(f"select data_type from `{GCP_PROJECT}.{DATASET}.INFORMATION_SCHEMA.COLUMNS` "
-                    "where table_name = 'hour_bands' and column_name = 'hour'")
+                    "where table_name = 'day_periods' and column_name = 'hour'")
     else:
         typ = W.one("select data_type from information_schema.columns "
-                    "where table_name = 'hour_bands' and column_name = 'hour'")
+                    "where table_name = 'day_periods' and column_name = 'hour'")
     if str(typ).upper() not in ("INTEGER", "INT64", "BIGINT", "INT"):
-        raise Fail(f"hour_bands.hour is {typ}, not a whole number: this table was not made by `dbt seed` with "
+        raise Fail(f"day_periods.hour is {typ}, not a whole number: this table was not made by `dbt seed` with "
                    "seeds/_seeds.yml (column_types). Run `dbt seed --full-refresh`, then `dbt build`")
     return True
 
@@ -481,8 +493,8 @@ def c_rhythm():
     n = W.one(f"select count(*) from {W.T('mart_network_rhythm')}")
     if n != 24:
         raise Fail(f"{n} rows, expected 24: one row per hour, group by poll_hour")
-    if W.one(f"select count(*) from {W.T('mart_network_rhythm')} where band is null"):
-        raise Fail("some hours have no band: join the seed hour_bands (dbt seed, or dbt build)")
+    if W.one(f"select count(*) from {W.T('mart_network_rhythm')} where period is null"):
+        raise Fail("some hours have no period: join the seed day_periods (dbt seed, or dbt build)")
     shares = W.rows(f"select empty_share, full_share from {W.T('mart_network_rhythm')} order by poll_hour")
     close = lambda a, b: all(x is not None and abs(x - y) < 1e-4 for x, y in zip(a, b))
     if not close([r[0] for r in shares], CP["2.5.empty_share_by_hour"]):
@@ -645,22 +657,35 @@ def c_4_counts():
            "live_polls_naive": W.one(f"select count(*) from {W.T('live_polls_naive')}")}
     want = {k: P4[b][k] for k in got}
     if got != want:
-        raise Fail(f"after batch {b}: {got}, expected {want}: build after EACH batch (dbt build --select live+ "
-                   "snap_stations); after an experiment: live_feed.py reset, delete velib.duckdb, replay")
+        lp, nv = got["live_polls"], got["live_polls_naive"]
+        if b == 3 and nv == lp == P4[3]["live_polls"]:
+            why = ("live_polls_naive has every row, so it never skipped the late 08:00 polls: it was built only ONCE "
+                   "after the 3 batches (its first run reads everything), or rebuilt with --full-refresh. The naive "
+                   "model must be built after EACH batch to show its bug.")
+        elif lp > P4[b]["live_polls"]:
+            why = ("live_polls has too many rows: duplicates, i.e. live_polls.sql still without unique_key/merge "
+                   "(experiment 4.1 b), or batches replayed on top of old tables. Put live_polls.sql back first.")
+        else:
+            why = "a batch was delivered but not built (or built twice with --full-refresh)."
+        raise Fail(f"after batch {b}: live_polls {lp}, naive {nv}, expected {want['live_polls']} and "
+                   f"{want['live_polls_naive']}. What went wrong: {why} Start Part 4 again, from velib_dbt/: "
+                   "(1) python ../live_feed.py reset --all   (2) then 3 times: python ../live_feed.py next && "
+                   "dbt build --select live+ snap_stations")
     if b < 3:
         raise Fail(f"right so far (batch {b} of 3): deliver and build the next batch (python ../live_feed.py next)")
     return True
 
 
 def c_4_warn():
+    text = P.file("models/live/live_polls.sql") or ""     # checked first: the 4.1 b file must be back, even
+    if "unique_key" not in text or "merge" not in text:    # when the WARN was right earlier (FailNow, never covered)
+        raise FailNow("models/live/live_polls.sql is not back to merge + unique_key: put the file back (4.1 b)")
     status = P.log.get("warn_live_polls_naive_incomplete")
     if batch() < 3:
         raise Fail("comes after batch 3")
     if not status or status[0] != "WARN":
-        raise Fail(f"warn_live_polls_naive_incomplete says {status}, expected WARN 1 after batch 3")
-    text = P.file("models/live/live_polls.sql") or ""
-    if "unique_key" not in text or "merge" not in text:
-        raise Fail("models/live/live_polls.sql is not back to merge + unique_key: put the file back (4.1 b)")
+        raise Fail(f"warn_live_polls_naive_incomplete says {status}, expected WARN 1 after batch 3: the naive model "
+                   "was not built after each batch (see the 4.1 line above for the commands)")
     return True
 
 
@@ -672,7 +697,8 @@ def c_4_snapshot():
     want = (P4[b]["snap_rows"], P4[b]["snap_current"])
     if got != want:
         raise Fail(f"{got[0]} rows / {got[1]} current, expected {want[0]} / {want[1]}: run the snapshot after EACH "
-                   "batch (a skipped batch = a lost version: reset and replay)")
+                   "batch (a skipped batch = a lost version). Start Part 4 again: python ../live_feed.py reset --all, "
+                   "then 3 times: python ../live_feed.py next && dbt build --select live+ snap_stations")
     if b < 3:
         raise Fail(f"right so far (batch {b} of 3): deliver and build the next batch")
     hist = [r[0] for r in W.rows(f"select capacity from {W.T('snap_stations')} where station_id = 6296 "
@@ -722,7 +748,7 @@ CHECKS = [
     (0, "0.5", "dbt debug: All checks passed!", c_debug, False),
     (0, "0.5", "dbt_utils installed (dbt deps or the offline zip)", c_deps, False),
     (1, "Q1.1", "why views for staging, tables for marts", A("Q1.1"), False),
-    (1, "1.3", "seed hour_bands loaded (24 rows)", c_seed, False),
+    (1, "1.3", "seed day_periods loaded (24 rows)", c_seed, False),
     (1, "1.3", "source uniqueness test: WARN 2400", c_source_warn, False),
     (1, "Q1.2", "rows flagged by the uniqueness test", A("Q1.2"), False),
     (1, "1.3", "stg_station_status: 111600 rows, first poll in Paris time", c_stg_rows, False),
@@ -743,7 +769,7 @@ CHECKS = [
     (2, "Q2.3a", "sabotage: rows reported by the relationships test", A("Q2.3a"), False),
     (2, "Q2.3b", "a test vs a wrong number in a meeting", A("Q2.3b"), False),
     (2, "2.4", "mart_station_hourly: 9384 rows, 109083 polls", c_hourly, False),
-    (2, "2.5", "mart_network_rhythm: 24 hours, bands, the 48 Day 1 shares", c_rhythm, False),
+    (2, "2.5", "mart_network_rhythm: 24 hours, periods, the 48 Day 1 shares", c_rhythm, False),
     (2, "2.5", "analysis top_empty_stations: Victor Cousin, about 0.229", c_analysis, False),
     (2, "Q2.5a", "hour when the network is most often empty", A("Q2.5a"), False),
     (2, "Q2.5b", "why then: commuters' trips", A("Q2.5b"), False),
@@ -788,14 +814,51 @@ def verdict_line(label, right, total, next_step):
             f"(what to do is printed next to {'it' if left == 1 else 'each'})")
 
 
+# Part 4 checkpoints that read the live tables: the later experiments (4.1 b without unique_key, 4.3 batch loaded
+# "30 hours ago", reset --all) rebuild those tables, so a checkpoint done right before would turn ✗ again. A checker
+# must not punish a later step (Thibaut 2026-12-13, #1090): such a checkpoint is remembered when it first passes.
+REMEMBER = {c_4_counts, c_4_warn, c_4_snapshot}
+MEMORY_FILE = PROJECT / ".check_progress.json"
+
+
+def load_memory():
+    if NO_MEMORY:
+        return {}
+    try:
+        data = json.loads(MEMORY_FILE.read_text(encoding="utf-8"))
+        return data.get(TARGET, {}) if isinstance(data, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def save_memory(memory):
+    """Best effort: a read-only folder only means no memory, never a crash."""
+    if NO_MEMORY:
+        return
+    try:
+        data = json.loads(MEMORY_FILE.read_text(encoding="utf-8")) if MEMORY_FILE.exists() else {}
+        if not isinstance(data, dict):
+            data = {}
+    except (OSError, ValueError):
+        data = {}
+    data[TARGET] = memory
+    try:
+        MEMORY_FILE.write_text(json.dumps(data, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    except OSError:
+        pass
+
+
 def run_one(fn):
+    """(ok, hint, final): final = a failure that no checkpoint done earlier may cover."""
     try:
         fn()
-        return True, ""
+        return True, "", False
+    except FailNow as e:
+        return False, str(e), True
     except Fail as e:
-        return False, str(e)
+        return False, str(e), False
     except Exception as e:                                # noqa: BLE001 - never crash in the middle
-        return False, f"could not check ({type(e).__name__}: {str(e).splitlines()[0][:120]})"
+        return False, f"could not check ({type(e).__name__}: {str(e).splitlines()[0][:120]})", False
 
 
 def main():
@@ -804,6 +867,7 @@ def main():
     if not ANSWERS_FILE.exists():
         print(f"{RED}my_answers.py is missing: get it again from the lab kit{END}")
     score = {}
+    memory, memory_changed = load_memory(), False
     for part in range(5):
         if PARTS and part not in PARTS:
             continue
@@ -812,10 +876,20 @@ def main():
         for p, qid, label, fn, opt in CHECKS:
             if p != part:
                 continue
-            ok, hint = run_one(fn)
+            ok, hint, final = run_one(fn)
+            key = f"{qid} {label}"
+            if fn in REMEMBER and ok and key not in memory:
+                from datetime import datetime
+                memory[key] = {"first_right": datetime.now().strftime("%Y-%m-%d %H:%M")}
+                memory_changed = True
+            if fn in REMEMBER and not ok and not final and key in memory:
+                ok = True                                  # right earlier: a later experiment changed the tables
+                hint = (f"done earlier ({memory[key]['first_right']}), kept ✓: a later experiment (4.1 b, 4.3, "
+                        "reset --all) changed the live tables, nothing to do here (--no-memory = current state only)")
             mark = f"{GREEN}✓{END}" if ok else f"{RED}✗{END}"
             tag = f" [option {opt}]" if opt in ("A", "B", "C") else (" (optional)" if opt == "★" else "")
-            print(f"  {mark} {qid:<6} {label}{GREY}{tag}{END}" + ("" if ok else f"\n           {GREY}hint: {hint}{END}"))
+            print(f"  {mark} {qid:<6} {label}{GREY}{tag}{END}" + (f"\n           {GREY}{hint}{END}" if ok and hint
+                                                                  else "" if ok else f"\n           {GREY}hint: {hint}{END}"))
             options.setdefault(opt, []).append(ok)
         if part == 3:
             best = max(("A", "B", "C"), key=lambda o: (sum(options[o]) / len(options[o]), -ord(o)))
@@ -828,6 +902,8 @@ def main():
         nxt = f"go to Part {part + 1}" if part < 4 else "the lab is finished"
         line = verdict_line(f"Part {part}", done, total, nxt)
         print("  " + (f"{GREEN}{line}{END}" if done == total else line))
+    if memory_changed:
+        save_memory(memory)
     core = [score[p] for p in range(4) if p in score]
     if core:
         done, total = sum(d for d, _ in core), sum(t for _, t in core)

@@ -4,6 +4,7 @@ Students run it on the HOST, from the lab folder, once the containers are up (at
 after `docker compose up -d --build`; the e-mail sent two days before the session gives the commands; work-176):
     python3 tools/check_setup.py              (Python 3.9 or newer, standard library only)
     python3 tools/check_setup.py --project lh-w39-lake   (if the stack runs under another compose project name)
+    python3 tools/check_setup.py --yes        (stop the other running Docker containers without asking)
 It checks: Docker engine, Compose v2, memory given to Docker (>= 3.7 GiB, i.e. a 4 GB setting; 5 GB advised), free disk (>= 2 GB left after
 the build), the 3 images of the lab present locally; then it runs tools/check_env.py (services, ports,
 S3, Iceberg catalog, DuckDB, Spark + Iceberg) and prints READY only if everything passes.
@@ -47,6 +48,94 @@ def run(cmd, timeout=60):
         return 124, "timed out"
 
 
+def offer_to_stop_others(mine, emit, need_gb=0):
+    """Other running Docker containers (not of this lab): list them with their memory and offer to stop them.
+
+    mine: IDs, names or compose project names of THIS lab's containers (never stopped); need_gb: memory the lab needs
+    (0 = not shown); emit(level, what, hint): level = "OK" / "WARN" / "FAIL". Returns the names it stopped.
+    Asks "Stop these N other containers ...? [y/N]" (default No) only in a terminal. --yes or LAB_STOP_OTHERS=1 stops
+    without asking; LAB_STOP_OTHERS=0, CI or no terminal (teacher scripts, pipes): a WARN line only, never a stop.
+    Only `docker stop` (never rm, never a volume); prints the `docker start ...` line that brings them back.
+    Same copy in every lab check that uses Docker.
+    """
+    import os
+    import re
+    import subprocess
+    import sys
+
+    def sh(cmd, timeout=60):
+        try:
+            p = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
+            return p.returncode, p.stdout.strip()
+        except (OSError, subprocess.SubprocessError) as e:
+            return 1, str(e)
+
+    def gb(size):  # "512.3MiB" / "1.2GB" -> GB (GiB)
+        m = re.match(r"\s*([\d.]+)\s*([kKMGT]?i?B)", size or "")
+        exp = {"b": 0, "k": 1, "m": 2, "g": 3, "t": 4}
+        return float(m.group(1)) * 1024 ** exp[m.group(2)[0].lower()] / 1024 ** 3 if m else 0.0
+
+    def used():  # {container name: GB} of every running container
+        rc, out = sh(["docker", "stats", "--no-stream", "--format", "{{.Name}}\t{{.MemUsage}}"], timeout=90)
+        return {ln.split("\t")[0]: gb(ln.split("\t")[1].split("/")[0]) for ln in out.splitlines() if "\t" in ln} if rc == 0 else {}
+
+    def size(x):
+        return f"{x:.1f} GB" if x >= 1 else f"{x * 1024:.0f} MB"
+
+    keep = {str(x) for x in mine if x}
+    rc, out = sh(["docker", "ps", "--no-trunc", "--format", '{{.ID}}\t{{.Names}}\t{{.Label "com.docker.compose.project"}}'])
+    if rc != 0:
+        return []
+    others = []
+    for ln in out.splitlines():
+        cid, name, project = (ln.split("\t") + ["", "", ""])[:3]
+        if not keep.intersection({cid, cid[:12], name, project}):
+            others.append((name, project))
+    rc, out = sh(["docker", "info", "--format", "{{.MemTotal}}"])
+    total = int(out) / 1024 ** 3 if rc == 0 and out.isdigit() else 0.0
+    if not others:
+        emit("OK", "no other Docker container running", "")
+        return []
+    mem = used()
+    names = [n for n, _ in others]
+    theirs = sum(mem.get(n, 0.0) for n in names)
+    free = total - sum(mem.values()) if total else 0.0
+    what = f"{len(names)} other running container(s), not of this lab: they use {size(theirs)}"
+    if total:
+        what += f" of Docker's {total:.1f} GB ({free:.1f} GB free" + (f", this lab needs about {need_gb:g} GB)" if need_gb else ")")
+    stop, start = "docker stop " + " ".join(names), "docker start " + " ".join(names)
+    flag = os.environ.get("LAB_STOP_OTHERS", "").strip().lower()
+    if "--yes" in sys.argv[1:] or flag in ("1", "y", "yes", "true"):
+        go = True
+    elif flag in ("0", "n", "no", "false") or os.environ.get("CI") or not (sys.stdin.isatty() and sys.stdout.isatty()):
+        go = None
+    else:
+        go = False
+    emit("WARN", what, f"to free memory: {stop}   (to get them back later: {start})" if go is None else "")
+    for n, project in others:
+        print(f"      - {n}" + (f" (stack {project})" if project else "") + (f": {size(mem[n])}" if n in mem else ""))
+    if go is None:
+        return []
+    if go is False:
+        try:
+            go = input(f"  ? Stop these {len(names)} other containers to free memory for this lab? [y/N] ").strip().lower() in ("y", "yes")
+        except (EOFError, KeyboardInterrupt):
+            print()
+            go = False
+    if not go:
+        print(f"      left running. If this lab is slow or killed: {stop}")
+        return []
+    rc, out = sh(["docker", "stop"] + names, timeout=300)
+    stopped = [n for n in names if n in out.split()] if rc != 0 else names
+    after = used()
+    left = total - sum(after.values()) if total else 0.0
+    emit("OK" if stopped else "WARN", f"stopped {len(stopped)} other container(s) (nothing deleted)"
+         + (f": {left:.1f} GB of Docker memory free now" if total else ""), "" if stopped else f"docker stop failed: {out[:120]}")
+    if stopped:
+        print(f"      to start them again after the lab: docker start {' '.join(stopped)}")
+    return stopped
+
+
 print("== Lakehouse lab: setup check ==")
 rc, out = run(["docker", "info", "--format", "{{json .}}"])
 info = {}
@@ -79,6 +168,10 @@ project = PROJECT_ARGS[PROJECT_ARGS.index("--project") + 1] if "--project" in PR
 rc, out = run(["docker", "compose"] + (["-p", project] if project else []) + ["ps", "-a", "-q"])
 if docker_ok and rc == 0 and not out.strip():
     # No container of the lab at all: the normal state BEFORE the setup. One clear line, not a list of failures.
+    # Other stacks would share Docker's memory with the build and the lab: list them, offer to stop them (work-182).
+    # Once the lab runs, tools/check_env.py (called below) makes the same offer.
+    offer_to_stop_others([project or ""], lambda lvl, what, hint: print(
+        f"[{'OK' if lvl == 'OK' else 'WARN'}] {what}" + (f"\n      -> {hint}" if hint else "")), MIN_DOCKER_MEM_GB)
     print("\nThe lab is not started yet: this is normal before the setup. Follow the Setup section of "
           "student/LAB.md (`docker compose up -d --build`, about 1.5 GB the first time: use your home network), "
           "then run this script again.")

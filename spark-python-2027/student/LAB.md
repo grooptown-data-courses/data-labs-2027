@@ -77,7 +77,7 @@ After a few seconds you get the Python prompt `>>>`, with `spark`, `sc`, `F` (= 
 
 For every step: **predict first** (write your guess in your notes), then run, then check in the UI. The questions marked **Q** go in your report.
 
-**Check yourself as you go.** Write the key fact of each **Q** (a number, a letter or a name) in `my_answers.py`, then run `python tools/check.py 1` (instant, no Spark): ✓ / ✗ with a hint per question, `Part 1: x / y checks right · …` and, on a new line, `Part 1: z% right · ✓ done` or `✗ not done yet: …` (z counts right answers only). In Part 2, `python tools/check.py` also runs `tools/check_part2.py` on your job's output and gives the overall progress. The full explanations still go in your report, in your own words.
+**Check yourself as you go.** Write the key fact of each **Q** (a number, a letter or a name) in `my_answers.py`. Each question in `my_answers.py` ends with a **`→` line that says the exact answer format** (one letter in quotes, a whole number without quotes, a name or a time in quotes…) with an example that is never the answer; the same `→` line sits under each **Q** below. Then run `python tools/check.py 1` (instant, no Spark): ✓ / ✗ with a hint per question, `Part 1: x / y checks right · …` and, on a new line, `Part 1: z% right · ✓ done` or `✗ not done yet: …` (z counts right answers only). In Part 2, `python tools/check.py` also runs `tools/check_part2.py` on your job's output and gives the overall progress. The full explanations still go in your report, in your own words.
 
 ### 1.1 RDDs: lazy transformations, actions, tasks (15 min)
 
@@ -99,6 +99,7 @@ big_ones = doubled.filter(lambda x: x > 4)
 ```
 
 **Q1.** Look at the **Jobs** tab. How many jobs ran? Why?
+→ `Q1` in `my_answers.py`: *a whole number, digits only, no quotes, e.g. 1234*
 
 ```python
 big_ones.collect()
@@ -107,6 +108,9 @@ print(big_ones.toDebugString().decode())
 ```
 
 **Q2.** Now how many jobs, stages and **tasks**? (Click the job, then the stage.) Where does the number of tasks come from? Hint: the shell runs with `local[4]`. Why is there only one stage for a `map` followed by a `filter`? (In the lineage, PySpark shows the two Python lambdas as one `PythonRDD`: it runs them together, in the same Python worker.)
+
+- `Q2` → *a whole number, digits only, no quotes, e.g. 1234*
+- `Q2b` → *ONE letter in quotes, e.g. "c"*
 
 Now a word count on the station names. A `reduceByKey` has to bring every occurrence of the same word to the same place: a **shuffle**.
 
@@ -123,6 +127,9 @@ print(word_counts.toDebugString().decode())
 ```
 
 **Q3.** How many stages does the `takeOrdered` job have? Find the line of `toDebugString` where the indentation changes (`+-`): what is there, and why is that where a stage ends? What is the most frequent word in Paris station names?
+
+- `Q3` → *a whole number, digits only, no quotes, e.g. 1234*
+- `Q3b` → *one word in quotes, as it appears in the word-count result, e.g. "gare"*
 
 **You should see.** `big_ones.collect()` returns `[6, 8, 10, 12, 14, 16, 18, 20]` and the lineage starts with `PythonRDD` over `ParallelCollectionRDD`. `takeOrdered` returns 10 `(word, count)` pairs, the first one with count 45, and its lineage shows one `+-` line. (Python may print `UserWarning: Please install psutil…`: harmless.)
 
@@ -150,6 +157,9 @@ status.rdd.getNumPartitions()
 
 **Q4.** The schema comes from the Parquet files that pandas wrote: you declared nothing. Which type did `fetched_at` get? There are 570 files (one per call of the API). Predict the number of tasks of the scan, then check `getNumPartitions()` and the Stages tab. Why is it much less than 570? (Spark packs small files together: see `spark.sql.files.maxPartitionBytes` and `spark.sql.files.openCostInBytes` in the [Spark SQL performance tuning guide](https://spark.apache.org/docs/latest/sql-performance-tuning.html).)
 
+- `Q4` → *the type name in quotes, as printSchema() writes it, e.g. "string"*
+- `Q4b` → *a whole number, digits only, no quotes, e.g. 1234*
+
 ```python
 (status.groupBy(F.to_date("fetched_at").alias("day"))
   .agg(F.count(F.lit(1)).alias("rows"), F.countDistinct("fetched_at").alias("polls"), F.countDistinct("station_id").alias("stations"))
@@ -157,6 +167,9 @@ status.rdd.getNumPartitions()
 ```
 
 **Q5.** 200 stations × 288 polls (one every 5 minutes) = 57,600 rows per day. Do you get that? Explain both numbers.
+
+- `Q5` → *a whole number, digits only, no quotes, e.g. 1234*
+- `Q5b` → *a whole number, digits only, no quotes, e.g. 1234*
 
 Now the same filter written twice: once as a **Python function** (a UDF, user-defined function), once as a **Column expression**.
 
@@ -189,6 +202,10 @@ for name, cond in [("Python UDF", div7_python("id")), ("Arrow UDF", div7_arrow("
 
 **Q6.** Same count, different plans. (a) Compare `PushedFilters:` in the two plans of the Vélib' filter, and find the `BatchEvalPython` operator. Why can Spark push the Column filter into the Parquet reader and not the UDF? (b) Rank the four timings. A UDF moves every row out of the JVM to a Python worker and back: what do the Arrow and pandas versions change in that trip, and what do they not change? (c) When is a Python UDF still worth it? What should you look for first in `pyspark.sql.functions`? (Since PySpark 4, a plain `@F.udf` is Arrow-optimised by default: `spark.conf.get("spark.sql.execution.pythonUDF.arrow.enabled")`.)
 
+- `Q6a` → *ONE letter in quotes, e.g. "c"*
+- `Q6b` → *one of the four names above, in quotes, e.g. "Arrow UDF"*
+- `Q6c` → *ONE letter in quotes, e.g. "a"*
+
 **You should see.** A schema of 11 columns, starting with `station_id: long`; `status.count()` = **114000**; `len(status.inputFiles())` = **570**. The per-day table has 2 rows (2026-11-16 and 2026-11-17), 200 stations each. Both Vélib' filters count **5812** rows, and the two `explain()` plans differ. The loop prints the four names, each followed by `Time taken: … ms`; the exact times depend on your laptop.
 
 ### 1.3 Spark SQL (15 min)
@@ -209,6 +226,7 @@ spark.sql("""
 ```
 
 **Q7.** The two numbers differ. Look at the file names in `data/datalake/formatted/velib/StationStatus/20261116/` (`_retry`) to explain why. Your project has the same problem.
+→ `Q7` in `my_answers.py`: *a whole number, digits only, no quotes, e.g. 1234*
 
 Clean view: one row per station and per poll, and no impossible counts:
 
@@ -221,6 +239,7 @@ spark.sql("""
 ```
 
 **Q8.** Write the query **"the 5 stations most often empty"** on `station_poll`. Count open stations only (`is_renting = 1`). Columns: `station_id`, `polls`, `empty_polls`, `empty_pct` (rounded to 1 decimal). Order by `empty_pct` descending, then `station_id`. **Keep this query: it is blank 2 of Part 2.** (Expected first row: `20636368032 | 558 | 128 | 22.9`.)
+→ `Q8` in `my_answers.py`: *the station_id, digits only, no quotes, e.g. 12345678*
 
 **You should see.** The first query prints one row whose `all_rows` is **114000** and whose second number is smaller. `CREATE OR REPLACE TEMP VIEW` prints nothing (a view is only a name). Your Q8 query returns **5 rows**, the first one `20636368032 | 558 | 128 | 22.9`.
 
@@ -244,6 +263,7 @@ by_hour.explain()
 ```
 
 **Q9.** Read the plan from the **bottom up**. Each `Exchange` is a shuffle. How many are there, and which part of the query causes each one (`DISTINCT`, `GROUP BY`, `ORDER BY`)? They say `200`: that is `spark.sql.shuffle.partitions`.
+→ `Q9` in `my_answers.py`: *a whole number, digits only, no quotes, e.g. 1234*
 
 ```python
 by_hour.collect()
@@ -251,6 +271,8 @@ by_hour.explain()
 ```
 
 **Q10.** Open the **SQL / DataFrame** tab, then the last query. Spark 4 runs with **Adaptive Query Execution** (AQE): one query is split into *query stages*, and you see **several small jobs** in the Jobs tab for one `collect()`. How many tasks did the stages after a shuffle really run: 200? Find `AQEShuffleRead coalesced` in the final plan (`isFinalPlan=true`, in the SQL tab or in the second `explain()`) and explain it.
+→ `Q10` in `my_answers.py`: *ONE letter in quotes, e.g. "c"*
+
 *Rule for the rest of the course: for DataFrames and SQL, read the **SQL / DataFrame** tab. The Jobs tab is for RDDs.*
 
 Caching: `station_poll` is recomputed from the files every time you use it.
@@ -266,6 +288,7 @@ spark.sql("SELECT HOUR(fetched_at) AS hour, COUNT(*) AS rows FROM station_poll G
 ```
 
 **Q11.** Explain the four times. Why is the third run the slowest? Open the **Storage** tab: what is cached, how many partitions, how much memory? In the last plan, what replaced `FileScan parquet`? (A new query is needed: `by_hour` keeps the plan it was given before the cache existed.) Give one case in your project where you would cache, and one where caching is useless.
+→ `Q11` in `my_answers.py`: *ONE letter in quotes, e.g. "c"*
 
 Then clean up before 1.5, so that the cache does not change the plans you are about to compare:
 
@@ -313,7 +336,11 @@ spark.conf.get("spark.sql.autoBroadcastJoinThreshold")
 
 **AFTER.** **Q12.** Which join now? What happened to the shuffle of the big side? Put the two relevant plan fragments side by side in your report and explain the gain in one sentence. What is the default threshold, and why does Spark not broadcast everything?
 
+- `Q12` → *the operator name in quotes, as explain() prints it, e.g. "HashAggregate"*
+- `Q12b` → *a whole number of MB, no unit, no quotes, e.g. 64*
+
 **Q13.** Station `102343591` was 3rd in Q8, but it is not in this top 3. Where did it go? (`spark.table("station_poll").join(stations, ["station_id"], "left_anti").select("station_id").distinct().show()`.) Which kind of join keeps it? You need the answer in Part 2.
+→ `Q13` in `my_answers.py`: *one word in quotes, lower case, e.g. "inner"*
 
 **You should see.** `before.show()` and `after.show()` print the **same 3 rows**, the first one `20636368032 | Victor Cousin - Cujas | 19 | 22.9`. The BEFORE plan contains `SortMergeJoin`; the AFTER plan has another join operator (that is Q12). The last line prints a size in bytes. The `left_anti` query prints a short list of station ids.
 
@@ -402,8 +429,11 @@ spark.sql("SELECT day, COUNT(*) AS stations, SUM(polls) AS polls FROM station_da
 
 Then write, in SQL only:
 - **Q14.** The stations that were empty more than 15% of the time on **both** days, with their name and both percentages (5 rows). Hint: join the table with itself on `station_id`, with `d2.day = d1.day + 1`.
+  → `Q14` in `my_answers.py`: *a whole number, digits only, no quotes, e.g. 1234*
 - **Q15.** The emptiest hour of each day, from `OccupancyByHour`. This folder has no `day` column, so you need a trick to know which day folder a row comes from: look up `input_file_name()`. Use a window function (`RANK() OVER (PARTITION BY … ORDER BY …)`).
+  → `Q15` in `my_answers.py`: *the hour as a whole number from 0 to 23, no quotes, e.g. 14 for 14:00-14:59*
 - **Q16.** The stations unknown to the reference file, per day. Who should you tell about them in a real company, and why is a LEFT join right in the job?
+  → `Q16` in `my_answers.py`: *a whole number, digits only, no quotes, e.g. 1234*
 
 **You should see.** The first query prints 2 rows: `2026-11-16 | 199 | 57101` and `2026-11-17 | 196 | 53111`. Q14 returns **5 rows**; Q15 returns one row per day, or more when two hours tie; Q16 returns a few rows per day.
 

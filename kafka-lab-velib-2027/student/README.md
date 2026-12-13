@@ -50,6 +50,7 @@ Everything happens in this `student/` folder, in a terminal with the venv active
 Each exercise script also checks its input when it starts and offers the catch-up if something is missing.
 Consumers run until you press **Ctrl+C**; they print `✓ caught up` when they have read everything.
 Answers to the questions: `ANSWERS.md` (one folded answer per question: open it after you tried).
+**Answer format of the written questions** (not machine-checked): write your answer in your notes, in one to three sentences of your own; when a question asks *how many*, *how long* or *which*, give the number with its unit (e.g. `12 files`, `≈ 30 s`) or the exact name as the tool prints it; then compare with `ANSWERS.md`.
 
 ---
 
@@ -94,8 +95,11 @@ Kafka lab: setup check
 READY for the Kafka lab. Next: exercise 0 in README.md.
 ```
 Every ✗ comes with the command that fixes it. Common cases:
+- `! N other running container(s), not of this lab`: other Docker stacks (another lab, an old project) share Docker's
+  memory with the broker. `check_env.py` lists them with their memory and asks `Stop these N other containers to free memory for this lab? [y/N]`: `y` stops them (only stopped, nothing deleted; it prints the `docker start …` line that brings them back), Enter keeps them; `--yes` stops them without asking.
 - `container name "/kafka" is already in use` or `port is already allocated`: another Kafka runs on this laptop.
-  `docker ps -a` shows it; stop it (`docker stop <name>`) or remove an old one you no longer need (`docker rm -f kafka`).
+  `docker ps -a` shows it; stop it (`docker stop <name>`) or remove an old one you no longer need (`docker rm -f kafka`;
+  this is also the fix if you started the broker before a `git pull` of this lab).
 - Each new terminal: `cd` into `student/` and `source .venv/bin/activate` again.
 - At the end of the day: `docker compose down` (keeps the topics) · start again from zero: `docker compose down -v`.
 

@@ -476,7 +476,7 @@ def ep5():
     steps.append(("5.2", ok, msg))
     steps += usage_checks(DAY1, "5.3")
     steps.append(("Q5.1",) + answer_choice("Q5_1", "b"))
-    steps.append(("Q5.2",) + answer_number("Q5_2", EXPECTED[DAY1]["top"][1]))
+    steps.append(("Q5.2",) + answer_number("Q5_2", EXPECTED[DAY1]["top"][1], tol=0.05))   # one decimal, as the → line says
     steps.append(("Q5.3",) + answer_number("Q5_3", EXPECTED[DAY1]["peak_hour"]))
     return steps
 

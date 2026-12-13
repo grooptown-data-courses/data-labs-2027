@@ -36,7 +36,7 @@ In SQL, each of these is a recursive query or a self-join of unknown depth. In a
 
 **Do.** You need Docker Desktop (or Docker Engine + Compose) and Python 3.10+ (the `neo4j` 6 driver needs it; pip picks the `numpy`, `scipy` and `networkx` versions that fit your Python). About 2 GB of disk.
 
-**Memory:** Neo4j needs about 1.5 GB of RAM. **Stop your other Docker stacks first** (`docker ps`; `docker compose down` in the folder of any other lab) and **give Docker at least 4 GB** (Docker Desktop → Settings → Resources → Memory). With less, the kernel kills the Neo4j container (exit code 137) and `check_env.py` says so.
+**Memory:** Neo4j needs about 1.5 GB of RAM. **Stop your other Docker stacks first**: `python tools/check_env.py` lists the containers of other labs still running with their memory and asks `Stop these N other containers to free memory for this lab? [y/N]`: `y` stops them (only stopped, nothing deleted; it prints the `docker start …` line that brings them back), Enter keeps them; `--yes` stops them without asking and **give Docker at least 4 GB** (Docker Desktop → Settings → Resources → Memory). With less, the kernel kills the Neo4j container (exit code 137) and `check_env.py` says so.
 
 Check your Python first: `python3 --version` must print **3.10 or newer**. **macOS:** the stock `/usr/bin/python3` is 3.9 and pip then fails with "No matching distribution found"; install a newer Python with Homebrew (`brew install python@3.12`, then use `python3.12`) or the installer from python.org, and create the venv with that interpreter (`python3.12 -m venv .venv`).
 
@@ -57,7 +57,7 @@ python tools/check_env.py                  # must end with "Ready for the lab."
 ---
 
 > **Check yourself as you go (read-only).** Write your short answers (letters, numbers, names) in
-> `student/my_answers.py`, then run `python student/check.py` (or `python student/check.py N` for Part N) from the
+> `student/my_answers.py` (each question there ends with a `→` line giving the exact answer format and an example; the same `→` line sits under each question below), then run `python student/check.py` (or `python student/check.py N` for Part N) from the
 > lab folder, venv active. For each step: ✓ or ✗ with a hint, what is in your database (constraints, nodes,
 > relationships, indexes, your 7.2 query), and `Part N: x / y checks right · …` then, on a new line, `Part N: z% right · ✓ done` or `✗ not done yet: …` (z counts right answers only). Explained answers: `student/ANSWERS.md`,
 > to open **after** you tried.
@@ -72,10 +72,15 @@ python tools/check_env.py                  # must end with "Ready for the lab."
 
 **Do.** Answer alone on paper, then compare with your neighbour. We go through the answers together. Then write your choices in `student/my_answers.py`, ids `P0.1`–`P0.5`.
 1. In PostgreSQL, how would you list all stations reachable from station X in at most 3 hops of "less than 400 m apart"?
+   → `P0.1` in `my_answers.py`: *ONE letter in quotes, e.g. "c"*
 2. An index makes reads faster. What does it cost?
+   → `P0.2` in `my_answers.py`: *ONE letter in quotes, e.g. "c"*
 3. Name the four NoSQL families. Which one treats relationships as first-class data?
+   → `P0.3` in `my_answers.py`: *one word in quotes, the name of the family (key-value, document, wide-column, ...), e.g. "document"*
 4. ACID or BASE: what would you expect from a single-server graph database? Why?
+   → `P0.4` in `my_answers.py`: *ONE letter in quotes, e.g. "c"*
 5. In your Spark lab, the station list and the status polls were two tables joined on `station_id`. What does that join cost each time you run it?
+   → `P0.5` in `my_answers.py`: *ONE letter in quotes, e.g. "c"*
 
 **You should see.** 📊 `python student/check.py 0` lists `P0.1`–`P0.5` with ✓ or ✗ and a hint.
 
@@ -109,6 +114,11 @@ Draw (on paper, or on https://arrows.app) a graph model that answers the four qu
 | 1.6 50,000 trips but only ~46,000 distinct (origin, destination) pairs: is an aggregated relationship `FLOW {trips}` a good idea? What is its relational cousin? | | |
 
 Write your choices for 1.2, 1.4, 1.5 and 1.6 in `student/my_answers.py` (ids `Q1.2`, `Q1.4`, `Q1.5`, `Q1.6`).
+
+- `Q1.2` → *ONE letter in quotes, e.g. "a"*
+- `Q1.4` → *ONE letter in quotes, e.g. "c"*
+- `Q1.5` → *ONE letter in quotes, e.g. "c"*
+- `Q1.6` → *two words in quotes, the name of a kind of SQL object, e.g. "foreign key"*
 
 **Checkpoint:** compare with the model loaded in Part 2 (`CALL db.schema.visualization()`). Where you chose differently, are you wrong, or is your model good for other questions?
 
@@ -178,6 +188,7 @@ Constraints first (they also create the indexes the load needs), then nodes, the
 - **`NOT EXISTS { … }`:** an existential subquery; true when the pattern inside has no match.
 
 **Do.** Write it: count the `TRIP` relationships. The file has 50,000 rows. Find the missing rows **with a query on the CSV**. Answer `Q2.5` in `my_answers.py`.
+→ `Q2.5` in `my_answers.py`: *ONE letter in quotes, e.g. "a"*
 
 **Think about it:** a relational foreign key would have *rejected* the 3 bad trips. Neo4j skipped them without an error. Which behaviour do you prefer, and how do you get the other one?
 
@@ -196,6 +207,7 @@ Constraints first (they also create the indexes the load needs), then nodes, the
 - **Cartesian product:** `MATCH (a:Station), (b:Station)` pairs every station with every station (1,526 × 1,526 rows); Neo4j shows a notification when a query does this.
 
 **Do.** Run the `NEAR` load (given). Why `a.station_id < b.station_id`? Why is the "cartesian product" notification acceptable here? Answer `Q2.6`.
+→ `Q2.6` in `my_answers.py`: *ONE letter in quotes, e.g. "c"*
 
 **You should see.** **3,070** pairs, average **291 m**.
 
@@ -276,6 +288,7 @@ Write one query per step in `my_lab.cypher` (under `// --- Part 3`). Use the Bro
 - **Multi-hop pattern:** several relationships chained in one `MATCH`, read left to right like a sentence.
 
 **Do.** Trips from one area to **another** area (a 4-hop pattern), and the % of trips that stay in their area. Answer `Q3.5` (joins in SQL).
+→ `Q3.5` in `my_answers.py`: *the number of JOINs, a whole number, no quotes, e.g. 12*
 
 **Think about it:** write 3.5 in SQL. How many joins? Which version would you rather maintain?
 
@@ -349,6 +362,9 @@ Write one query per step in `my_lab.cypher` (under `// --- Part 3`). Use the Bro
 
 **Do.** Stations reachable from *Mairie du 2ème* in 1 to 3 hops. Write it with the old syntax `-[:NEAR*1..3]-` and with the GQL quantifier `-[:NEAR]-{1,3}`. Then count *paths* by length 1 to 6. Answer `Q4.1` and `Q4.1b`.
 
+- `Q4.1` → *ONE letter in quotes, e.g. "c"*
+- `Q4.1b` → *ONE letter in quotes, e.g. "a"*
+
 **Think about it:**
 - 4.1 counts 65 stations, but there are only 64 *other* stations. Who is the 65th? (Cypher paths never reuse a **relationship**, but they may come back to a **node**.)
 - The path counts grow ×10 per hop. What does that tell you about `-[:NEAR*]-` with no upper bound?
@@ -363,6 +379,7 @@ Write one query per step in `my_lab.cypher` (under `// --- Part 3`). Use the Bro
 - **`SHORTEST 1`:** the GQL way to ask for one path with the fewest relationships; the classic function is `shortestPath()`.
 
 **Do.** Fewest hops from *Gare du Nord - Saint-Vincent de Paul* to *Gare Montparnasse - Arrivée*: `SHORTEST 1` and the classic `shortestPath()`. Answer `Q4.2`.
+→ `Q4.2` in `my_answers.py`: *ONE letter in quotes, e.g. "c"*
 
 **Think about it:** 4.2 gives the fewest **hops**. Is it the shortest in **meters**? (Part 5.3 answers.)
 
@@ -386,6 +403,7 @@ Write one query per step in `my_lab.cypher` (under `// --- Part 3`). Use the Bro
 **New words.** None: same query as 4.2, another destination.
 
 **Do.** Same trip to *Hôpital Mondor*. What happens? Why? Answer `Q4.4`.
+→ `Q4.4` in `my_answers.py`: *ONE letter in quotes, e.g. "a"*
 
 **You should see.** No path (straight line 11.8 km).
 
@@ -449,6 +467,7 @@ Drop the projections at the end: `CALL gds.graph.drop('near')`.
 - **`.stream`:** a GDS mode that returns the result as rows (one per node) without writing to the database.
 
 **Do.** `gds.wcc.stream('near')`: number of connected components, biggest, isolated stations. Who is in Hôpital Mondor's component? Answer `Q5.2`.
+→ `Q5.2` in `my_answers.py`: *the station name in quotes, as in its `name` property (accents included), e.g. "Mairie du 12ème"*
 
 **You should see.** **339** components; biggest **1,061**; **271** isolated; Mondor + 1 station.
 
@@ -494,6 +513,7 @@ Drop the projections at the end: `CALL gds.graph.drop('near')`.
 - **`.write`:** a GDS mode that writes the result back to the database as a node property (`community`).
 
 **Do.** Communities: project `FLOW` **undirected** and run `gds.leiden.write(…, {randomSeed: 42, concurrency: 1, writeProperty: 'community'})`. Do communities match areas? Answer `Q5.6`.
+→ `Q5.6` in `my_answers.py`: *ONE letter in quotes, e.g. "c"*
 
 **Think about it:** the communities look geographic. Is that a discovery about Paris, or about how the trips were **simulated** (short trips are more likely)? What would you need to make the claim with real data?
 
@@ -511,6 +531,7 @@ Drop the projections at the end: `CALL gds.graph.drop('near')`.
 - **`SHOW INDEXES`:** lists every index; its column `owningConstraint` names the constraint that created it (empty = an index you created yourself).
 
 **Do.** `SHOW INDEXES`. Which index did you create, which ones came with the constraints? Answer `Q6.1`.
+→ `Q6.1` in `my_answers.py`: *the index name in quotes, as SHOW INDEXES prints it in the `name` column, e.g. "my_index"*
 
 **You should see.** Several indexes: those made by the two constraints of step 2.1 have an `owningConstraint`; the one created by a plain `CREATE INDEX` in 2.1 has none (the `LOOKUP` indexes are built in).
 
@@ -558,6 +579,7 @@ Drop the projections at the end: `CALL gds.graph.drop('near')`.
 - **`StatefulShortestPath(All, Trail)`:** a plan operator that enumerates paths from one side; **`ShortestPath`:** the fast bidirectional search.
 
 **Do.** Drop both indexes on `name` (`DROP INDEX station_name`, and the text index). Run `EXPLAIN` (**not** PROFILE, not the query itself!) on the 4.2 query `SHORTEST 1`. Recreate the indexes, `EXPLAIN` again. Answer `Q6.5`.
+→ `Q6.5` in `my_answers.py`: *ONE letter in quotes, e.g. "c"*
 
 **You should see.** `StatefulShortestPath(All, Trail)` → `ShortestPath`.
 
@@ -570,6 +592,7 @@ Drop the projections at the end: `CALL gds.graph.drop('near')`.
 **New words.** None: you reuse `PROFILE` and db hits (step 6.3).
 
 **Do.** `PROFILE` the 3.5 query. Which operator does most of the work? Answer `Q6.6`.
+→ `Q6.6` in `my_answers.py`: *the operator name in quotes, as in the plan, e.g. "NodeIndexSeek"*
 
 **You should see.** A plan tree with a db hits figure per operator; one operator stands out.
 
@@ -633,6 +656,7 @@ The LLM (large language model) step is a **stub** (a template that writes the an
 **New words.** None: `--vector-only` skips your `EXPAND_QUERY`.
 
 **Do.** Run it with `--vector-only`. What does the answer miss? Why can vector search not find it? Answer `Q7.3`.
+→ `Q7.3` in `my_answers.py`: *ONE letter in quotes, e.g. "c"*
 
 **You should see.** No outage, no truncated files.
 
@@ -643,6 +667,7 @@ The LLM (large language model) step is a **stub** (a template that writes the an
 **New words.** None: a `CREATE` attached to an existing node with `MATCH`.
 
 **Do.** Ask *"Who owns the trip graph?"*. Then add a fact: an open issue on `raw.station_information` (skeleton below), and ask again. What did you **not** have to do (compare with fine-tuning a model)? Answer `Q7.4`.
+→ `Q7.4` in `my_answers.py`: *ONE letter in quotes, e.g. "c"*
 
 ```cypher
 // 7.4 skeleton: a new fact is one CREATE; the next question uses it (graphrag.py re-embeds every node at start)
@@ -654,6 +679,7 @@ CREATE (d)-[:HAS_ISSUE]->(:Issue:Searchable {name: 'Station coordinates reset', 
 **You should see.** Before: owner only; after: the answer warns about your issue, *via graph.trips -> raw.station_information*.
 
 **Think about it:** the embedding here is a toy (hashed words). With a real embedding model, which part of the pipeline would change, and which part would stay exactly the same? (`Q7.5`)
+→ `Q7.5` in `my_answers.py`: *ONE letter in quotes, e.g. "c"*
 
 📊 Progress: `python student/check.py 7`
 

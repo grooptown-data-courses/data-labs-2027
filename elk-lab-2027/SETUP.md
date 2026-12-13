@@ -135,3 +135,5 @@ READY
 (`yellow` = an index asks for a replica, which a single node can never allocate: harmless here, but every lab
 index sets `"number_of_replicas": 0` to stay `green`.)
 `check_env.py` never prints a password or a key. If something FAILs, its line tells you what to do.
+
+**Other Docker stacks still running?** Elasticsearch needs most of Docker's memory: `check_env.py` lists the containers of other labs that are still up, with their memory, and asks `Stop these N other containers to free memory for this lab? [y/N]`: `y` stops them (only stopped, nothing deleted; it prints the `docker start …` line that brings them back), Enter keeps them; `--yes` stops them without asking.

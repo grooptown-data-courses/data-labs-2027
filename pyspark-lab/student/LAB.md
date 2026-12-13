@@ -53,6 +53,8 @@ python -m zipfile -e velib-lab-data.zip data        # 573 JSON files (works on e
 python check_env.py                                 # must end with "All good"
 ```
 **Java 17 or newer** is needed by PySpark 4. `check_env.py` checks it *before* starting Spark. If your active Java is older but a JDK 17+ is already installed (macOS: Homebrew `openjdk@17`, Linux: `/usr/lib/jvm/…`), it prints the exact line to copy, for example `export JAVA_HOME="/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home"` (the lab scripts also switch to it by themselves and say so in one line). No JDK 17 at all: `brew install openjdk@17` (macOS), `sudo apt install openjdk-17-jdk-headless` (Ubuntu, WSL), `winget install EclipseAdoptium.Temurin.17.JDK` (Windows), or take route A. `python find_java.py` shows which Java Spark would use.
+
+**Other Docker stacks still running?** On route B, `check_env.py` lists the containers of other labs that are still up (they take memory from Spark) and asks `Stop these N other containers to free memory for this lab? [y/N]`: `y` stops them (only stopped, nothing deleted; it prints the `docker start …` line that brings them back), Enter keeps them; `--yes` stops them without asking. On route A the check runs inside the lab container and cannot see them: it prints a NOTE; run `docker ps` on your laptop and `docker stop <names>` for the stacks you do not need now.
 Inside the venv, `python` and `pip` are the right ones. Without a venv, Ubuntu/WSL and Homebrew Python refuse `pip install`
 (`externally-managed-environment`) and Ubuntu has no `python` command (only `python3`).
 
@@ -71,7 +73,7 @@ You work in the `.py` files of this folder. Each file is cut into steps with `# 
 
 ## How you are checked (every step, every question)
 - **Steps** (**Step 1.2**, **Step 1.3** …, one block each below): nothing to copy by hand. Steps that write a table are read back from `data/`; steps that only print a number call `record("1.2", …)`, which saves it in `data/lab_results.json`.
-- **Questions** (ids **Q0.1 … Q5.3**, in bold below and in the comments of the scripts): write your answer in **`my_answers.py`**, next to its id: a number (`200`), the letter of a multiple choice in quotes (`"c"`), or a name in quotes (`"_corrupt_record"`). The choices are written in `my_answers.py`.
+- **Questions** (ids **Q0.1 … Q5.3**, in bold below and in the comments of the scripts): write your answer in **`my_answers.py`**, next to its id: a whole number (`1234`), the letter of a multiple choice in quotes (`"c"`), a name in quotes (`"station_id"`) or a time in quotes (`"17:30"`). The choices are written in `my_answers.py`. Each question in `my_answers.py` ends with a **`→` line that says the exact answer format** (one letter in quotes, a whole number without quotes, a name or a time in quotes…) with an example that is never the answer; the same `→` line sits under each question below.
 - **After each part, run `python check_results.py`** (Docker: `lab python check_results.py`; one part only: `python check_results.py 1`). It prints ✓ or ✗ for every id, a one-line hint for each ✗ (where the notion is explained: a box of this file or a slide of the course deck), then two lines per part, `Part 1: 14 / 21 checks right · 3 wrong, 4 not done yet` and `Part 1: 66% right · ✗ not done yet: …` (the % counts right answers only; `Part 1: 100% right · ✓ done, go to Part 2` means the part is finished), and the same two lines for the overall total. It never prints the answer of a question.
 - **`ANSWERS.md`** explains every answer (click an id to open it). Open one **only after you tried**: a wrong guess you correct teaches more than an answer you read. Nothing is graded.
 - ★ = optional (stretch): counted apart, never in the %.
@@ -124,10 +126,15 @@ Nothing to code: run the script, read its output, answer Q0.1–Q0.5 in `my_answ
 - *You should see:* the line `empty stations in this poll: …` just before the prompt, and a list of *completed* jobs in the UI, the most recent at the top. Their number is Q0.5.
 
 - **Q0.1** How many stations does this one poll contain?
+  → *a whole number, digits only, no quotes, e.g. 1234*
 - **Q0.2** What type is `data.stations`? (multiple choice)
+  → *ONE letter in quotes, e.g. "a"*
 - **Q0.3** Why does `num_bikes_available_types` look like `[{NULL, 17}, {8, NULL}]`? (multiple choice)
+  → *ONE letter in quotes, e.g. "c"*
 - **Q0.4** The counters exist twice (`num_bikes_available` / `numBikesAvailable`): which do you keep in a clean table? (multiple choice)
+  → *ONE letter in quotes, e.g. "c"*
 - **Q0.5** How many jobs does the Jobs tab show for the whole script?
+  → *a whole number, digits only, no quotes, e.g. 1234*
 
 Then: `python check_results.py 0` → `Part 0: 5 / 5 checks right · 0 wrong, 0 not done yet` and `Part 0: 100% right · ✓ done, go to Part 1`.
 
@@ -233,16 +240,27 @@ Then: `python check_results.py 0` → `Part 0: 5 / 5 checks right · 0 wrong, 0 
 
 **Questions** (answer in `my_answers.py`):
 - **Q1.1** (step 1.1) The name of the extra column at the top of the inferred schema.
+  → *the column name in quotes, exactly as printSchema() writes it (underscores included), e.g. "station_id"*
 - **Q1.2** (step 1.1) How many counters appear twice, under two spellings, in the inferred schema?
+  → *a whole number, digits only, no quotes, e.g. 1234*
 - **Q1.3** (step 1.1) Why is schema inference a bad idea in production? (multiple choice)
+  → *ONE letter in quotes, e.g. "a"*
 - **Q1.4** (step 1.2, experiment: add `.option("mode", "FAILFAST")` to the read, run, then remove it) What happens? (multiple choice)
+  → *ONE letter in quotes, e.g. "c"*
 - **Q1.5** (step 1.2) Why is `PERMISSIVE` the right mode for a data lake? (multiple choice)
+  → *ONE letter in quotes, e.g. "c"*
 - **Q1.6** (step 1.6b) Which toy row changes reason when the first two rules are swapped?
+  → *the number of the toy row: 1, 2 or 3, no quotes, e.g. 3*
 - **Q1.7** (step 1.6b) Which rule must come first?
+  → *one of the three rule names in quotes, spelt as above, e.g. "over_capacity"*
 - **Q1.8** Why do we *keep* the rejected rows instead of dropping them? (multiple choice)
+  → *ONE letter in quotes, e.g. "c"*
 - **Q1.9** Why is `raw` never modified? (multiple choice)
+  → *ONE letter in quotes, e.g. "a"*
 - **Q1.10** (step 1.7) How many `date=…` folders are in `data/fmt/stationfeed/station_status`?
+  → *a whole number, digits only, no quotes, e.g. 1234*
 - **Q1.11** (step 1.7) Which is smaller on disk, `data/raw` (JSON) or `data/fmt` (Parquet)?
+  → *ONE letter in quotes, e.g. "c"*
 
 Then: `python check_results.py 1` → `Part 1: 21 / 21 checks right · 0 wrong, 0 not done yet` and `Part 1: 100% right · ✓ done, go to Part 2`.
 
@@ -328,9 +346,13 @@ Then: `python check_results.py 1` → `Part 1: 21 / 21 checks right · 0 wrong, 
 
 **Questions** (answer in `my_answers.py`):
 - **Q2.1** (step 2.4) Which hour of the day has the highest `empty_share`?
+  → *the hour as a whole number from 0 to 23, no quotes, e.g. 14 for 14:00-14:59*
 - **Q2.2** (step 2.4) Why is there a dip of empty stations around 5–6 a.m.? (multiple choice)
+  → *ONE letter in quotes, e.g. "a"*
 - **Q2.3** (step 2.1) Why broadcast the station table in the join? (multiple choice)
+  → *ONE letter in quotes, e.g. "c"*
 - **Q2.4** (step 2.5) What is the difference, for Spark, between the DataFrame version and the SQL version? (multiple choice)
+  → *ONE letter in quotes, e.g. "c"*
 
 Then: `python check_results.py 2` → `Part 2: 10 / 10 checks right · 0 wrong, 0 not done yet` and `Part 2: 100% right · ✓ done, go to Part 3`.
 
@@ -429,9 +451,13 @@ Then: `python check_results.py 2` → `Part 2: 10 / 10 checks right · 0 wrong, 
 
 **Questions** (answer in `my_answers.py`):
 - **Q3.1** (step 3.5) What does the warning `No Partition Defined for Window operation!` mean? (multiple choice)
+  → *ONE letter in quotes, e.g. "c"*
 - **Q3.2** (step 3.5) What are the two holes of about 10 minutes? (multiple choice)
+  → *ONE letter in quotes, e.g. "c"*
 - **Q3.3** (step 3.3) A station became empty *during* the 85-minute outage: what does your events table show? (multiple choice)
+  → *ONE letter in quotes, e.g. "a"*
 - **Q3.4 ★** (step 3.6) What happens at the time of day you found? (multiple choice)
+  → *ONE letter in quotes, e.g. "c"*
 
 Then: `python check_results.py 3` → `Part 3: 7 / 7 checks right · 0 wrong, 0 not done yet · ★ optional: 3 / 3` and `Part 3: 100% right · ✓ done, go to Part 4`.
 
@@ -462,11 +488,17 @@ Then: `python check_results.py 3` → `Part 3: 7 / 7 checks right · 0 wrong, 0 
 - *You should see:* four lines `3 questions, no cache, 1st round …`, `… no cache, 2nd round …`, `… cached, 1st round …`, `… cached, 2nd round …`: the cached rounds are clearly faster.
 
 - **Q4.1** Which step creates the `Exchange hashpartitioning` node, the shuffle? (multiple choice)
+  → *ONE letter in quotes, e.g. "a"*
 - **Q4.2** What does `PushedFilters` mean? (multiple choice)
+  → *ONE letter in quotes, e.g. "c"*
 - **Q4.3** Add `.filter("date = '2026-11-16'")` and run `explain()` again: what changes? (multiple choice)
+  → *ONE letter in quotes, e.g. "a"*
 - **Q4.4** How many tasks run in the stage that reads the Parquet files?
+  → *a whole number, digits only, no quotes, e.g. 1234*
 - **Q4.5** Compared with the **2nd** run (not the 1st), what does the cache give? (multiple choice)
+  → *ONE letter in quotes, e.g. "c"*
 - **Q4.6 ★** (end of the file, ≈ 20 s more: three questions asked on the same costly DataFrame) Why does the cache pay there? (multiple choice)
+  → *ONE letter in quotes, e.g. "a"*
 
 Then: `python check_results.py 4` → `Part 4: 5 / 5 checks right · 0 wrong, 0 not done yet · ★ optional: 1 / 1` and `Part 4: 100% right · ✓ done, go to Part 5`.
 
@@ -501,8 +533,11 @@ Three open questions, all ★. The file has no template: write your own code (st
 - *You should see:* a table with a `window` column (`{start, end}`) and the sum; the `start` of the first row, as `"HH:MM"`, is **Q5.3 ★**.
 
 - **Q5.1 ★** (a) Which format answers `count()` and `avg(one column)` faster, and why? (multiple choice)
+  → *ONE letter in quotes, e.g. "c"*
 - **Q5.2 ★** (b) Which node of the UDF plan (`explain()`) shows that rows travel to Python and back? (a name)
+  → *the node name in quotes, as explain() prints it, without the "+-" and the "(n)" number, e.g. "HashAggregate"*
 - **Q5.3 ★** (c) Sorted by bikes returned, at what time (`"HH:MM"`) does the top 1-hour window start?
+  → *the window start in quotes, 24-hour "HH:MM" as printed in the `window` column, e.g. "17:30"*
 
 Then: `python check_results.py` (all parts) → `Overall: 48 / 48 checks right · 0 wrong, 0 not done yet · ★ optional: 7 / 7` and `Overall: 100% right · ✓ done, …`.
 

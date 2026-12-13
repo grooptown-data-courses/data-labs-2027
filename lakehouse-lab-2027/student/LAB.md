@@ -26,6 +26,7 @@ Every script prints `[OK]` when your value matches the reference, `[!!]` when it
 - **Progress line.** At the end of every run, the script prints where you are, for example `Part 2: 3 / 5 TODOs filled · still open: 2.6, 2.7 · checks: 4 right, 0 wrong, 1 empty, 3 not reached`, then on a new line `Part 2: 50% right · ✗ not done yet: fill TODO 2.6, 2.7`. The percentage counts **right checks only** (wrong, empty and not reached = not right); only `Part 2: 100% right · ✓ done, go to Part 3` means the part is done.
 - **Automatic catch-up.** A part script first checks that the lake is in the state that part starts from. If not (a previous part not finished, a part run twice, tables lost after `docker compose down`), it says so in one line and asks `Run python catchup.py N now? [Y/n]`: press Enter to reset the lake to the start of the part (about 20 s), or `n` to stop without changing anything. Parts 2, 3 and 4 change the table, so running them again always goes through this catch-up; that is expected.
 - **Answers.** `ANSWERS.md` (in this folder) has an answer for every question and every TODO, one per id, folded: open it **only after you tried**.
+- **Answer format of the written questions** (not machine-checked): write your answer in your notes, in one to three sentences of your own; when a question asks *how many*, *how long* or *which*, give the number with its unit (e.g. `12 files`, `≈ 30 s`) or the exact name as the tool prints it; then compare with `ANSWERS.md`.
 
 > **Telecom Paris 2027: what to do.** **Parts 0–5 recommended, Part 6 to read (5 min), Part 7 optional.** Nothing is graded and there is no deadline. Parts 0–4 are done in class, over two sessions:
 > - **Mon 04/01:** Parts 0–1 (about 30 min, right after the lakehouse lecture).
@@ -40,6 +41,7 @@ Every script prints `[OK]` when your value matches the reference, `[!!]` when it
 >   docker compose stop                              # keeps everything until Mon 04/01
 >   ```
 >   On Mon 04/01: `git pull` (fixes, if any), then `docker compose up -d` and `python3 tools/check_setup.py` → `READY`.
+> - **Other Docker stacks still running?** `check_setup.py` lists the containers of other labs or projects that are still up, with their memory (they share Docker's memory with the lab), and asks `Stop these N other containers to free memory for this lab? [y/N]`: `y` stops them (only stopped, nothing deleted; it prints the `docker start …` line that brings them back), Enter keeps them; `--yes` stops them without asking.
 > - **Not READY before the session?** Reply to the e-mail with the output of `check_setup.py`. In class, a laptop that is still not READY works with a neighbour (two per laptop at most).
 > - **Your laptop cannot run Docker?** Open the repository in **GitHub Codespaces** (*Code > Codespaces* on its GitHub page) before the session: the build runs on GitHub's network; same commands, same `READY`.
 > - **You have not had Spark yet** (it comes on 03/02): before 22/01, read "Spark in 10 lines for this lab" below (3 min). Parts 0, 1 and 5 use no Spark at all.

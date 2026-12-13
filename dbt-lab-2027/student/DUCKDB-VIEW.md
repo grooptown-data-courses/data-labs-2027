@@ -35,7 +35,7 @@ What to click:
 
 ![DuckDB UI: a notebook cell running FROM stg_station_status LIMIT 10, the result grid and its column summary on the right](img/duckdb-ui-2-notebook.png)
 
-*Screenshots taken on the lab database right after step 1.3 (DuckDB 1.5.5, `view_db.py`): 2 tables (`dim_stations`, `hour_bands`) and 2 views.*
+*Screenshots taken on the lab database right after step 1.3 (DuckDB 1.5.5, `view_db.py`): 2 tables (`dim_stations`, `day_periods`) and 2 views.*
 
 **Needs internet.** The first start downloads DuckDB extensions (`ui` and the ones it loads: about **100 MB** in our
 test, once per laptop, kept in `~/.duckdb/extensions/`), and the page itself is served from `ui.duckdb.org` through

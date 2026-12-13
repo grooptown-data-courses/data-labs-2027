@@ -8,6 +8,7 @@
 #   docker compose run --rm --service-ports spark python3 tools/run_job.py 20261116   -> the Part 2 job (spark-submit)
 # This folder is mounted on /lab in the container: data/datalake/ is your lake, what Spark writes there stays on your disk.
 # Linux only: if Spark cannot write into data/, run  export LAB_USER="$(id -u):$(id -g)"  before docker compose.
+name: spark-python-lab   # own Compose project name (the folder name 'student' is shared with other labs)
 x-spark: &spark
   build: .                                                    # ./Dockerfile (only requirements.txt is copied in)
   image: spark-python-lab:4.3.0                              # local name of the built image

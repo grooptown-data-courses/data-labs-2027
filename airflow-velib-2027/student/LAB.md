@@ -40,8 +40,9 @@ python3 check.py          # every episode, and your overall progress
 `check.py` ends each episode with two lines: the counts (`9 / 9 checks right · 0 ✗`), then
 `Episode 1: 100% right · ✓ done, go to Episode 2` (or `✗ not done yet` and what to fix).
 
-Questions: write your answer in `my_answers.py` (a letter, a number or a short text); `check.py` checks them
-too. When you tried, open `ANSWERS.md` (one folded answer per question). Stuck because an earlier episode
+Questions: write your answer in `my_answers.py`; `check.py` checks them too. Each question says its **answer
+format** on a `→` line, here and in `my_answers.py` (one letter in quotes, a number without quotes, a file name in
+quotes), with an example that is never the answer. When you tried, open `ANSWERS.md` (one folded answer per question). Stuck because an earlier episode
 does not work? `python3 catchup.py 4` or `5` puts the lake in the state the next episode needs (it asks
 first and never touches your DAG files). The data code (`dags/lib/velib.py`, pandas) is given: this lab is
 about **orchestration**.
@@ -75,6 +76,8 @@ not with a 3 GB download on the school Wi-Fi.
 **You should see.** `docker compose pull` ends with every image `Pulled`, and `check_env.py` ends with
 **`READY`**.
 
+**Other Docker stacks still running?** `python3 check_env.py` lists the containers of other labs that are still up (they share Docker's memory with this lab, with the memory each one uses) and asks `Stop these N other containers to free memory for this lab? [y/N]`. Answer `y` to stop them (only stopped, nothing deleted; it prints the `docker start …` line that brings them back later), or press Enter to keep them. `python3 check_env.py --yes` stops them without asking.
+
 <details><summary>Hint: check_env.py is not READY</summary>
 
 - `Docker is installed but not running`: start Docker Desktop and wait for *Engine running*.
@@ -107,6 +110,7 @@ a network).
 
 | Line | Why |
 |---|---|
+| `name: airflow-lab` | the Compose project name: containers are called `airflow-lab-…`, so this stack never mixes with another lab whose folder is also called `student` |
 | `postgres:19`, volume at `/var/lib/postgresql` | the metadata database runs on the latest PostgreSQL; PostgreSQL 18 and later keep their data under that folder |
 | `apache/airflow:3.4.0-python3.12` | the image you pulled (the default tag is a Python 3.13 image, a second download) |
 | `./datalake:/home/airflow/datalake` | the **data lake**: tasks write into `~/datalake` inside the containers, you see the files in `./datalake` |
@@ -170,6 +174,7 @@ python3 check.py 0
 `Episode 0: 100% right · ✓ done, go to Episode 1` once Q0.1 is answered.
 
 **Q0.1** Which component runs the Python code of your tasks? (a) the scheduler (b) the worker (c) the API server
+→ *In `my_answers.py`: one letter in quotes, e.g. `Q0_1 = "c"`.*
 
 <details><summary>Hint</summary>
 
@@ -271,12 +276,15 @@ both in one DAG.
 
 **Q1.1** Where does the value returned by `say_hello` go before `shout` receives it?
 (a) in the memory of the worker (b) in the metadata database, as an XCom (c) in a file of the lake
+→ *In `my_answers.py`: one letter in quotes, e.g. `Q1_1 = "c"`.*
 
 **Q1.2** What makes `shout` run after `say_hello`?
 (a) the order of the functions in the file (b) passing the result of one as the argument of the other
 (c) the alphabetical order of the task ids
+→ *In `my_answers.py`: one letter in quotes, e.g. `Q1_2 = "c"`.*
 
-**Q1.3** What is the XCom of `write_to_lake`? (a number)
+**Q1.3** What is the XCom of `write_to_lake`?
+→ *A whole number (bytes), digits only, no unit, e.g. `Q1_3 = 57`.*
 
 <details><summary>Hint for Q1.3</summary>
 
@@ -343,10 +351,12 @@ return {"city": params["city"], "run_type": dag_run.run_type.value,
 
 **Q2.1** In the run you started from the trigger form, what is `data_interval_end`?
 (a) `None` (b) the Logical Date shown in the form (c) the `start_date` of the DAG
+→ *In `my_answers.py`: one letter in quotes, e.g. `Q2_1 = "c"`.*
 
 **Q2.2** Why name the lake folders with the run's date rather than `datetime.now()`?
 (a) it is faster (b) a retry, or a re-run of a past day, writes into the same folder again
 (c) `datetime.now()` is not allowed in a task
+→ *In `my_answers.py`: one letter in quotes, e.g. `Q2_2 = "c"`.*
 
 ---
 
@@ -432,14 +442,17 @@ Episode 3 needs the live feed. Skip it: `python3 stage_replay.py` puts two recor
 Episodes 4 to 6 work on them. Come back to Episode 3 later.
 </details>
 
-**Q3.1** How many stations are in your `station_status` file? (a number: the XCom or the log tells you)
+**Q3.1** How many stations are in your `station_status` file? (the XCom or the log tells you)
+→ *A whole number of stations, digits only, e.g. `Q3_1 = 1234`.*
 
 **Q3.2** The API answers *HTTP 503* once. What does `retries=3` do?
 (a) the DAG run fails at once (b) the task waits `retry_delay`, runs again, up to 3 more times, and fails only
 if every try fails (c) Airflow waits for the API forever
+→ *In `my_answers.py`: one letter in quotes, e.g. `Q3_2 = "c"`.*
 
 **Q3.3** In `fetch.partial(base_url=...).expand(feed=[...])`, which argument creates one task instance per
 value? (a) `base_url` (b) `feed`
+→ *One letter in quotes, e.g. `Q3_3 = "a"`.*
 
 ---
 
@@ -527,13 +540,16 @@ return {"file": file_name, "rows": rows, "rejected": False}
 </details>
 </details>
 
-**Q4.1** How many mapped `to_parquet` instances ran for `20261116`? (a number)
+**Q4.1** How many mapped `to_parquet` instances ran for `20261116`?
+→ *A whole number of task instances, digits only, e.g. `Q4_1 = 57`.*
 
-**Q4.2** Which file was rejected? (its file name, e.g. `station_status_123000.json`)
+**Q4.2** Which file was rejected?
+→ *The file name in quotes, with its `.json` extension, without the folder, e.g. `Q4_2 = "station_status_000000.json"`.*
 
 **Q4.3** `to_parquet` returns `{"file", "rows", "rejected"}`, not the DataFrame. Why?
 (a) an XCom is stored in the metadata database: keep it small, the data stays in the lake
 (b) Airflow forbids pandas in tasks (c) it is faster to compute
+→ *In `my_answers.py`: one letter in quotes, e.g. `Q4_3 = "c"`.*
 
 ---
 
@@ -607,10 +623,13 @@ event through the REST API: `velib_usage` starts if it is switched on and its `s
 
 **Q5.1** What starts `velib_usage`? (a) a cron schedule (b) the asset event emitted by `publish` of
 `velib_formatted` (c) you, with Trigger
+→ *In `my_answers.py`: one letter in quotes, e.g. `Q5_1 = "c"`.*
 
-**Q5.2** On 20261116, what share of its polls was the top station empty? (`empty_pct`, a number)
+**Q5.2** On 20261116, what share of its polls was the top station empty? (`empty_pct`)
+→ *A percentage with one decimal, dot as separator, no `%` sign, e.g. `Q5_2 = 12.3`.*
 
-**Q5.3** On 20261116, at which hour (Paris time) are the most stations empty? (a number, 0 to 23)
+**Q5.3** On 20261116, at which hour (Paris time) are the most stations empty?
+→ *The hour as a whole number from 0 to 23, e.g. `Q5_3 = 14` for 14:00–14:59.*
 
 ---
 
@@ -673,6 +692,7 @@ python3 check.py 6        # 6.1 re-run, still 292 · 6.2 second day · 6.3 usage
 
 **Q6.1** Your task writes the day's table. Which write is safe to retry? (a) **append** to the folder
 (b) **overwrite** the day's files (same names)
+→ *One letter in quotes, e.g. `Q6_1 = "a"`.*
 
 <details><summary>Hint for Q6.1</summary>
 
@@ -680,7 +700,8 @@ Imagine the task succeeds, then you *Clear* it: what does the folder contain aft
 case?
 </details>
 
-**Q6.2** Which `station_id` is empty most often on 20261117? (a number)
+**Q6.2** Which `station_id` is empty most often on 20261117?
+→ *The station_id, digits only, e.g. `Q6_2 = 12345678`.*
 
 ---
 

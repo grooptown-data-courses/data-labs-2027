@@ -1,7 +1,7 @@
 {{ config(enabled = false) }}  -- STEP 2.5: delete this line once the 4 blanks are filled
 
 -- The daily rhythm of the network: for each hour of the day, the share of renting stations that are
--- empty / full (Day 1: Part 2, step 2.4), with the business name of the hour band (seed hour_bands).
+-- empty / full (Day 1: Part 2, step 2.4), with the business name of the day period (seed day_periods).
 
 with renting_polls as (
 
@@ -32,11 +32,11 @@ by_hour as (
 
 select
     by_hour.poll_hour,
-    bands.band,
+    periods.period,
     by_hour.polls,
     by_hour.avg_fill_rate,
     by_hour.empty_share,
     by_hour.full_share
 from by_hour
-left join {{ ref('____') }} as bands                                      -- blank 4: a seed is ref()-ed like a model
-    on by_hour.poll_hour = bands.hour
+left join {{ ref('____') }} as periods                                    -- blank 4: a seed is ref()-ed like a model
+    on by_hour.poll_hour = periods.hour

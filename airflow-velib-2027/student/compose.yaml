@@ -48,6 +48,7 @@
 # (https://airflow.apache.org/docs/apache-airflow/3.4.0/docker-compose.yaml) with the lines marked `# lab:`
 # changed. LAB.md, Episode 0, explains each change.
 ---
+name: airflow-lab  # lab: own Compose project name (else 'student', shared with other labs' student/ folders)
 x-airflow-common:
   &airflow-common
   # In order to add custom dependencies or upgrade provider distributions you can use your extended image.

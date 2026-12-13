@@ -9,7 +9,7 @@ By the end of this lab you can:
 
 Everything runs **offline**: a DuckDB copy of the warehouse, and replayed answers (`--llm canned`) instead of a model. For the parts that need a real model you **bring your own LLM, for free**: copy-paste into any chat, or your own Claude Code CLI, API key or local model (Part 0). BigQuery is optional (§6).
 
-**How each step reads.** Every step gives, in this order: the **Goal** (what we want and why), the **New words** (defined before they are used), what to **Do**, and what **You should see** when it worked. After each part, `python progress.py` gives your progress, and `ANSWERS.md` the explained answers (open them only after you tried).
+**How each step reads.** Every step gives, in this order: the **Goal** (what we want and why), the **New words** (defined before they are used), what to **Do**, and what **You should see** when it worked. After each part, `python progress.py` gives your progress, and `ANSWERS.md` the explained answers (open them only after you tried). **Answer format of the written questions** (not machine-checked): write your answer in your notes, in one to three sentences of your own; when a question asks *how many*, *how long* or *which*, give the number with its unit (e.g. `12 files`, `≈ 30 s`) or the exact name as the tool prints it; then compare with `ANSWERS.md`.
 
 ## 0. Setup (10 min)
 

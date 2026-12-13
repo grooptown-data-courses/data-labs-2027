@@ -83,6 +83,10 @@ paste them back under their headers, Export.
 - **`student/ANSWERS.md`**: the explained answer of every question (`1.1` … `Q5`, `W`, `6.4`), each with the full
   request, folded. Open one **after** you tried: a wrong guess you correct teaches more than an answer you read first.
   Nothing here is graded.
+- **Answer format of the written questions** (not machine-checked; your requests are): write your answer in your
+  notes, in one to three sentences of your own; when a question asks *how many* or *which*, give the number with its
+  unit (e.g. `12 hits`, `≈ 30 s`) or the exact field / index name as Elasticsearch prints it; then compare with
+  `student/ANSWERS.md`.
 - **Stuck because an earlier episode is not finished?** `python student/catchup.py 4` (the episode you want to start)
   rebuilds what it needs with the reference solution. It only rebuilds the episodes whose checks fail and asks
   before replacing anything.

@@ -325,7 +325,7 @@ def answer_ok(given, wanted):
                     return True
             except ValueError:
                 pass
-        elif str(given).strip().strip("'\"").lower() == str(w).lower():
+        elif str(given).strip().strip("'\"").strip().strip("().").strip().lower() == str(w).lower():   # "b", "B", "b)" 
             return True
     return False
 

@@ -152,7 +152,7 @@ def same(given, wanted):
                     return True
             except ValueError:
                 pass
-        elif str(given).strip().strip("'\"").lower() == w:
+        elif str(given).strip().strip("'\"").strip().strip("().").strip().lower() == w:   # "b", "B", "b)" 
             return True
     return False
 

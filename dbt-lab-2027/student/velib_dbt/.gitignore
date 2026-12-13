@@ -5,3 +5,4 @@ profiles.yml
 *.duckdb
 *.duckdb.wal
 data/live/
+.check_progress.json

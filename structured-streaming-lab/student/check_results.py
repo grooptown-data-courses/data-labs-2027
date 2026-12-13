@@ -2,6 +2,7 @@
 
     python check_results.py        every part
     python check_results.py 1      Part 1 only (0-4)
+    python check_results.py --no-memory   the current state only (see "Memory" below)
 
 Read-only: it never changes your files, the topics or the checkpoints. For each step and question of LAB.md it prints
 ✓ (right) or ✗ (wrong or not done yet) with a one-line hint, then "Part N: x / y checks right · w wrong, e not done yet" and, on a new
@@ -12,6 +13,11 @@ Where the values come from:
   - steps that write a table (1.2-1.6, 2.2, 2.3, 3.3, 4.3): the Parquet files under data/stream/
   - steps that only print (0.1, 0.2, 2.4, 3.1, 4.1, 4.2, 4.5): data/lab_results.json, written by the given record(...)
   - questions Q0.1 ... Q4.1: my_answers.py, compared with answer_key.json (explained answers: ANSWERS.md)
+Memory: a later step must not undo an earlier ✓. Part 4 starts with reset.py part1, the Q2.3 experiment empties the
+hourly table, catchup.py 2 replaces fmt: so every step that reads a table or a recorded result is remembered the
+first time it is right (data/.check_progress.json, the only file this script writes) and stays ✓ ("done earlier").
+Exception: a remembered Part 2 step needs the withWatermark(...) line back in part2_windows.py.
+The questions are never remembered (my_answers.py is always read as it is now). --no-memory = current state only.
 """
 import importlib.util
 import json
@@ -21,7 +27,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-from common import AGG_EVENTS, AGG_OCCUPANCY, FMT_REJECTED, FMT_STATUS, RESULTS  # noqa: E402
+from common import AGG_EVENTS, AGG_OCCUPANCY, DATA, FMT_REJECTED, FMT_STATUS, RESULTS  # noqa: E402
 
 try:
     sys.stdout.reconfigure(errors="replace")      # old Windows consoles cannot print ✓ / ✗
@@ -303,9 +309,45 @@ def verdict_line(label, right, total, wrong=0, empty=0, given=0, next_step="go o
     return f"{label}: {pct}% right · ✗ not done yet: " + "; ".join(todo)
 
 
+# ------------------------------------------------------------------------------------------------ memory (#1098)
+MEMORY_FILE = DATA / ".check_progress.json"   # steps right once stay ✓ after a later reset / experiment / catch-up
+NO_MEMORY = False
+
+
+def load_memory():
+    if NO_MEMORY:
+        return {}
+    try:
+        m = json.loads(MEMORY_FILE.read_text(encoding="utf-8"))
+        return m if isinstance(m, dict) else {}
+    except (FileNotFoundError, ValueError, OSError):
+        return {}
+
+
+def save_memory(memory):
+    """Best effort: a read-only folder only means no memory, never a crash."""
+    try:
+        MEMORY_FILE.parent.mkdir(parents=True, exist_ok=True)
+        MEMORY_FILE.write_text(json.dumps(memory, indent=1, sort_keys=True), encoding="utf-8")
+    except OSError:
+        pass
+
+
+def watermark_in_code():
+    """True when part2_windows.py has a withWatermark(...) call outside a comment (the Q2.3 experiment removes it)."""
+    try:
+        lines = (HERE / "part2_windows.py").read_text(encoding="utf-8").splitlines()
+    except OSError:
+        return True
+    return any("withWatermark(" in ln.split("#", 1)[0] for ln in lines)
+
+
 def run(parts):
+    import time
     answers, answers_error = load_answers()
     steps = load_steps()
+    memory = load_memory()
+    memory_changed = False
     if answers_error:
         print(red(f"!! {answers_error}"))
     tot = {"ok": 0, "n": 0, "ok_star": 0, "n_star": 0, "bad": 0, "empty": 0, "given": 0}
@@ -317,6 +359,7 @@ def run(parts):
             if p != part:
                 continue
             given_by_catchup = False
+            mkey = f"{cid} {label}"
             if kind == "answer":
                 given = answers.get(key)
                 if given is None:
@@ -329,6 +372,8 @@ def run(parts):
                     good, why = False, "not done yet"
                 else:
                     good, why = step_ok(key, steps[key])
+            elif mkey in memory and by_catchup(key):
+                good, why = True, ""
             elif by_catchup(key):
                 good, given_by_catchup = False, True
                 redo = RESET_PART[table_path(key)]
@@ -344,7 +389,23 @@ def run(parts):
                 else:
                     good = value == TABLE_EXPECTED[key]
                     why = "" if good else f"you have {value}, expected {TABLE_EXPECTED[key]}"
-            if given_by_catchup:
+            earlier = None
+            if kind != "answer" and not given_by_catchup and not NO_MEMORY:
+                if good and mkey not in memory and not (kind == "table" and by_catchup(key)):
+                    memory[mkey] = {"first_right": time.strftime("%Y-%m-%d %H:%M")}
+                    memory_changed = True
+                elif mkey in memory and (not good or (kind == "table" and by_catchup(key))):
+                    if part == 2 and not watermark_in_code():
+                        good = False
+                        why = ("done earlier, but the withWatermark(...) line is still commented out in "
+                               "part2_windows.py (Q2.3 experiment): put it back, python reset.py part2, run Part 2")
+                    else:
+                        good, earlier = True, memory[mkey].get("first_right", "?")
+            if earlier:
+                line = (f"  {green('✓')} {cid:<11} {label}  " + green("done earlier") +
+                        dim(f" ({earlier}), kept ✓: a later step (Part 4 reset, Q2.3 experiment, catch-up) changed "
+                            f"it, nothing to do here (--no-memory = current state only)"))
+            elif given_by_catchup:
                 line = f"  {yellow('↺')} {cid:<11} {label}: {dim(why)}"
             elif good:
                 line = f"  {green('✓')} {cid:<11} {label}  " + green(WELL_DONE[i % len(WELL_DONE)] + "!")
@@ -390,12 +451,17 @@ def run(parts):
             print("✗ = wrong or not done yet. Fix the first ✗ of the part you are on; stuck for 5 minutes: the hint in "
                   "LAB.md, then ANSWERS.md (open it after you tried), then the teacher.")
         print("-" * 78)
+    if memory_changed:
+        save_memory(memory)
     if _spark is not None:
         _spark.stop()
 
 
 if __name__ == "__main__":
     args = [a for a in sys.argv[1:] if a.strip()]
+    if "--no-memory" in args:
+        NO_MEMORY = True
+        args.remove("--no-memory")
     if args and (len(args) != 1 or not args[0].isdigit() or int(args[0]) not in SCRIPT):
-        sys.exit("usage: python check_results.py [0-4]")
+        sys.exit("usage: python check_results.py [0-4] [--no-memory]")
     run([int(args[0])] if args else sorted(SCRIPT))

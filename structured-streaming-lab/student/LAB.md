@@ -20,10 +20,10 @@ The goal is to get **the same numbers as yesterday, from a stream**. When they m
 |---|---|
 | `python fill_topic.py` | fills the Kafka topics of the lab (once, in Setup; safe to run again) |
 | `python partN_….py` | the script of Part N: fill its `None  # TODO` blocks, run it |
-| `python check_results.py [N]` | **after every part**: ✓ "Well done" or ✗ + a hint for every step and question, `Part N: x / y checks right · w wrong, e not done yet`, then on a new line `Part N: z% right · ✓ done` or `✗ not done yet: …` (z counts right answers only), and a progress bar that fills with right checks only. Read-only |
+| `python check_results.py [N]` | **after every part**: ✓ "Well done" or ✗ + a hint for every step and question, `Part N: x / y checks right · w wrong, e not done yet`, then on a new line `Part N: z% right · ✓ done` or `✗ not done yet: …` (z counts right answers only), and a progress bar that fills with right checks only. A step right once **stays ✓** ("done earlier") when a later step undoes it (Part 4, the Q2.3 experiment, a catch-up); `--no-memory` = the current state only |
 | `python reset.py partN` | start Part N again (deletes what it wrote, never your code). `python catchup.py 2` = Part 1 not done, give me its table |
 
-Your written answers go in **`my_answers.py`** (a letter, a number or a time per question id). The explained answers are in **`ANSWERS.md`**: open one only after you tried.
+Your written answers go in **`my_answers.py`** (a letter, a number or a time per question id). Each question in `my_answers.py` ends with a **`→` line that says the exact answer format** (one letter in quotes, a whole number without quotes, a name or a time in quotes…) with an example that is never the answer; the questions and their `→` lines are also listed below, part by part. The explained answers are in **`ANSWERS.md`**: open one only after you tried.
 
 ---
 
@@ -48,6 +48,7 @@ All commands run in this `student/` folder, in a terminal.
    ```
    Already did the Kafka lab exercise 1? It wrote the same messages: `fill_topic.py` says "Nothing to do". The topic holds other messages too (your tests, a word typed in the console producer)? It says so and offers to recreate the topic with the replay only (it asks first).
 6. **The check**: `python check_env.py` must end with **`READY. All good, you can start.`** (otherwise it ends with `NOT READY` and exit code 1) (1-2 minutes the first time: Spark downloads its Kafka connector, internet needed). Each `FAIL` line ends with the exact command that fixes it.
+   If other Docker stacks are still running (another lab, an old project), `check_env.py` lists them with their memory (the Kafka lab broker is part of this lab and is never listed) and asks `Stop these N other containers to free memory for this lab? [y/N]`: `y` stops them (only stopped, nothing deleted; it prints the `docker start …` line that brings them back), Enter keeps them; `--yes` stops them without asking.
 
 <details><summary>Hint: a FAIL line I do not understand</summary>
 
@@ -89,6 +90,13 @@ writing any query of your own.
 3. Terminal 2: `python live_producer.py` (one poll of 200 messages every 2 s, about 40 s).
 4. Watch terminal 1 (step 0.2): find the `polled_at` that reaches **400**: Q0.3-Q0.5. It stops by itself.
 5. Answer **Q0.1-Q0.6** in `my_answers.py` (the questions are written there, and at the bottom of the script).
+
+- `Q0.1` `key` and `value` arrive as BINARY. What must you do with `value` before using its fields? → *ONE letter in quotes, e.g. "c"*
+- `Q0.2` Which column says when the bikes were counted (the one for "empty stations per hour")? → *ONE letter in quotes, e.g. "c"*
+- `Q0.3` In the live output, one `polled_at` counts 400 messages instead of 200. Which one? → *a time in quotes, 24-hour "HH:MM", as `polled_at` is printed in terminal 1, e.g. "07:45"*
+- `Q0.4` Where do the extra 200 messages come from? → *ONE letter in quotes, e.g. "a"*
+- `Q0.5` Which step of Part 1 removes them? → *ONE letter in quotes, e.g. "c"*
+- `Q0.6` What does the stream show of the messages sent BEFORE it printed "Streaming: ..."? → *ONE letter in quotes, e.g. "c"*
 
 | Id | What is checked |
 |---|---|
@@ -149,6 +157,11 @@ status, partitioned by day, written by a streaming query that can be stopped and
 
 Then answer **Q1.1-Q1.4** and run `python check_results.py 1`.
 
+- `Q1.1` How many micro-batches WITH DATA did the fmt query run (the [fmt] batch lines)? → *a whole number, digits only, no quotes, e.g. 1234*
+- `Q1.2` Why does the Part 1 job stop, although a stream is "never finished"? → *ONE letter in quotes, e.g. "c"*
+- `Q1.3` Without the watermark, what happens to the memory of a dedup query that runs for a year? → *ONE letter in quotes, e.g. "a"*
+- `Q1.4` Why does each query get its OWN checkpoint folder? → *ONE letter in quotes, e.g. "c"*
+
 **You should see** (about 15 seconds).
 - **12 micro-batches** with data, `[fmt] batch 0 … 11` (10 000 input rows each, 4 000 for batch 11), one batch 12
   with 0 input rows, then `[fmt] finished` and `fmt rows: 110452`.
@@ -201,6 +214,12 @@ show ↺, not ✓).
 
 **Do.** Fill the TODOs, run `python part2_windows.py`, then answer **Q2.1-Q2.5** and run `python check_results.py 2`.
 
+- `Q2.1` Day 1 gave 9 384 station-hours, the stream 9 190. Which hour of 2026-11-17 is missing? → *the start of the missing hour in quotes, 24-hour "HH:MM", e.g. "07:00"*
+- `Q2.2` Why does that hour never come out, although all the data has been read? → *ONE letter in quotes, e.g. "a"*
+- `Q2.3` Without the withWatermark(...) line, what does Spark do with this append query? → *ONE letter in quotes, e.g. "a"*
+- `Q2.4` Which hour of the day (0-23) has the highest empty_share? → *the hour as a whole number from 0 to 23, no quotes, e.g. 14 for 14:00-14:59*
+- `Q2.5` Why is `complete` fine for the daily rhythm, but not for one row per station and per hour on a stream → *ONE letter in quotes, e.g. "c"*
+
 | Step | What you do | Checked by |
 |---|---|---|
 | 2.1 | Read `fmt` as a stream, keep renting stations, join the capacity (given). | |
@@ -231,6 +250,7 @@ Build a fresh stream as in 2.1 (`readStream` + filter + join + the two `withColu
 <details><summary>Hint Q2.3: try it</summary>
 
 Comment out the `withWatermark(...)` part of 2.2, `python reset.py part2`, run the part, read the `station-hours written` line. Put the watermark back, `python reset.py part2`, run again.
+Your Part 2 steps done right before stay ✓ during the experiment, except while the `withWatermark` line is still commented out: the checker then asks you to put it back.
 If you typed the schema of `fmt` by hand instead of copying it with `spark.read.parquet(...).schema`, the result is not the same: read the ★ line of Q2.3 in `ANSWERS.md` after answering.
 </details>
 
@@ -249,6 +269,12 @@ one value per station**, and get the same 784 / 770. It reads Kafka directly (th
 - **State timeout:** keys that stop sending can be removed with a timeout (`GroupStateTimeout`).
 
 **Do.** Run `python part3_empty_events_state.py` after each step, then answer **Q3.1-Q3.4** (★ Q3.5) and run `python check_results.py 3`.
+
+- `Q3.1` Why can Spark not compute "the previous row" (lag) on a stream? → *ONE letter in quotes, e.g. "c"*
+- `Q3.2` Why must the first poll of a station never create an event? → *ONE letter in quotes, e.g. "c"*
+- `Q3.3` What happens to the state (one boolean per station) when the script is restarted? → *ONE letter in quotes, e.g. "a"*
+- `Q3.4` Millions of keys that stop sending (stations removed for ever): what keeps the state from growing for ever? → *ONE letter in quotes, e.g. "c"*
+- `Q3.5` ★ A retry duplicate arrives AFTER the next poll, outside the watermark. Can detect() create a wrong event? → *ONE letter in quotes, e.g. "c"*
 
 | Step | What you do | Checked by |
 |---|---|---|
@@ -287,16 +313,18 @@ the same `fmt` table, no row lost, no row twice.
 ```bash
 python reset.py part1
 CRASH_AFTER=5 python part1_kafka_to_fmt.py     # Step 4.1: stops after 5 micro-batches (simulated crash). Windows PowerShell: $env:CRASH_AFTER=5 then the command, then Remove-Item Env:CRASH_AFTER
-python check_results.py 1                      # Part 1: ✗ fmt rows (only part of the data is there): expected
+python check_results.py 1 --no-memory          # Part 1, current state: ✗ fmt rows (only part of the data is there): expected
 python part1_kafka_to_fmt.py                   # Step 4.2: the restart
 python check_results.py 4                      # Step 4.3: exact rows, no duplicate
 ```
 Then look inside `data/stream/_checkpoints/part1_fmt/`: `offsets/`, `commits/`, `state/`, and answer **Q4.1: why is the result exact, with no loss and no duplicate?**
+→ `Q4.1` in `my_answers.py`: *ONE letter in quotes, e.g. "a"*
 
 **You should see.**
 - Step 4.1: `[fmt] batch 0 … 4`, then `[fmt] CRASH_AFTER=5: stopping the query here (simulated crash)`. Red
   `ERROR ShuffleBlockFetcherIterator` lines are expected: the query was stopped in the middle of a batch.
-- `check_results.py 1`: `✗ Step 1.5  fmt rows: you have …, expected 110452` (fewer rows, one date only).
+- `check_results.py 1 --no-memory`: `✗ Step 1.5  fmt rows: you have …, expected 110452` (fewer rows, one date only).
+  Without `--no-memory` your Part 1 stays ✓ ("done earlier"): the checker remembers that you did it right before.
 - Step 4.2: the restart prints `[fmt] batch 5` first, not `batch 0`, goes on to `batch 12`, and ends with `fmt rows: 110452`.
 - `python check_results.py 4` → `✓ Step 4.1`, `✓ Step 4.2`, `✓ Step 4.3  exact result after the restart`.
 

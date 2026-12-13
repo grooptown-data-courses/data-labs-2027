@@ -90,10 +90,10 @@ expensive test there is.
 <details><summary>Q2.5a: the hour when the network is most often empty (9)</summary>
 
 ```sql
-select poll_hour, band, empty_share from mart_network_rhythm order by empty_share desc limit 3;
+select poll_hour, period, empty_share from mart_network_rhythm order by empty_share desc limit 3;
 ```
 
-`9`: `empty_share = 0.1019` at 9:00 (band `morning_peak`), the highest of the day. A second peak comes at
+`9`: `empty_share = 0.1019` at 9:00 (period `morning_peak`), the highest of the day. A second peak comes at
 20:00–21:00 (0.0829, 0.0842).
 </details>
 

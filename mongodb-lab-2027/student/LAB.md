@@ -20,7 +20,7 @@ By the end of the session you can:
 
 **🤔 Predict** = write your guess down *before* running. ★ = stretch, skip it if you are late.
 
-**Check yourself as you go.** Write the answer of each 🤔 question in `student/my_answers.py` (ids `W1`, `Q1.1a` … `Q5.4`: a letter, a number or a name), then run, from the lab folder:
+**Check yourself as you go.** Write the answer of each 🤔 question in `student/my_answers.py` (ids `W1`, `Q1.1a` … `Q5.4`: a letter, a number or a name). Each question in `my_answers.py` ends with a **`→` line that says the exact answer format** (one letter in quotes, a whole number without quotes, a name or a time in quotes…) with an example that is never the answer; the same `→` line, with the id, sits under each 🤔 question below. Then run, from the lab folder:
 ```bash
 python3 student/check.py        # all parts; `python3 student/check.py 3` = Part 3 only
 ```
@@ -68,6 +68,8 @@ docker compose exec mongo1 mongosh velib
 
 **You should see.** `velib database loaded: 198 stations, 114000 status documents` and `All good` from the second `check_env.py`; the `mongosh` prompt shows `velib`.
 
+**Other Docker stacks still running?** `python3 tools/check_env.py` lists the containers of other labs that are still up (they share Docker's memory with this lab, with the memory each one uses) and asks `Stop these N other containers to free memory for this lab? [y/N]`. Answer `y` to stop them (only stopped, nothing deleted; it prints the `docker start …` line that brings them back later), or press Enter to keep them. `python3 tools/check_env.py --yes` stops them without asking.
+
 The data is **created first, then used**: write nothing into `velib` before the loader has said `velib database ready.` If `docker compose logs loader` says `REFUSED: the velib database already holds data … but no finished load` (something was written before the load, or a load stopped halfway), run `RELOAD=1 docker compose up loader`: it drops `velib` and loads it again (your files in `my_answers/` are not touched).
 
 **Tip.** Write your answers in files, not only in the shell: create `my_answers/part1.js` in the lab folder (it is visible in the container as `/lab/my_answers/part1.js`) and run it with `load('/lab/my_answers/part1.js')`. Inside a file, use `printjson(...)` to show a result.
@@ -80,8 +82,11 @@ Port 27017 already used on your laptop? `MONGO_PORT=27018 docker compose up -d`.
 
 **Do.** Answer ids `W1`–`W3` in `student/my_answers.py`.
 1. In the CAP theorem, during a network partition, what does a CP system give up? Where did session 8 put MongoDB, and with which setting can it change?
+   → `W1` in `my_answers.py`: *ONE letter in quotes, e.g. "c"*
 2. Session 8 turned PEOPLE + CAR tables into one JSON document. Name one benefit and one cost of that denormalisation.
+   → `W2` in `my_answers.py`: *ONE letter in quotes, e.g. "c"*
 3. With N = 3 replicas, W = 2, R = 1: can a read return a stale value? Why?
+   → `W3` in `my_answers.py`: *ONE letter in quotes, e.g. "c"*
 
 **You should see.** `python3 student/check.py` lists `W1`–`W3` as answered (✓ or ✗ with a hint).
 
@@ -109,8 +114,11 @@ db.stations.findOne()
 ```
 🤔 Answer in your file:
 - (a) Which fields are typed `Long`, `ISODate`, `Boolean`? Why is `station_id` a `Long` and not a normal 32-bit integer? (Look at the largest value: `db.status.find().sort({station_id: -1}).limit(1)`.)
+  → `Q1.1a` in `my_answers.py`: *ONE letter in quotes, e.g. "a"*
 - (b) `polled_at` of the first document is `2026-11-15T23:00:24Z` while the file is called `…20261116T000000.json`. Is that a bug?
+  → `Q1.1b` in `my_answers.py`: *ONE letter in quotes, e.g. "c"*
 - (c) `bike_types` is an array of `{type, count}`. The source feed had `[{"mechanical": 18}, {"ebike": 9}]`: why did the loader reshape it (think about how you would *query* "stations with at least 5 e-bikes" in each shape)?
+  → `Q1.1c` in `my_answers.py`: *ONE letter in quotes, e.g. "a"*
 
 **You should see.** 198 stations, 114 000 status documents, 2 unreadable files.
 
@@ -145,6 +153,7 @@ db.stations.countDocuments({ station_code: 21952 })
 db.stations.countDocuments({ station_code: '21952' })
 ```
 Explain the three results in one sentence each. (This is the most common "my query returns nothing" bug in real projects.)
+→ `Q1.3` in `my_answers.py`: *your three results of 1.3 as 0 or 1, in order, separated by commas, in quotes, e.g. "0,0,1"*
 
 **You should see.** Three counts of 0 or 1; compare them with your predictions before reading `ANSWERS.md`.
 
@@ -172,6 +181,9 @@ db.status.countDocuments({ polled_at: poll, 'bike_types.type': 'ebike', 'bike_ty
 Then write the query that counts the stations with 0 bikes at that poll.
 
 **You should see.** (a) 99. 🤔 (b) gives a **bigger** number: which documents does (b) match wrongly? Find one example. At that poll, 10 stations had 0 bikes.
+
+- `Q1.4` → *the count returned by query (b), a whole number, no quotes, e.g. 1234*
+- `Q1.4b` → *ONE letter in quotes, e.g. "a"*
 
 ### 1.5 Completion — create, update, delete
 
@@ -214,6 +226,7 @@ db.stations.findOne({}, { name: 1, location: 1 })
 ```
 
 **You should see.** `matchedCount: 198`, and a `location` field with two numbers. 🤔 Why longitude **first**?
+→ `Q1.6` in `my_answers.py`: *ONE letter in quotes, e.g. "c"*
 
 📊 **Progress:** `python3 student/check.py 1`.
 
@@ -247,6 +260,7 @@ db.status.aggregate([
 ```
 
 **You should see.** First line: hour 9, 502 empty observations out of 4 740 (10.6%). 🤔 Remove the `timezone` option: what changes, and why is that a classic bug in dashboards?
+→ `Q2.1` in `my_answers.py`: *ONE letter in quotes, e.g. "c"*
 
 ### 2.2 Completion — find the duplicates
 
@@ -267,6 +281,7 @@ db.status.aggregate([
 ```
 
 **You should see.** 2 400 duplicate keys, 2 400 extra documents. Look at `example_files`: where do the duplicates come from?
+→ `Q2.2` in `my_answers.py`: *ONE letter in quotes, e.g. "c"*
 
 ### 2.3 Completion — `$lookup` and `$unwind`: join the reference data
 
@@ -288,6 +303,9 @@ db.status.aggregate([
 (b) Join every status document to its station, `$unwind` the `ref` array, and count in **one** `$group`: the documents joined, the documents with `num_bikes_available < 0`, and those with more bikes than the station `capacity` (`$gt: ['$num_bikes_available', '$ref.capacity']`).
 
 **You should see.** (a) 2 orphan stations, 570 observations each. 🤔 Why group **before** the `$lookup` instead of joining 114 000 documents? (b) 112 860 joined, 20 negative, 14 over capacity. 🤔 Where did the orphans go during `$unwind`? Which option would keep them?
+
+- `Q2.3a` → *ONE letter in quotes, e.g. "c"*
+- `Q2.3b` → *the option name in quotes, spelt exactly as in the docs (camelCase, no $), e.g. "allowDiskUse"*
 
 ### 2.4 Completion — `$unwind` an array
 
@@ -316,6 +334,7 @@ db.stations.aggregate([
 ```
 
 **You should see.** 24 / 71 / 55 / 31 / 17 stations. ★ Try `$bucketAuto` with `buckets: 4`: what does it optimise?
+→ `Q2.5` in `my_answers.py`: *ONE letter in quotes, e.g. "c"*
 
 ### 2.6 Completion — window functions with `$setWindowFields`
 
@@ -342,6 +361,7 @@ db.status.aggregate([
 
 **You should see.** Top: *Batignolles - Place de Clichy* with 26 events, then *Le Corbusier - Jean Jaurès* (25).
 🤔 What is the first `$group` for? What would the duplicates do without it?
+→ `Q2.6` in `my_answers.py`: *ONE letter in quotes, e.g. "c"*
 
 ★ A 1-hour moving average for station `Long('1055541632')`: `window: { range: [-1, 0], unit: 'hour' }` on `$avg`. ✅ At 07:55 Paris time on Tuesday: 9 bikes, moving average 14.3.
 
@@ -356,6 +376,7 @@ db.status.aggregate([
 **Do.** Write the pipeline into a collection `station_daily`. Remove duplicates, orphans and impossible values first (2.2, 2.3), then compute, then `$merge`.
 
 **You should see.** 396 documents (198 stations × 2 days). Which stations are at 0% and why? Is a 0% station a data problem or a real one?
+→ `Q2.7` in `my_answers.py`: *ONE letter in quotes, e.g. "c"*
 
 📊 **Progress:** `python3 student/check.py 2`.
 
@@ -411,6 +432,9 @@ stats(db.status.find({ station_id: SID, polled_at: tuesday }).sort({ polled_at: 
 
 **You should see.** `bikes_time`: 6 367 / 6 367 and no `SORT` stage. `time` examines all 114 000. 🤔 State the **ESR rule** (Equality, Sort, Range) in your own words and say which index the planner picks without a hint. Drop the three indexes afterwards (`db.status.dropIndex('bikes')`…).
 
+- `Q3.2` → *the index name in quotes, as explain() shows it in `indexName`, e.g. "station_id_1"*
+- `Q3.2b` → *ONE letter in quotes, e.g. "c"*
+
 ### 3.3 Completion — a partial index
 
 **Goal.** Index only the empty observations (~6% of the data), so that the "empty stations" queries are fast and the index stays small.
@@ -428,6 +452,7 @@ db.status.stats().indexSizes
 ```
 
 **You should see.** The first query uses `empty_only` (3 190 returned), the second does a `COLLSCAN`. 🤔 Why can MongoDB not use the partial index for the second query? Compare the size of `empty_only` with `station_id_1_polled_at_1`.
+→ `Q3.3` in `my_answers.py`: *ONE letter in quotes, e.g. "c"*
 
 ### 3.4 Completion — a unique index is a data contract
 
@@ -445,6 +470,7 @@ db.status.createIndex({ station_id: 1, polled_at: 1 }, { unique: true, name: 'on
 Then delete the extra documents: group by (station, poll), keep one `_id`, collect the others, `deleteMany({ _id: { $in: [...] } })`. Hint: `$sort` on `source_file` first so that you keep the non-`_retry` copy. Drop the old non-unique `station_id_1_polled_at_1` (it is now redundant), create the unique index, then try to insert a duplicate.
 
 **You should see.** 2 400 deleted, 111 600 documents left; the duplicate insert fails with error code **11000**.
+→ `Q3.4` in `my_answers.py`: *the numeric error code, digits only, no quotes, e.g. 50*
 
 ### 3.5 Worked example — a TTL index (data that expires)
 
@@ -462,6 +488,7 @@ db.alerts.countDocuments()          // 3 ... wait 2 minutes ... 1
 ```
 
 **You should see.** 3 documents, then 1 after about 2 minutes. 🤔 Why 2 minutes and not 30 seconds? Why is the third one never deleted? Give one real use of TTL in the Vélib' app.
+→ `Q3.5` in `my_answers.py`: *ONE letter in quotes, e.g. "c"*
 
 ### 3.6 Completion — geospatial: "nearest station with an e-bike"
 
@@ -482,6 +509,7 @@ Then with `$geoNear` (first stage of a pipeline, `distanceField: 'dist_m'`): sho
 **Completion:** the nearest station that had **at least 3 e-bikes** at the Tuesday 08:00 poll: `$geoNear` then a `$lookup` with a `pipeline` on `status` (`$match` the poll and an `$elemMatch` on `bike_types`), keep the stations whose lookup is not empty, `$limit: 1`.
 
 **You should see.** `$near`: 7 stations; nearest *Gare Montparnasse - René Mouchotte*. `$geoNear`: 222 m and 315 m for the two nearest. Completion: *Gare Montparnasse - René Mouchotte*, 222 m, 4 e-bikes. 🤔 Why are distances in **metres** here, while old tutorials used `$center` in degrees?
+→ `Q3.6` in `my_answers.py`: *ONE letter in quotes, e.g. "c"*
 
 📊 **Progress:** `python3 student/check.py 3`.
 
@@ -502,6 +530,7 @@ The question is never "what does the data look like?" but **"which queries must 
 **Do.** Compute: polls per station in 2 days (`countDocuments`), average status document size (`db.status.stats().avgObjSize`), size of one station document **after one year** in option A.
 
 **You should see.** 558 polls, ~345 bytes, ≈ 35 MB per station per year: above the **16 MB** BSON document limit, and every new poll rewrites a growing document. 🤔 Give one case where embedding *is* the right choice in this domain (hint: the `reports` comments, the `bike_types` array).
+→ `Q4.1` in `my_answers.py`: *ONE letter in quotes, e.g. "c"*
 
 ### 4.2 Completion — the bucket pattern
 
@@ -564,6 +593,7 @@ Then try a `$merge` into `status_ts` and read the error.
 ```
 
 **You should see.** The three designs give the **same** three hourly averages: 14.3 (07:00), 1.3 (08:00) and 0 (09:00). Storage, orders of magnitude (exact values vary): `status` ≈ 7 500 KB, `status_hourly` ≈ 1 500 KB, `status_ts` < 100 KB on disk. 🤔 What do you lose with the bucket pattern and with the time-series collection? (Think about updating one measurement and about unique constraints.)
+→ `Q4.4` in `my_answers.py`: *ONE letter in quotes, e.g. "a"*
 
 ### 4.5 Completion — schema validation (the database enforces the contract)
 
@@ -577,6 +607,8 @@ Then try a `$merge` into `status_ts` and read the error.
 **Do.** Create `status_checked` with a `$jsonSchema` validator: `station_id` is a `long`, `polled_at` a `date`, `num_bikes_available` and `num_docks_available` are `int` ≥ 0, all four required. Insert a good document, then one with `-1` bikes, one with `'3'` (string), one without `num_docks_available`.
 
 **You should see.** The good one is inserted; the last three fail with code **121**.
+→ `Q4.5` in `my_answers.py`: *the numeric error code, digits only, no quotes, e.g. 50*
+
 ★ Use the same `$jsonSchema` in a `$match` on `status`: how many documents would be rejected? ✅ 18.
 
 📊 **Progress:** `python3 student/check.py 4`.
@@ -619,6 +651,7 @@ function rent(stationId, user) {
 Rent at `Long('1055541632')` (6 bikes) and at an empty station (`db.live.findOne({ bikes: 0 })`).
 
 **You should see.** One commit, one abort, **one** trip in `trips`. 🤔 The trip of the aborted rental was inserted *before* the error: where is it?
+→ `Q5.1` in `my_answers.py`: *ONE letter in quotes, e.g. "c"*
 
 ### 5.2 Worked example — write concern
 
@@ -635,6 +668,7 @@ db.trips.countDocuments({ user: 'dave' })
 ```
 
 **You should see.** The second fails (`Not enough data-bearing nodes`: we have a one-node replica set) **but dave's trip is there**. 🤔 What does a write-concern error mean, then? What should the application do?
+→ `Q5.2` in `my_answers.py`: *ONE letter in quotes, e.g. "a"*
 
 ### 5.3 Teacher demo (projector) — failover
 
@@ -667,6 +701,7 @@ In the first terminal: insert `{ _id: 1, kind: 'empty' }`, insert `{ _id: 2, kin
 
 **You should see.** The listener prints 3 events (the delete is filtered out). The resumed listener replays the 2 events that followed.
 🤔 **Bridge to the Kafka session.** Map these words: resume token ↔ ?; oplog window ↔ ?; `watch()` filter ↔ ? (Kafka: *consumer offset*, *topic retention*, *consumer-side filtering / topic per event type*). What can Kafka do that a change stream cannot (several independent consumers replaying weeks of history, producers other than MongoDB…)? This is exactly how a MongoDB *source connector* feeds Kafka.
+→ `Q5.4` in `my_answers.py`: *ONE letter in quotes, e.g. "c"*
 
 📊 **Progress:** `python3 student/check.py 5`.
 
