@@ -1,6 +1,6 @@
 # Install PostgreSQL for the ISEP relational labs (2027)
 
-> Do this **before** Lab 1 (15–30 min at home, mostly downloads). At the end, `python3 tools/check_env.py` must print `READY for Lab 1`.
+> Do this **before** Lab 1 (15–30 min at home, mostly downloads). At the end, `tools/check_env.py` must print `READY for Lab 1`.
 > Two paths: **A. Docker (recommended)**: same PostgreSQL 19.0 for everybody, one-command reset, nothing installed on your system besides Docker. **B. Native install**: if Docker cannot run on your laptop.
 
 You get the lab folder (`labs-2027/`) from the course page. All commands below run **from inside that folder**.
@@ -16,7 +16,12 @@ You get the lab folder (`labs-2027/`) from the course page. All commands below r
 | **macOS** (Apple silicon or Intel) | Docker Desktop (<https://docs.docker.com/desktop/>) | Pick the right chip in the download. Start it once from Applications and wait for "Engine running". |
 | **Linux** | Docker Engine + the Compose plugin, from Docker's documentation for your distribution | Add yourself to the `docker` group (`sudo usermod -aG docker $USER`, then log out and in) or prefix the commands with `sudo`. |
 
-Check: `docker --version` and `docker compose version` both answer (Compose **v2**: `docker compose`, with a space).
+Check that both answer (Compose **v2**: `docker compose`, with a space):
+
+```bash
+docker --version
+docker compose version
+```
 
 ### A.2 Start the database
 ```bash
@@ -43,7 +48,10 @@ What you got (see `docker-compose.yml`):
 | see the server log | `docker compose logs db` |
 
 ### A.4 A graphical client (optional)
-- **pgAdmin in Docker** (nothing to install): `docker compose --profile pgadmin up -d --wait`, open <http://127.0.0.1:5050>, the server "ISEP labs (Docker)" is already registered (password `isep`).
+- **pgAdmin in Docker** (nothing to install): start it, then open <http://127.0.0.1:5050>, the server "ISEP labs (Docker)" is already registered (password `isep`).
+  ```bash
+  docker compose --profile pgadmin up -d --wait
+  ```
 - Or any desktop client (pgAdmin desktop <https://www.pgadmin.org/download/>, DBeaver, DataGrip, the VS Code PostgreSQL extension): host `127.0.0.1`, port `5432`, database `isep`, user `isep`, password `isep`.
 - The labs are written for `psql`: learn it, it is available on every server you will ever meet.
 
@@ -70,7 +78,10 @@ CREATE ROLE student LOGIN PASSWORD 'student';        -- ordinary role with no pr
 Differences from Docker:
 - the scripts are **not** under `/labs`: use your own path, e.g. `\i 'C:/Users/me/labs-2027/scripts/creation.sql'` (forward slashes work on Windows too);
 - for Lab 2, add `shared_preload_libraries = 'pg_stat_statements'` to `postgresql.conf` (`SHOW config_file;` tells you where it is) and restart the server; if you cannot, use `\timing on` and `EXPLAIN (ANALYZE, BUFFERS)` instead of `pg_stat_statements`;
-- check with `python3 tools/check_env.py --native`.
+- check:
+  ```bash
+  python3 tools/check_env.py --native
+  ```
 
 **No admin rights on your laptop?** Docker and the installers need them. Use a school machine with Docker, or the zip binaries of PostgreSQL ("zip archive" on the EDB download page, not verified for this lab), or work in pairs on a laptop that has the stack. Tell the teacher **before** Lab 1.
 
@@ -88,4 +99,9 @@ Differences from Docker:
 
 Other Docker stacks still running (another lab, an old project)? `check_env.py` lists them with their memory and asks `Stop these N other containers to free memory for this lab? [y/N]`: `y` stops them (only stopped, nothing deleted; it prints the `docker start …` line that brings them back), Enter keeps them; `--yes` stops them without asking.
 
-Still stuck: send the output of `python3 tools/check_env.py` and `docker compose logs db` to the teacher.
+Still stuck: send the output of these two commands to the teacher:
+
+```bash
+python3 tools/check_env.py
+docker compose logs db
+```

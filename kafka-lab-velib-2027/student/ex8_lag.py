@@ -4,6 +4,7 @@ the lag (what it still has to read), per partition.
     python ex8_lag.py            refresh every 2 s (Ctrl+C to stop)
     python ex8_lag.py --once     one table, then exit (check.py 8 runs this)
 Your part: the TODO 8.x lines. Check: python check.py 8
+Stuck on a TODO? README.md, under the exercise: Hint 1 (where to look), then Hint 2 (the shape of the code).
 """
 import argparse
 import time

@@ -16,17 +16,30 @@ Quick start (from this folder; Windows: in the Ubuntu WSL 2 terminal):
 unzip dataset/velib-lab-data.zip -d student/data   # the Vélib' dataset -> student/data/raw/...
 docker compose up -d --build                       # builds and starts the 3 containers (about 1.5 GB the first time)
 python3 tools/check_setup.py                       # must end with READY (Docker, memory, disk, images, then the stack)
-docker compose stop                                # until the session; then `docker compose up -d`
-docker compose exec lab bash                       # in class, then inside: python part0_land_raw.py
+docker compose stop                                # until the session
+```
+In class: start the stack, open a shell inside the lab container, run Part 0 there:
+```bash
+docker compose up -d
+docker compose exec lab bash
+python part0_land_raw.py
 ```
 
-**Python versions.** On your laptop you only need `python3` **3.9 or newer** for the two check scripts in `tools/` (the stock macOS `python3` is fine; nothing to install). The lab scripts (`part*.py`, `catchup.py`) run **inside the container**, which has Python 3.12: run them there (`docker compose exec lab bash`), not on the laptop; they stop with a clear message on a Python older than 3.11. The optional `mesh-pair-task/` needs Python 3.10 or newer (its README).
+**Python versions.** On your laptop you only need `python3` **3.9 or newer** for the two check scripts in `tools/` (the stock macOS `python3` is fine; nothing to install). The lab scripts (`part*.py`, `catchup.py`) run **inside the container**, which has Python 3.12: run them there (open a shell in it with `docker compose exec lab bash`, as above), not on the laptop; they stop with a clear message on a Python older than 3.11. The optional `mesh-pair-task/` needs Python 3.10 or newer (its README).
 
 **Your laptop cannot run Docker?** Open the student repository in **GitHub Codespaces** (*Code > Codespaces* on its
 GitHub page) before the session: the build runs on GitHub's network; same commands, same `READY`.
 
-Between two sessions use `docker compose stop` / `docker compose start` (not `down`): the lab catalog forgets the
-tables when its container is recreated. When you are done: `docker compose down -v` (deletes the containers and the lake).
+Between two sessions stop and start the containers (never `down`): the lab catalog forgets the tables when its
+container is recreated.
+```bash
+docker compose stop
+docker compose start
+```
+When you are done (deletes the containers and the lake):
+```bash
+docker compose down -v
+```
 
 ## Contents
 

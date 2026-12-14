@@ -2,6 +2,7 @@
 
     python ex2_station_activity.py        runs until Ctrl+C; prints "caught up" when it has read everything
 Your part: the TODO 2.x lines. Check: python check.py 2
+Stuck on a TODO? README.md, under the exercise: Hint 1 (where to look), then Hint 2 (the shape of the code).
 """
 import json
 
@@ -14,7 +15,7 @@ lab.connect(["velib-stations", "station-activity"])
 
 consumer = lab.Consumer({**lab.BASE,
                          "group.id": "station-activity",      # given: the name of this consumer group
-                         # TODO 2.1: where this group starts the first time ("New words": auto.offset.reset)
+                         # TODO 2.1: where this group starts the first time (see Exercise 2 in README.md: auto.offset.reset)
                          })
 producer = lab.Producer(lab.BASE)
 consumer.subscribe(["velib-stations"])

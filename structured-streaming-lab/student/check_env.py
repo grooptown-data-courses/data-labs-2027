@@ -3,6 +3,7 @@ It tells you what is missing for the Structured Streaming lab, and the exact com
 Read-only: it never changes a topic or a file. Last line READY (exit code 0) or NOT READY (exit code 1)."""
 import os
 import platform
+import re
 import shutil
 import socket
 import subprocess
@@ -106,6 +107,59 @@ def offer_to_stop_others(mine, emit, need_gb=0):
     return stopped
 
 
+KAFKA_LAB_PROJECT = "kafka-lab"  # `name:` of the Kafka lab's docker-compose.yml (the broker of this lab)
+
+
+def kafka_container(name):
+    """The container called `name`, whatever Compose project made it: (state, status, project, image) or None.
+
+    Only one container on the laptop can be called "kafka": a broker made from another folder, an older copy of
+    the Kafka lab (Compose project kafka-lab-velib-2027) or another stack blocks `docker compose up -d` with
+    'container name "/kafka" is already in use' (#1135). Same function in the Kafka lab check.
+    """
+    try:
+        p = subprocess.run(["docker", "ps", "-a", "--filter", f"name=^{name}$", "--format",
+                            '{{.State}}\t{{.Status}}\t{{.Label "com.docker.compose.project"}}\t{{.Image}}'],
+                           capture_output=True, text=True, timeout=30)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    rows = [r.split("\t") for r in p.stdout.strip().splitlines()] if p.returncode == 0 else []
+    return tuple((rows[0] + ["", "", "", ""])[:4]) if rows else None
+
+
+def kafka_container_advice(name, project, refill="python catchup.py N refills yours"):
+    """(level, what, fix) for the container `name` of the Compose project `project`: OK / WARN / FAIL.
+
+    refill: how the student gets the lab topics back in a new broker volume (the only lab-specific words)."""
+    found = kafka_container(name)
+    if not found:
+        return ("FAIL", f"container {name} does not exist yet",
+                "docker compose up -d   (from the lab folder or from student/: same Compose project "
+                f"{project}; first time: pulls apache/kafka:4.4.0, about 400 MB), Setup step 3")
+    state, status, other, image = found
+    ours = other == project
+    kafka_image = image.startswith("apache/kafka")
+    where = f"Compose project {other}" if other else "no Compose project (docker run)"
+    if state == "running":
+        if ours:
+            return "OK", f"container {name}: {status}", ""
+        return ("WARN" if kafka_image else "FAIL",
+                f"container {name} runs ({image}), but it was made by {where}, not by this lab ({project})",
+                (f"it is an older copy of the broker: it works, but `docker compose down/up` here do not see it. "
+                 f"Once: docker rm -f {name}, then docker compose up -d (its old topics stay in its own volume; "
+                 f"{refill})") if kafka_image else
+                (f"another stack holds the name {name}: docker stop {name} && docker rename {name} {name}-other "
+                 f"(nothing deleted), then docker compose up -d"))
+    if ours:
+        return ("FAIL", f"container {name} exists but is stopped ({status})",
+                f"docker start {name}   (or docker compose up -d; your topics are kept)")
+    return ("FAIL", f"a stopped container {name} made by {where} ({image}) blocks the name: docker compose up -d "
+                    f"would fail with 'container name \"/{name}\" is already in use'",
+            (f"docker rm {name}   (the stopped old broker only; its volume and topics stay), then docker compose up -d"
+             if kafka_image else
+             f"docker rename {name} {name}-other   (nothing deleted), then docker compose up -d"))
+
+
 print("Checking your machine for the Structured Streaming lab...")
 print(f"  Python: {sys.executable}")
 if sys.version_info < (3, 11):
@@ -140,14 +194,26 @@ try:
 except ImportError:
     pass
 
-java = shutil.which("java")
-if java:
-    out = subprocess.run([java, "-version"], capture_output=True, text=True).stderr.splitlines()[0]
-    major = int(out.split('"')[1].split(".")[0]) if '"' in out else 0
-    need_java = 17 if pyspark and int(pyspark.__version__.split(".")[0]) >= 4 else 8
-    report(f"Java {need_java} or newer", major >= need_java, out)
+# Java, checked BEFORE any Spark start (same find_java.py as the PySpark lab): one FAIL line, never a stack trace
+from find_java import active_java, export_line, find_jdk, install_hint  # noqa: E402
+
+need_java = 17 if pyspark is None or int(pyspark.__version__.split(".")[0]) >= 4 else 8
+java, major, how = active_java()
+java_ok = bool(major and major >= need_java)
+where = f"$JAVA_HOME = {os.environ.get('JAVA_HOME')}" if how == "JAVA_HOME" else f"{java or 'no java'} on the PATH"
+if java_ok:
+    report(f"Java {need_java} or newer", True, f"Java {major}, {where}")
 else:
-    report("Java is installed", False, "Spark needs a JDK: install Temurin/OpenJDK 17 and reopen the terminal")
+    home, v = find_jdk(need_java)
+    active = f"active Java is {major}: " if major else ("JAVA_HOME points to no java: " if how == "JAVA_HOME" else "")
+    report(f"Java {need_java} or newer", False, f"{active}{where}")
+    if home:
+        print(f"      Java {v} is already installed: copy this line into this terminal, then run check_env.py again:\n"
+              f"        {export_line(home)}\n"
+              f"      (The lab scripts also switch to it by themselves; the line makes it permanent for this terminal.)")
+    else:
+        print(f"      No Java {need_java}+ on this machine. Install one:\n"
+              f"        {install_hint()}")
 
 here = Path(__file__).resolve().parent
 data_dir = Path(os.environ.get("VELIB_DATA", here / "data"))
@@ -164,6 +230,15 @@ except OSError:
     report("Kafka broker answers", False, f"nothing at {host}:{port}: not started yet. Start the Kafka lab broker: "
            "cd ../../kafka-lab-velib-2027 && docker compose up -d   (LAB.md Setup step 4)")
     broker = False
+if shutil.which("docker"):
+    # the broker container itself: stopped, or made by another folder / an older copy of the Kafka lab (#1135)
+    level, what, fix = kafka_container_advice(os.environ.get("KAFKA_CONTAINER", "kafka"),
+                                              os.environ.get("COMPOSE_PROJECT_NAME") or KAFKA_LAB_PROJECT,
+                                              "python fill_topic.py refills yours")
+    if level == "FAIL" and "does not exist" not in what:  # a missing container: the line above says it
+        report(what, False, fix + "   (in ../../kafka-lab-velib-2027)")
+    elif level == "WARN":
+        print(f"  WARN {what}  ({fix})")
 
 if shutil.which("docker") and subprocess.run(["docker", "info"], capture_output=True).returncode == 0:
     def emit_docker(level, what, hint):
@@ -194,18 +269,41 @@ if broker and n_raw == 573:
     except Exception as exc:           # noqa: BLE001 - e.g. a KafkaException: one FAIL line, never a stack trace
         report("Kafka topics", False, f"{type(exc).__name__}: {str(exc)[:150]}")
 
-if pyspark and java and py_ok and broker and topics_ok:
+# a real Spark start + the Kafka connector, in a child process: its Java output is captured, never shown raw
+PROBE = ("from common import BOOTSTRAP, TOPIC, get_spark\n"
+         "s = get_spark('check-env')\n"
+         "s.sparkContext.setLogLevel('ERROR')\n"
+         "n = s.read.format('kafka').option('kafka.bootstrap.servers', BOOTSTRAP).option('subscribe', TOPIC)"
+         ".load().count()\n"
+         "print('COUNT', n)\n"
+         "s.stop()\n")
+
+
+def explain(text):
+    """One readable line for a failed Spark start (the full Java output stays hidden)."""
+    if "UnsupportedClassVersionError" in text:
+        return "Spark found a Java older than 17 (UnsupportedClassVersionError): fix the Java line above"
+    if "JAVA_GATEWAY_EXITED" in text or "Java gateway process exited" in text:
+        return "Java did not start (JAVA_GATEWAY_EXITED): check the Java line above"
+    if "[lab] Spark needs Java" in text:
+        return "no JDK 17+ found: fix the Java line above"
+    if re.search(r"(resolve|download)\w* (dependenc|artifact)|UNRESOLVED DEPENDENC|unknown host|repo1\.maven", text, re.I):
+        return "Spark could not download its Kafka connector (no internet? LAB.md 'If something goes wrong', VELIB_KAFKA_JARS)"
+    lines = [ln.strip() for ln in text.splitlines() if re.search(r"Error|Exception", ln)]
+    return (lines[-1] if lines else (text.strip().splitlines() or ["no output"])[-1])[:160]
+
+
+if pyspark and java_ok and py_ok and broker and topics_ok:
     try:
-        from common import BOOTSTRAP, TOPIC, get_spark
-        spark = get_spark("check-env")
-        spark.sparkContext.setLogLevel("ERROR")
-        n = spark.read.format("kafka").option("kafka.bootstrap.servers", BOOTSTRAP).option("subscribe", TOPIC).load().count()
-        report(f"Spark (with its Kafka connector) reads topic {TOPIC}", n >= 114000, f"{n} messages")
-        spark.stop()
-    except Exception as exc:    # noqa: BLE001 - show any problem to the student
-        report("Spark starts and loads the Kafka connector", False, str(exc).splitlines()[0][:150] +
-               "  (no internet? LAB.md 'If something goes wrong', VELIB_KAFKA_JARS)")
-elif pyspark and java and broker:
+        run = subprocess.run([sys.executable, "-c", PROBE], cwd=here, capture_output=True, text=True, timeout=300)
+        count = re.search(r"^COUNT (\d+)", run.stdout, re.M)
+        good = run.returncode == 0 and count and int(count.group(1)) >= 114000
+        report("Spark (with its Kafka connector) reads topic velib-stations", bool(good),
+               f"{count.group(1)} messages" if count else explain(run.stdout + run.stderr))
+    except subprocess.TimeoutExpired:
+        report("Spark starts and loads the Kafka connector", False,
+               "no answer after 5 minutes: close other apps, check the internet, or call the teacher")
+elif pyspark and broker:
     print("  SKIP Spark + Kafka connector test: fix the FAIL lines above first")
 
 print("\nREADY. All good, you can start." if ok else

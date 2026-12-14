@@ -93,7 +93,8 @@ CHECKS = [
     (2, "Step 2.3", "polls in the written windows", ("table", "occ_polls"), False, "polls = F.count(\"*\")"),
     (2, "Step 2.3", "last hour written", ("table", "occ_last"), False, "the window must be on polled_at (event time)"),
     (2, "Step 2.4", "daily rhythm: 24 hours, empty_share (±0.001)", ("step", "2.4"), False,
-     "groupBy(F.hour(\"polled_at\").alias(\"hour\")), F.round(F.avg(\"is_empty\"), 4).alias(\"empty_share\")"),
+     "groupBy(F.hour(\"polled_at\").alias(\"hour\")), F.round(F.avg(\"is_empty\"), 4).alias(\"empty_share\"); "
+     "0 rows recorded? python reset.py part2, then run the part again"),
     (2, "Q2.1", "the missing hour", ("answer", "Q2.1"), False, "last hour written + 1 hour; write it as \"HH:MM\""),
     (2, "Q2.2", "why it never comes out", ("answer", "Q2.2"), False, "LAB.md box 'Watermark': when is a window closed?"),
     (2, "Q2.3", "append without a watermark", ("answer", "Q2.3"), False, "try it: comment out withWatermark, python reset.py part2, run, look at the station-hours"),

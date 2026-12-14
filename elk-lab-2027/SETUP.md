@@ -1,8 +1,11 @@
 # Setup guide (students): Elasticsearch + Kibana 9.5.7 for the ELK lab 2027
 
 Do this **before** the session (30 min, including a ~2 GB download: the Elasticsearch image is 1.04 GB). You are ready when
-`python tools/check_env.py` prints `READY` (core lab) or `python tools/check_env.py --advanced` prints `READY`
-(advanced lab).
+this check prints `READY` (core lab; add `--advanced` for the advanced lab):
+
+```bash
+python tools/check_env.py
+```
 
 Two ways to get a cluster. **Option 1 (local Docker) is the default**: it is free, needs no account and works
 offline. Option 2 (Elastic Cloud trial) is the fallback when your laptop is too small.
@@ -25,12 +28,24 @@ distribution found for elasticsearch". So check the version and create the venv 
 ```bash
 python3 --version                    # must print 3.10 or newer
 python3 -m venv .venv                # macOS stock Python is 3.9: brew install python@3.12, then python3.12 -m venv .venv
-source .venv/bin/activate && python tools/check_env.py --python   # Windows: .venv\Scripts\activate, then the same check
+source .venv/bin/activate   # Windows: .venv\Scripts\activate, then the same check
+python tools/check_env.py --python
 ```
-- **macOS**: `/usr/bin/python3` is 3.9 on many Macs. Install a newer one (Homebrew `brew install python@3.12`, or the
-  installer from python.org) and create the venv with it: `python3.12 -m venv .venv`.
-- **Ubuntu / WSL**: `python3 -m venv .venv` (if it fails: `sudo apt install python3-venv`). Ubuntu 22.04+ has 3.10+.
-- **Windows**: `py -3.12 -m venv .venv` (any 3.10+), then `.venv\Scripts\activate`.
+- **macOS**: `/usr/bin/python3` is 3.9 on many Macs. Install a newer one (Homebrew, or the installer from python.org)
+  and create the venv with it:
+  ```bash
+  brew install python@3.12
+  python3.12 -m venv .venv
+  ```
+- **Ubuntu / WSL**: the venv line above; if it fails, install the venv module first (Ubuntu 22.04+ has 3.10+):
+  ```bash
+  sudo apt install python3-venv
+  ```
+- **Windows** (PowerShell; any 3.10+):
+  ```powershell
+  py -3.12 -m venv .venv
+  .venv\Scripts\activate
+  ```
 - `check_env.py --python` must print `[OK  ] Python >= 3.10`. If it says FAIL, delete `.venv` and create it again with
   the newer interpreter: the venv keeps the Python it was created with.
 
@@ -39,7 +54,10 @@ source .venv/bin/activate && python tools/check_env.py --python   # Windows: .ve
 ```bash
 pip install "elasticsearch>=9.5,<10"
 ```
-The lab scripts use only this client and the standard library. In every new terminal: `source .venv/bin/activate`.
+The lab scripts use only this client and the standard library. In every new terminal:
+```bash
+source .venv/bin/activate
+```
 
 Lab data: the Vélib' replay `velib-lab-data.zip` (3 MB, the same file as the PySpark lab). Put it in `data/` (or keep the
 course repository layout, where it is found in `../pyspark-lab/dataset/`). The other data files are already in `data/`.
@@ -58,11 +76,15 @@ python tools/check_env.py          # or --advanced
 - `make_env.py` writes `compose/.env` with **random passwords** (user `elastic`). This file is git-ignored: never commit
   it and never paste it anywhere. To read your password: open `compose/.env` (`ELASTIC_PASSWORD=…`).
 - Elasticsearch: http://localhost:9200 · **Kibana: <http://localhost:5601>**, log in as `elastic` with that password.
-  The lab works in **Dev Tools**: <http://localhost:5601/app/dev_tools#/console>. `python tools/check_env.py` prints
+  The lab works in **Dev Tools**: <http://localhost:5601/app/dev_tools#/console>. `tools/check_env.py` prints
   the exact links of your stack at the end (other ports if you changed them). First thing in the Console:
   **Import requests** > `student/console_start.txt` (the step headers; `student/LAB.md`, "How you know you are right").
-- Ports are bound to `127.0.0.1` only: nobody else on the Wi-Fi can reach your cluster. Busy ports? Use
-  `python make_env.py --force --es-port 9201 --kibana-port 5602` and then `docker compose down -v` before `up -d` again.
+- Ports are bound to `127.0.0.1` only: nobody else on the Wi-Fi can reach your cluster. Busy ports? From `compose/`, write new ports, then recreate the stack:
+  ```bash
+  python make_env.py --force --es-port 9201 --kibana-port 5602
+  docker compose down -v
+  docker compose up -d
+  ```
 - Security is on (user + password), but plain HTTP without TLS. This is the same trade-off as Elastic's own `start-local`
   script. Fine on localhost, **never in production**.
 - The cluster starts with a **30-day trial licence** (all features). The core lab works on the free Basic licence
@@ -80,6 +102,28 @@ docker compose stop        # free the RAM, keep everything
 docker compose start
 docker compose down -v     # delete everything (data, trial): start again from scratch
 ```
+
+### Start again from zero
+
+Doing the lab a second time, or on a laptop someone already used? `student/check.py` reads what it finds: the
+indices kept in the Docker volume and the newest `console_export*.txt` of your Downloads folder. Old ones give a
+**false 100%**. The checker warns you (`⚠ STATE FROM AN EARLIER RUN` for indices, templates, pipelines or the Kibana dashboard made before your copy of the lab,
+`⚠ OLD EXPORT` for an export saved before it), but start clean:
+
+```bash
+cd compose
+docker compose down -v                      # deletes the old indices, pipelines, dashboard (and the trial)
+docker compose up -d                        # new empty cluster, 1-2 min
+cd ..
+mkdir -p ~/old-console-exports
+mv ~/Downloads/console_export*.txt ~/old-console-exports/   # Windows: move them by hand
+python tools/check_env.py                   # READY
+python student/check.py 1                   # every step '·' (empty): nothing is left from before
+```
+
+Then in the Kibana Console: **Import requests** > `student/console_start.txt` again (the new Kibana starts empty).
+Want to jump to a later episode instead of redoing the first ones? `python student/catchup.py N` builds what Episode
+N needs (it asks before replacing anything); the checker still shows only your own requests as ✓.
 
 ### Troubleshooting
 

@@ -12,6 +12,7 @@ from pathlib import Path
 os.environ.setdefault("PYSPARK_PYTHON", sys.executable)
 os.environ.setdefault("PYSPARK_DRIVER_PYTHON", sys.executable)
 
+from java_check import need_java  # noqa: E402  (Spark 4 needs Java 17+: see tools/java_check.py)
 from pyspark.sql import SparkSession  # noqa: E402
 from pyspark.sql import functions as F  # noqa: E402
 
@@ -66,6 +67,7 @@ def files(path: Path):
 
 
 def main() -> int:
+    need_java()
     spark = (SparkSession.builder.master("local[2]").appName("check_part2")
              .config("spark.ui.enabled", "false").config("spark.log.level", "ERROR")
              .config("spark.sql.session.timeZone", "Europe/Paris").getOrCreate())

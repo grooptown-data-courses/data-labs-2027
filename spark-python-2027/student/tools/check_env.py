@@ -1,7 +1,7 @@
 """Run this FIRST, before the class:   python tools/check_env.py      (from the student/ folder, venv activated)
 
 It takes about 30 seconds. The last line is READY, or NOT READY followed by the list of what is missing.
-It checks: Python version, pyspark (and that no other Spark hides it, nor another `spark-submit` on the PATH), pandas + pyarrow, Java 17+, the Python workers, the dataset,
+It checks: Python version, pyspark (and that no other Spark hides it, nor another `spark-submit` on the PATH), pandas + pyarrow, Java 17+ (and, if the active Java is older, a JDK 17+ already installed: export line or install command), the Python workers, the dataset,
 free disk space, a write into data/, the Spark UI port, and a real Spark job (with a Python UDF).
 """
 import os
@@ -102,32 +102,31 @@ for var in ("PYSPARK_PYTHON", "PYSPARK_DRIVER_PYTHON"):
                f"unset {var} (the lab scripts set it to this Python), or point it at the venv's python")
 
 # ---- 2. Java ---------------------------------------------------------------------------------------------------
+# Checked BEFORE any Spark start, with find_java.py (same file as the Rodez PySpark lab): one FAIL line + the fix,
+# never a Java stack trace. The lab scripts switch to an installed JDK 17+ by themselves (tools/java_check.py).
+from find_java import active_java, export_line, find_jdk, install_hint  # noqa: E402
+
+java, major, how = active_java()
 java_home = os.environ.get("JAVA_HOME")
-exe = "java.exe" if os.name == "nt" else "java"
-java = str(Path(java_home, "bin", exe)) if java_home and Path(java_home, "bin", exe).exists() else shutil.which("java")
-java_ok = False
-if java_home and not Path(java_home, "bin", exe).exists():
-    report("JAVA_HOME points at a JDK", False, f"JAVA_HOME={java_home} has no bin/{exe}",
-           "set JAVA_HOME to the JDK folder (the one that contains bin/), or unset it")
-if java:
-    try:
-        first = subprocess.run([java, "-version"], capture_output=True, text=True, timeout=20).stderr.splitlines()[0]
-    except (OSError, IndexError, subprocess.TimeoutExpired):
-        first = ""
-    try:
-        v = first.split('"')[1]
-        major = int(v.split(".")[1] if v.startswith("1.") else v.split(".")[0].split("-")[0])
-    except (IndexError, ValueError):
-        major = 0
-    java_ok = report("Java 17 or newer (Spark 4 needs it)", major >= 17,
-                     f"{first} [{'JAVA_HOME' if java_home else 'PATH'}: {java}]",
-                     "install Temurin (Eclipse Adoptium) OpenJDK 17, set JAVA_HOME to it, reopen the terminal")
+java_ok = bool(major and major >= 17)
+where = f"$JAVA_HOME = {java_home}" if how == "JAVA_HOME" else f"{java or 'no java'} on the PATH"
+if java_ok:
+    report("Java 17 or newer (Spark 4 needs it)", True, f"Java {major}, {where}")
     if major > 21:
         report("Java version verified with Spark 4.3 (17 or 21)", False, f"Java {major}",
                "if Spark fails to start, install Java 17 and set JAVA_HOME to it", warn_only=True)
 else:
-    report("Java installed", False, "no java on the PATH and no JAVA_HOME",
-           "install Temurin (Eclipse Adoptium) OpenJDK 17, set JAVA_HOME to it, reopen the terminal")
+    home, v = find_jdk(17)
+    active = (f"active Java is {major}: " if major
+              else ("JAVA_HOME points to no java: " if how == "JAVA_HOME" else ""))
+    report("Java 17 or newer (Spark 4 needs it)", False, f"{active}{where}")
+    if home:
+        print(f"       -> Java {v} is already installed: copy this line into this terminal, then run check_env.py again:\n"
+              f"            {export_line(home)}\n"
+              f"          (The lab scripts also switch to it by themselves; the line makes it permanent for this terminal.)")
+    else:
+        print(f"       -> No Java 17+ on this machine. Install one:\n"
+              f"            {install_hint()}")
 
 # ---- 3. Windows only: winutils (Hadoop's helper to write files on Windows) ------------------------------------
 if os.name == "nt":

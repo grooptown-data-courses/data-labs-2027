@@ -4,6 +4,7 @@
     python ex7_scale_out.py A        (terminal 1)
     python ex7_scale_out.py B        (terminal 2), then C, D...
 Your part: the TODO 7.x lines. Check: python check.py 7   (after stopping them all with Ctrl+C)
+Stuck on a TODO? README.md, under the exercise: Hint 1 (where to look), then Hint 2 (the shape of the code).
 """
 import argparse
 import json

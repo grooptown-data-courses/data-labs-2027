@@ -30,16 +30,45 @@ Your written answers go in **`my_answers.py`** (a letter, a number or a time per
 ## Setup (at home, before the lab: about 15 minutes)
 All commands run in this `student/` folder, in a terminal.
 
-1. **Python 3.11 or newer, then the venv** (before any `pip install`; Ubuntu/WSL: `sudo apt install python3-venv` first):
+1. **Python 3.11 or newer, then the venv** (before any `pip install`; Ubuntu/WSL: the first line, once):
    ```bash
+   sudo apt install python3-venv                       # Ubuntu / WSL only
    python3 --version                                   # 3.11 or newer? (macOS stock python3 is 3.9: brew install python@3.12)
-   python3 -m venv .venv && source .venv/bin/activate  # older python3? python3.12 -m venv .venv · Windows: py -3.12 -m venv .venv; .venv\Scripts\Activate.ps1
+   python3 -m venv .venv   # older python3? python3.12 -m venv .venv · Windows: py -3.12 -m venv .venv; .venv\Scripts\Activate.ps1
+   source .venv/bin/activate
    python -c "import sys; v = sys.version_info; print('Python', sys.version.split()[0], 'OK' if v >= (3, 11) else 'TOO OLD: delete .venv, recreate it with python3.12'); sys.exit(v < (3, 11))"
    ```
-2. **Packages** (PySpark, pandas, pyarrow, the Kafka client; about 450 MB): `pip install -r requirements.txt`. You also need a **JDK 17** (PySpark 4 refuses Java 8-16): `java -version`.
-3. **The dataset** (the same zip as yesterday): `python -m zipfile -e velib-lab-data.zip data`
-4. **The Kafka broker** of this morning's Kafka lab: `cd ../../kafka-lab-velib-2027 && docker compose up -d && cd -` (then `docker ps` shows `kafka`).
-5. **The topics**: `python fill_topic.py`. It creates `velib-stations` and sends the replay of the dataset (570 polls × 200 stations = **114 000 messages**, a few seconds), and creates the empty topic `velib-live` for Part 0. You should see:
+2. **Packages** (PySpark, pandas, pyarrow, the Kafka client; about 450 MB):
+   ```bash
+   pip install -r requirements.txt
+   ```
+   You also need a **JDK 17** (PySpark 4 refuses Java 8-16). `check_env.py` checks it *before* starting Spark: if your active Java is older but a JDK 17+ is already installed (macOS: Homebrew `openjdk@17`, Linux: `/usr/lib/jvm/…`), it prints the exact `export JAVA_HOME=…` line to copy into your terminal (the lab scripts also switch to it by themselves and say so in one `[lab]` line). No JDK 17 at all: install it with the line of your system.
+   ```bash
+   brew install openjdk@17                             # macOS
+   sudo apt install openjdk-17-jdk-headless            # Ubuntu, WSL
+   winget install EclipseAdoptium.Temurin.17.JDK       # Windows
+   ```
+   Which Java would Spark use?
+   ```bash
+   python find_java.py
+   ```
+3. **The dataset** (the same zip as yesterday):
+   ```bash
+   python -m zipfile -e velib-lab-data.zip data
+   ```
+4. **The Kafka broker** of this morning's Kafka lab (start it from the Kafka lab folder, then come back; `docker ps` then shows `kafka`):
+   ```bash
+   cd ../../kafka-lab-velib-2027
+   docker compose up -d
+   cd -
+   docker ps
+   ```
+   If Docker answers `container name "/kafka" is already in use`, run the check of step 6: it tells you whose container it is and the one command that frees it (`docker start kafka`, `docker rm kafka` or `docker rename kafka kafka-other`).
+5. **The topics**:
+   ```bash
+   python fill_topic.py
+   ```
+   It creates `velib-stations` and sends the replay of the dataset (570 polls × 200 stations = **114 000 messages**, a few seconds), and creates the empty topic `velib-live` for Part 0. You should see:
    ```text
      ✓ topic velib-live created (Part 0: live_producer.py writes into it)
      ✓ topic velib-stations created (1 partition)
@@ -47,14 +76,21 @@ All commands run in this `student/` folder, in a terminal.
    Ready: run python check_env.py
    ```
    Already did the Kafka lab exercise 1? It wrote the same messages: `fill_topic.py` says "Nothing to do". The topic holds other messages too (your tests, a word typed in the console producer)? It says so and offers to recreate the topic with the replay only (it asks first).
-6. **The check**: `python check_env.py` must end with **`READY. All good, you can start.`** (otherwise it ends with `NOT READY` and exit code 1) (1-2 minutes the first time: Spark downloads its Kafka connector, internet needed). Each `FAIL` line ends with the exact command that fixes it.
-   If other Docker stacks are still running (another lab, an old project), `check_env.py` lists them with their memory (the Kafka lab broker is part of this lab and is never listed) and asks `Stop these N other containers to free memory for this lab? [y/N]`: `y` stops them (only stopped, nothing deleted; it prints the `docker start …` line that brings them back), Enter keeps them; `--yes` stops them without asking.
+6. **The check**:
+   ```bash
+   python check_env.py
+   ```
+   It must end with **`READY. All good, you can start.`** (otherwise it ends with `NOT READY` and exit code 1) (1-2 minutes the first time: Spark downloads its Kafka connector, internet needed). Each `FAIL` line ends with the exact command that fixes it.
+   If other Docker stacks are still running (another lab, an old project), `check_env.py` lists them with their memory (the Kafka lab broker is part of this lab and is never listed) and asks `Stop these N other containers to free memory for this lab? [y/N]`: `y` stops them (only stopped, nothing deleted; it prints the `docker start …` line that brings them back), Enter keeps them. To stop them without the question:
+   ```bash
+   python check_env.py --yes
+   ```
 
 <details><summary>Hint: a FAIL line I do not understand</summary>
 
 - `Kafka broker answers  FAIL`: the broker is not running: step 4 (`docker ps` must show `kafka`).
-- `topic velib-stations holds the replay  FAIL`: run `python fill_topic.py` (step 5).
-- `Java 17 or newer  FAIL`: install Temurin / OpenJDK 17, reopen the terminal.
+- `topic velib-stations holds the replay  FAIL`: run step 5 again (`fill_topic.py`).
+- `Java 17 or newer  FAIL`: the lines under it give the fix: either the `export JAVA_HOME=…` line of a JDK 17 already on your laptop (copy it into this terminal), or the install command for your system.
 - Still stuck after 5 minutes: call the teacher.
 </details>
 
@@ -63,31 +99,40 @@ Open the **Spark UI** while a part runs: http://localhost:4040 (tab **Structured
 ---
 
 ## How each part reads
-Every part has the same four blocks, in this order: **Goal** (one sentence: what we want and why) · **New words**
-(defined before you meet them, with the syntax you need) · **Do** (step by step; the `Checked by` column names the
-check id of `check_results.py`) · **You should see** (the numbers and lines that tell you it worked, *before* you run
-the checker). Then the questions (in `my_answers.py`) and `python check_results.py N`.
+Each part starts with a few sentences that say what we build and why, and define every new word where it first
+appears; then come the steps (the `Checked by` column names the check id of `check_results.py`), the numbers and
+lines you should see *before* you run the checker, the questions (in `my_answers.py`) and the check of the part (`check_results.py N`).
 
 ## Part 0: First look (8 min, `part0_first_look.py`, nothing to code)
-**Goal.** See what a Kafka message looks like to Spark, then watch a stream pick up live polls as they arrive, before
-writing any query of your own.
+Before writing any query of your own, we look at what a Kafka message looks like to Spark, then we watch a stream
+pick up live polls of the bike stations as they arrive.
 
-**New words.**
-- **A Kafka record in Spark:** `spark.read.format("kafka")` (batch) or `spark.readStream.format("kafka")` (stream),
-  with `.option("kafka.bootstrap.servers", …)` and `.option("subscribe", "<topic>")`, gives one row per message with
-  the columns `key`, `value` (both **binary**), `topic`, `partition`, `offset`, `timestamp` (when the broker received it).
-- **`startingOffsets`:** where a stream starts. `"earliest"` = from the first message of the topic, `"latest"` = only
-  messages produced **after** the query started. It counts only on the first run: after that the **checkpoint**
-  (Part 1) says where to go on.
-- **Micro-batch:** a streaming query runs as a series of small batches. `.trigger(processingTime="5 seconds")` = one
-  micro-batch every 5 s, for ever.
-- **Output mode:** what each micro-batch writes of the result table: `update` = only the rows that changed,
-  `complete` = the whole table, `append` = only rows that are final (Part 2).
+Spark reads a topic with `spark.read.format("kafka")` (a batch read) or `spark.readStream.format("kafka")` (a
+stream), with `.option("kafka.bootstrap.servers", …)` and `.option("subscribe", "<topic>")`. That gives one row per
+message, a **Kafka record in Spark**, with the columns `key`, `value` (both **binary**), `topic`, `partition`,
+`offset` and `timestamp` (when the broker received it). The option **`startingOffsets`** says where a stream starts:
+`"earliest"` = from the first message of the topic, `"latest"` = only messages produced **after** the query started.
+It counts only on the first run: after that the **checkpoint** (Part 1) says where to go on.
 
-**Do** (two terminals, both in this folder, venv active: `source .venv/bin/activate`).
-1. Terminal 1: `python part0_first_look.py`. Read the schema and the 3 messages it prints (step 0.1): Q0.1, Q0.2.
+A streaming query does not run once: it runs as a series of small batches, the **micro-batches**;
+`.trigger(processingTime="5 seconds")` = one micro-batch every 5 s, for ever. The **output mode** says what each
+micro-batch writes of the result table: `update` = only the rows that changed, `complete` = the whole table,
+`append` = only rows that are final (Part 2).
+
+Open two terminals, both in this folder, with the venv active (in each one):
+```bash
+source .venv/bin/activate
+```
+1. Terminal 1:
+   ```bash
+   python part0_first_look.py
+   ```
+   Read the schema and the 3 messages it prints (step 0.1): Q0.1, Q0.2.
 2. **Wait** until terminal 1 prints `Streaming: NOW start the producer …` (about 10 s).
-3. Terminal 2: `python live_producer.py` (one poll of 200 messages every 2 s, about 40 s).
+3. Terminal 2 (one poll of 200 messages every 2 s, about 40 s):
+   ```bash
+   python live_producer.py
+   ```
 4. Watch terminal 1 (step 0.2): find the `polled_at` that reaches **400**: Q0.3-Q0.5. It stops by itself.
 5. Answer **Q0.1-Q0.6** in `my_answers.py` (the questions are written there, and at the bottom of the script).
 
@@ -104,46 +149,54 @@ writing any query of your own.
 | Step 0.2 | the stream read at least one live poll (200 messages) |
 | Q0.1-Q0.6 | your answers in `my_answers.py` |
 
-**You should see.**
+When both terminals have run, you should see these lines:
 - Step 1: the schema (`key`, `value` binary, `topic`, `partition`, `offset`, `timestamp`…), `messages in velib-stations : 114000`
   and 3 messages (key, value as text, offset, timestamp).
 - Terminal 2: `poll 1/20 … poll 20/20`, then `✓ 20 polls, 4,000 messages delivered to velib-live`.
 - Terminal 1, every 5 s: a block `Batch: N` with a table `polled_at | count` (only the polls that changed in that
   micro-batch; the first blocks are empty). At the end: `micro-batches with data: 9, live messages read: 4000` (the 9 may vary).
-- `python check_results.py 0` → `Part 0: 8 / 8 checks right · 0 wrong, 0 not done yet`, then `Part 0: 100% right · ✓ done, …`.
+- The check of Part 0 prints `Part 0: 8 / 8 checks right · 0 wrong, 0 not done yet`, then `Part 0: 100% right · ✓ done, …`:
+  ```bash
+  python check_results.py 0
+  ```
 
 <details><summary>Hint: "no message yet after 30 s" / the stream shows nothing</summary>
 
-- Terminal 2 must run `python live_producer.py` **after** terminal 1 printed `Streaming: …`: the stream starts at `latest`, what was sent before is never shown (that is Q0.6).
-- Same venv in both terminals? (`source .venv/bin/activate` in the second one too.)
+- Terminal 2 must start `live_producer.py` **after** terminal 1 printed `Streaming: …`: the stream starts at `latest`, what was sent before is never shown (that is Q0.6).
+- Same venv in both terminals? (activate it in the second one too, as above.)
 - Missed it? Just run both again: the producer can be run as often as you like.
 </details>
 
 ---
 
 ## Part 1: Kafka → fmt (17 min, `part1_kafka_to_fmt.py`)
-**Goal.** Build yesterday's formatted layer from the stream: a clean, typed, deduplicated Parquet table of station
+Now we build yesterday's formatted layer from the stream: a clean, typed, deduplicated Parquet table of station
 status, partitioned by day, written by a streaming query that can be stopped and restarted without loss.
 
-**New words.**
-- **Event time vs processing time:** `polled_at` (in the message) = when the bikes were counted = **event time**. The
-  Kafka `timestamp` = when the broker received the message = processing time. Every window, watermark and date of
-  this lab uses `polled_at`.
-- **Watermark:** `df.withWatermark("polled_at", "10 minutes")` tells Spark: "a row whose `polled_at` is older than
-  (the latest `polled_at` seen − 10 min) will not come any more". Spark may then **drop the state** kept for older rows
-  (dedup keys, open windows) and treats such late rows as too late. On a stream, `dropDuplicates([...])` must include
-  the event-time column so the watermark can clean its keys.
-- **Stream-static join:** a join of the stream with a small fixed table (here the station list with its capacity).
-- **One reason per row:** same validation as yesterday: `unknown_station` (no capacity after the left join),
-  `negative_value` (bikes or docks < 0), `over_capacity` (bikes > capacity), tested **in this order** with one
-  `F.when(...).when(...).when(...)` chain: a row gets the first reason that matches.
-- **Checkpoint:** `.option("checkpointLocation", …)` is the memory of **one** query: `offsets/` (what each
-  micro-batch reads), `commits/` (which micro-batches are finished), `state/` (its dedup keys). A restart reads it and
-  goes on where it stopped. One folder per query, never shared.
-- **Triggers:** `.trigger(availableNow=True)` = process what is in the topic **now**, in micro-batches, then stop.
-  `.trigger(processingTime="10 seconds")` = a micro-batch every 10 s, for ever.
+Two clocks live in each message. `polled_at` (in the message) is when the bikes were counted: the **event time**.
+The Kafka `timestamp` is when the broker received the message: the **processing time**. Every window, watermark and
+date of this lab uses `polled_at`. A **watermark**, `df.withWatermark("polled_at", "10 minutes")`, tells Spark: "a row
+whose `polled_at` is older than (the latest `polled_at` seen − 10 min) will not come any more". Spark may then **drop
+the state** kept for older rows (dedup keys, open windows) and treats such late rows as too late. On a stream,
+`dropDuplicates([...])` must include the event-time column so the watermark can clean its keys.
 
-**Do.** Fill the `None  # TODO` blocks one at a time and run `python part1_kafka_to_fmt.py` after each: while a
+To know each station's capacity we use a **stream-static join**: a join of the stream with a small fixed table (here
+the station list with its capacity). Then each bad row gets **one reason per row**, the same validation as yesterday:
+`unknown_station` (no capacity after the left join), `negative_value` (bikes or docks < 0), `over_capacity`
+(bikes > capacity), tested **in this order** with one `F.when(...).when(...).when(...)` chain, so a row gets the first
+reason that matches.
+
+The query must survive a stop. Its **checkpoint**, `.option("checkpointLocation", …)`, is the memory of **one**
+query: `offsets/` (what each micro-batch reads), `commits/` (which micro-batches are finished), `state/` (its dedup
+keys). A restart reads it and goes on where it stopped; one folder per query, never shared. Its **trigger** says when
+it runs: `.trigger(availableNow=True)` = process what is in the topic **now**, in micro-batches, then stop;
+`.trigger(processingTime="10 seconds")` = a micro-batch every 10 s, for ever.
+
+Fill the `None  # TODO` blocks one at a time and run the part after each one:
+```bash
+python part1_kafka_to_fmt.py
+```
+While a
 `TODO` is empty, the script stops with `>>> TODO 1.2 is still empty`.
 
 | Step | What you do | Checked by |
@@ -155,21 +208,28 @@ status, partitioned by day, written by a streaming query that can be stopped and
 | 1.5 | Run: the given query writes `fmt` as Parquet, with a checkpoint. | Step 1.5: rows, and polls / rows per date |
 | 1.6 ★ | Write the rejected rows too (a second query). | Step 1.6 ★: rejected rows by reason |
 
-Then answer **Q1.1-Q1.4** and run `python check_results.py 1`.
+Then answer **Q1.1-Q1.4** and run:
+```bash
+python check_results.py 1
+```
 
 - `Q1.1` How many micro-batches WITH DATA did the fmt query run (the [fmt] batch lines)? → *a whole number, digits only, no quotes, e.g. 1234*
 - `Q1.2` Why does the Part 1 job stop, although a stream is "never finished"? → *ONE letter in quotes, e.g. "c"*
 - `Q1.3` Without the watermark, what happens to the memory of a dedup query that runs for a year? → *ONE letter in quotes, e.g. "a"*
 - `Q1.4` Why does each query get its OWN checkpoint folder? → *ONE letter in quotes, e.g. "c"*
 
-**You should see** (about 15 seconds).
+The run takes about 15 seconds; you should see:
 - **12 micro-batches** with data, `[fmt] batch 0 … 11` (10 000 input rows each, 4 000 for batch 11), one batch 12
   with 0 input rows, then `[fmt] finished` and `fmt rows: 110452`.
 - Per date in `fmt`: **287** polls / 56 808 rows on 2026-11-16 and **271** polls / 53 644 rows on 2026-11-17.
 - With 1.6 ★: a `[rejected]` query too, and the table `unknown_station 1116`, `negative_value 18`, `over_capacity 14`.
-- `python check_results.py 1` → `Part 1: 9 / 9 checks right …` (the ★ is counted apart), then `Part 1: 100% right · ✓ done, …`.
+- The check of Part 1 (`check_results.py 1`, above) → `Part 1: 9 / 9 checks right …` (the ★ is counted apart), then `Part 1: 100% right · ✓ done, …`.
 
-**Changed your code and the numbers did not change?** The checkpoint remembers that every offset was already read, so the new code reads nothing. Run `python reset.py part1`, then the part again.
+**Changed your code and the numbers did not change?** The checkpoint remembers that every offset was already read, so the new code reads nothing. Reset the part, then run it again:
+```bash
+python reset.py part1
+python part1_kafka_to_fmt.py
+```
 
 <details><summary>Hint 1.2 (first hint)</summary>
 
@@ -199,20 +259,29 @@ Copy the query of 1.5 and change three things: `path` = `FMT_REJECTED`, `checkpo
 ---
 
 ## Part 2: Windows and output modes (12 min, `part2_windows.py`)
-**Goal.** Build yesterday's aggregated layer from the stream: hourly occupancy per station and the daily rhythm,
-computed on the *event time* of the polls. It reads the `fmt` table of Part 1 as a stream. **Part 1 not finished?**
-The script says so and offers `python catchup.py 2` (it writes the reference `fmt` table; your checks of Part 1 then
-show ↺, not ✓).
+Next we build yesterday's aggregated layer from the stream: hourly occupancy per station and the daily rhythm,
+computed on the *event time* of the polls. The script reads the `fmt` table of Part 1 as a stream. **Part 1 not
+finished?** The script says so and offers the catch-up `catchup.py 2` (it writes the reference `fmt` table; your checks of
+Part 1 then show ↺, not ✓).
 
-**New words.**
-- **Event-time window:** `F.window("polled_at", "1 hour")` used as a key of a `groupBy` puts each row in the hourly
-  bucket of its `polled_at`; the window is a struct with `start` and `end`.
-- **Output modes, in detail:** `append` writes a window **once**, when it is final: when the watermark has passed its
-  end. `complete` rewrites the **whole** result table at every micro-batch (fine for small tables). `update` writes the rows that changed.
-- **Memory sink:** `.format("memory")` keeps the result table in the driver's memory under the query name:
-  `spark.sql("SELECT * FROM rhythm")`. For small tables and tests only.
+To count per hour we use an **event-time window**: `F.window("polled_at", "1 hour")`, used as a key of a `groupBy`,
+puts each row in the hourly bucket of its `polled_at`; the window is a struct with `start` and `end`. The output modes
+now matter in detail: `append` writes a window **once**, when it is final, that is when the watermark has passed its
+end; `complete` rewrites the **whole** result table at every micro-batch (fine for small tables); `update` writes the
+rows that changed. For the small daily rhythm we use the **memory sink**: `.format("memory")` keeps the result table
+in the driver's memory under the query name, so you query it with `spark.sql("SELECT * FROM rhythm")`; it is for
+small tables and tests only. The memory table is empty in every new Python process, so the given code
+deletes the checkpoint of this query before it starts: a kept checkpoint would say every file is already done and
+the table would stay empty.
 
-**Do.** Fill the TODOs, run `python part2_windows.py`, then answer **Q2.1-Q2.5** and run `python check_results.py 2`.
+Fill the TODOs and run the part:
+```bash
+python part2_windows.py
+```
+Then answer **Q2.1-Q2.5** and run the check:
+```bash
+python check_results.py 2
+```
 
 - `Q2.1` Day 1 gave 9 384 station-hours, the stream 9 190. Which hour of 2026-11-17 is missing? → *the start of the missing hour in quotes, 24-hour "HH:MM", e.g. "07:00"*
 - `Q2.2` Why does that hour never come out, although all the data has been read? → *ONE letter in quotes, e.g. "a"*
@@ -227,13 +296,13 @@ show ↺, not ✓).
 | 2.3 | Run: the given query writes with output mode `append`. | Step 2.3: station-hours, polls, last hour written |
 | 2.4 | Daily rhythm (24 hours of the day) with output mode `complete` and the memory sink, queried in SQL. | Step 2.4: `empty_share` per hour |
 
-**You should see.**
+When the part runs, you should see:
 - `[occupancy] batch 0 … 5` (the last one with 0 input rows), then
   `station-hours written: 9190 | polls counted: 106756` and `last hour written: 2026-11-17 22:00:00`.
 - `[rhythm] batch 0 … 4`, then a table of **24** rows `hour | empty_share | polls`; the busiest hour is **9**
   (`empty_share` 0.1019, 4 691 polls).
 - Yesterday gave 9 384 station-hours: the stream gives fewer (Q2.1-Q2.3 ask why).
-- `python check_results.py 2` → `Part 2: 10 / 10 checks right …`, then `Part 2: 100% right · ✓ done, …`.
+- The check of Part 2 (above) → `Part 2: 10 / 10 checks right …`, then `Part 2: 100% right · ✓ done, …`.
 
 <details><summary>Hint 2.2 (first hint)</summary>
 
@@ -249,7 +318,12 @@ Build a fresh stream as in 2.1 (`readStream` + filter + join + the two `withColu
 </details>
 <details><summary>Hint Q2.3: try it</summary>
 
-Comment out the `withWatermark(...)` part of 2.2, `python reset.py part2`, run the part, read the `station-hours written` line. Put the watermark back, `python reset.py part2`, run again.
+Comment out the `withWatermark(...)` part of 2.2, reset the part and run it, then read the `station-hours written` line:
+```bash
+python reset.py part2
+python part2_windows.py
+```
+Put the watermark back and run the same two commands again.
 Your Part 2 steps done right before stay ✓ during the experiment, except while the `withWatermark` line is still commented out: the checker then asks you to put it back.
 If you typed the schema of `fmt` by hand instead of copying it with `spark.read.parquet(...).schema`, the result is not the same: read the ★ line of Q2.3 in `ANSWERS.md` after answering.
 </details>
@@ -257,18 +331,24 @@ If you typed the schema of `fmt` by hand instead of copying it with `spark.read.
 ---
 
 ## Part 3: Empty-station events with state (15 min, `part3_empty_events_state.py`)
-**Goal.** Redo the Kafka-lab exercise 3 ("became empty / no longer empty") as a Spark streaming job that **remembers
-one value per station**, and get the same 784 / 770. It reads Kafka directly (through the given `clean_stream.py`), not Parts 1-2.
+Here we redo the Kafka-lab exercise 3 ("became empty / no longer empty") as a Spark streaming job that **remembers
+one value per station**, and we want the same 784 / 770. It reads Kafka directly (through the given `clean_stream.py`), not Parts 1-2.
 
-**New words.**
-- **Why not `lag()`:** window functions such as `lag()` need all the rows of a partition, sorted: impossible on a
-  stream that never ends (3.1 shows the error).
-- **Arbitrary state:** `groupBy(key).applyInPandasWithState(func, …)` calls `func(key, batches, state)` once per key
-  and per micro-batch, with the **new** rows of that key and the **state** left by the previous micro-batch:
-  `state.exists`, `state.get` (a tuple), `state.update((value,))`. The state is saved in the checkpoint at every micro-batch.
-- **State timeout:** keys that stop sending can be removed with a timeout (`GroupStateTimeout`).
+Yesterday's batch job used `lag()`, but window functions such as `lag()` need all the rows of a partition, sorted:
+impossible on a stream that never ends (3.1 shows the error). Instead we keep **arbitrary state**:
+`groupBy(key).applyInPandasWithState(func, …)` calls `func(key, batches, state)` once per key and per micro-batch,
+with the **new** rows of that key and the **state** left by the previous micro-batch (`state.exists`, `state.get`
+(a tuple), `state.update((value,))`). The state is saved in the checkpoint at every micro-batch. Keys that stop
+sending can be removed with a **state timeout** (`GroupStateTimeout`).
 
-**Do.** Run `python part3_empty_events_state.py` after each step, then answer **Q3.1-Q3.4** (★ Q3.5) and run `python check_results.py 3`.
+Run the part after each step:
+```bash
+python part3_empty_events_state.py
+```
+Then answer **Q3.1-Q3.4** (★ Q3.5) and run:
+```bash
+python check_results.py 3
+```
 
 - `Q3.1` Why can Spark not compute "the previous row" (lag) on a stream? → *ONE letter in quotes, e.g. "c"*
 - `Q3.2` Why must the first poll of a station never create an event? → *ONE letter in quotes, e.g. "c"*
@@ -282,11 +362,11 @@ one value per station**, and get the same 784 / 770. It reads Kafka directly (th
 | 3.2 | Complete `detect()`: compare the new state with the previous one and create an event. | |
 | 3.3 | Run: the given stateful query writes the events. | Step 3.3: events by type |
 
-**You should see.**
+You should see these lines:
 - 3.1: `lag() on a stream is refused: [NON_TIME_WINDOW_NOT_SUPPORTED_IN_STREAMING] Window function is not supported in LAG(…`.
 - 3.3: `[events] batch 0 … 12` (same 10 000-row batches as Part 1), `[events] finished`, then the table
   `became_empty 784`, `no_longer_empty 770`: the same as yesterday and as the Kafka lab exercise 3.
-- `python check_results.py 3` → `Part 3: 6 / 6 checks right …`, then `Part 3: 100% right · ✓ done, …`.
+- The check of Part 3 (above) → `Part 3: 6 / 6 checks right …`, then `Part 3: 100% right · ✓ done, …`.
 
 <details><summary>Hint 3.2 (first hint)</summary>
 
@@ -300,16 +380,16 @@ Two conditions, `was_empty is not None` and `is_empty != was_empty`; the event n
 ---
 
 ## Part 4: Stop it, restart it (5 min, no new file)
-**Goal.** Show that the streaming job of Part 1 survives a crash: stop it in the middle, restart it, and get exactly
-the same `fmt` table, no row lost, no row twice.
+Last, we show that the streaming job of Part 1 survives a crash: we stop it in the middle, restart it, and get
+exactly the same `fmt` table, no row lost, no row twice.
 
-**New words.**
-- **Simulated crash:** `CRASH_AFTER=N` makes `part1_kafka_to_fmt.py` stop its query after N micro-batches, as if the machine died.
-- **Replayable source:** Kafka keeps the messages, so a restart can read again the offsets the checkpoint names.
-- **Idempotent sink:** writing a batch twice gives the same result; the file sink lists the files of each finished
-  batch in `_spark_metadata/` and readers only see listed files.
+We fake the crash with a **simulated crash**: `CRASH_AFTER=N` makes `part1_kafka_to_fmt.py` stop its query after N
+micro-batches, as if the machine died. Two pieces make the restart safe. Kafka is a **replayable source**: it keeps
+the messages, so a restart can read again the offsets the checkpoint names. The Parquet output is an **idempotent
+sink**: writing a batch twice gives the same result, because the file sink lists the files of each finished batch in
+`_spark_metadata/` and readers only see listed files.
 
-**Do.** Run, in this order:
+Run these commands, in this order:
 ```bash
 python reset.py part1
 CRASH_AFTER=5 python part1_kafka_to_fmt.py     # Step 4.1: stops after 5 micro-batches (simulated crash). Windows PowerShell: $env:CRASH_AFTER=5 then the command, then Remove-Item Env:CRASH_AFTER
@@ -320,18 +400,17 @@ python check_results.py 4                      # Step 4.3: exact rows, no duplic
 Then look inside `data/stream/_checkpoints/part1_fmt/`: `offsets/`, `commits/`, `state/`, and answer **Q4.1: why is the result exact, with no loss and no duplicate?**
 → `Q4.1` in `my_answers.py`: *ONE letter in quotes, e.g. "a"*
 
-**You should see.**
+You should see these lines:
 - Step 4.1: `[fmt] batch 0 … 4`, then `[fmt] CRASH_AFTER=5: stopping the query here (simulated crash)`. Red
   `ERROR ShuffleBlockFetcherIterator` lines are expected: the query was stopped in the middle of a batch.
 - `check_results.py 1 --no-memory`: `✗ Step 1.5  fmt rows: you have …, expected 110452` (fewer rows, one date only).
   Without `--no-memory` your Part 1 stays ✓ ("done earlier"): the checker remembers that you did it right before.
 - Step 4.2: the restart prints `[fmt] batch 5` first, not `batch 0`, goes on to `batch 12`, and ends with `fmt rows: 110452`.
-- `python check_results.py 4` → `✓ Step 4.1`, `✓ Step 4.2`, `✓ Step 4.3  exact result after the restart`.
+- The check of Part 4 (`check_results.py 4`) → `✓ Step 4.1`, `✓ Step 4.2`, `✓ Step 4.3  exact result after the restart`.
 
 **★ The worst case of the slides (Step 4.5 ★, 2 min).**
-*Goal:* `CRASH_AFTER` is a clean stop: Spark had committed the last batch. The slides draw a nastier crash: the files
-of a batch are already in `fmt`, but its `commits/` file was never written. Build that state on purpose, then restart.
-*Do:*
+`CRASH_AFTER` is a clean stop: Spark had committed the last batch. The slides draw a nastier crash: the files
+of a batch are already in `fmt`, but its `commits/` file was never written. Build that state on purpose, then restart:
 ```bash
 python reset.py part1
 CRASH_AFTER=6 python part1_kafka_to_fmt.py     # batches 0-5 done, batch 6 only planned
@@ -339,7 +418,7 @@ python crash_before_commit.py                  # last committed batch N (5): kee
 python part1_kafka_to_fmt.py                   # look at the line of batch N: how many input rows, and why?
 python check_results.py 4                      # Step 4.5 ★ and Step 4.3: still exact
 ```
-*You should see:* `crash_before_commit.py` prints `before: offsets [0, …, 6]  commits [0, …, 5]  sink log [0, …, 5]`,
+You should see that `crash_before_commit.py` prints `before: offsets [0, …, 6]  commits [0, …, 5]  sink log [0, …, 5]`,
 then `after:  offsets [0, …, 5]  commits [0, …, 4]  sink log [0, …, 5]`; the restart begins again at `[fmt] batch 5`
 (read its input rows: that is the question), ends with `fmt rows: 110452`, and the checker shows `✓ Step 4.5 ★`.
 
@@ -351,7 +430,11 @@ Three pieces work together: what the checkpoint records **before** and **after**
 ---
 
 ## When you are done
-`python check_results.py` (all parts) should end with `Whole lab: 100% right · ✓ done, …`. Compare your reasoning with `ANSWERS.md`, then try the ★ steps.
+The check of all parts should end with `Whole lab: 100% right · ✓ done, …`:
+```bash
+python check_results.py
+```
+ Compare your reasoning with `ANSWERS.md`, then try the ★ steps.
 
 ## Cheat sheet
 ```python
@@ -363,16 +446,39 @@ df.writeStream.format("parquet" | "console" | "memory").outputMode("append" | "u
 ```
 
 ## If something goes wrong
-- `Java gateway process exited` / `JAVA_HOME`: Java missing or too old (`check_env.py` tells you).
+- `Java gateway process exited` / `UnsupportedClassVersionError` / `JAVA_HOME`: Java missing or too old: the setup check gives the line to copy or the install command, and `find_java.py` shows which Java Spark uses:
+  ```bash
+  python check_env.py
+  python find_java.py
+  ```
 - `Failed to find data source: kafka` or a long download error: the connector could not be downloaded (internet / proxy). Tell the teacher: there is an offline folder of jars (`VELIB_KAFKA_JARS`).
 - `No Kafka broker at 127.0.0.1:9092`, `Connection refused ... 9092` or `Timed out waiting for a node assignment`: the broker is not running (Setup step 4).
-- `UnknownTopicOrPartitionException` or `check_env.py` says the topic is missing: `python fill_topic.py`.
+- `UnknownTopicOrPartitionException` or `check_env.py` says the topic is missing:
+  ```bash
+  python fill_topic.py
+  ```
 - One line `%4|… Coordinator load in progress: retrying` from `fill_topic.py` on a broker started seconds before: harmless.
-- An error that mentions the checkpoint or the state after you changed your query, **or the same numbers as before after a fix**: `python reset.py part1|part2|part3` (a checkpoint belongs to one query definition, and remembers what it has already read).
-- `UNABLE_TO_INFER_SCHEMA` or `PATH_NOT_FOUND` for `fmt`: you deleted the output folder but not its checkpoint (`python reset.py part1`, run Part 1 again).
-- **Fewer station-hours than 9 190 in Part 2** after you got the `fmt` folder from someone else (a zip, `cp` without `-p`, a shared drive): the stream reads the files of a folder in the order of their modification time, so a copy that changed that order makes recent polls arrive first and the watermark drops the older ones as late. Do not copy `fmt` by hand: run Part 1, or `python catchup.py 2`.
+- An error that mentions the checkpoint or the state after you changed your query, **or the same numbers as before after a fix**: reset that part (a checkpoint belongs to one query definition, and remembers what it has already read), e.g. for Part 2:
+  ```bash
+  python reset.py part2
+  ```
+- `UNABLE_TO_INFER_SCHEMA` or `PATH_NOT_FOUND` for `fmt`: you deleted the output folder but not its checkpoint. Reset Part 1 and run it again:
+  ```bash
+  python reset.py part1
+  python part1_kafka_to_fmt.py
+  ```
+- **Fewer station-hours than 9 190 in Part 2** after you got the `fmt` folder from someone else (a zip, `cp` without `-p`, a shared drive): the stream reads the files of a folder in the order of their modification time, so a copy that changed that order makes recent polls arrive first and the watermark drops the older ones as late. Do not copy `fmt` by hand: run Part 1, or the catch-up:
+  ```bash
+  python catchup.py 2
+  ```
 - `FileNotFoundException: File file:/…/part-….parquet does not exist` when you read an output folder that was **copied or moved**: its `_spark_metadata` folder lists the files with their old absolute paths. Delete `_spark_metadata` in the copy (only in the copy), or run the part again where you are.
 - `check_results.py` shows a date of today in `fmt`: you used the Kafka `timestamp` column instead of `polled_at` (step 1.2).
 - `python: command not found` (macOS, Ubuntu/WSL): use `python3`, or activate the virtual environment first.
-- `Python worker failed` or `No module named pandas` in Part 3: the Python used by `pip` and by `python` differ (`python -m pip install -r requirements.txt`).
-- Out of memory: close other applications, `python reset.py`, run again.
+- `Python worker failed` or `No module named pandas` in Part 3: the Python used by `pip` and by `python` differ. Install with the `python` you run:
+  ```bash
+  python -m pip install -r requirements.txt
+  ```
+- Out of memory: close other applications, reset, run again:
+  ```bash
+  python reset.py
+  ```

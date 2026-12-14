@@ -18,8 +18,17 @@ docker exec -it cassdemo-n1 cqlsh -f /demo/cql/02_load.cql
 docker exec -it cassdemo-n1 cqlsh  # interactive shell; quit with exit
 ```
 
-If port 9042 is taken: `CQL_PORT=19042 docker compose up -d` (only matters for tools outside Docker).
-At the end: `docker compose down -v` (deletes the containers **and** the data).
+If port 9042 is taken (only matters for tools outside Docker):
+
+```bash
+CQL_PORT=19042 docker compose up -d
+```
+
+At the end (deletes the containers **and** the data):
+
+```bash
+docker compose down -v
+```
 
 The data: 200 Paris Vélib' stations polled every 5 minutes for 2 days (2026-11-16 and 2026-11-17),
 the same dataset as the PySpark and Kafka labs. Times are in UTC; `day` is the **Paris** date.
@@ -69,7 +78,11 @@ Keyspace `velib` has RF (replication factor) = 3. Fill this table **before** tes
 | 2 (`docker stop cassdemo-n2` too) | | | | |
 
 Then check each cell in cqlsh (`CONSISTENCY QUORUM;` then a `SELECT` / `UPDATE` on `velib.station_latest`).
-Restart the nodes with `docker start cassdemo-n2 cassdemo-n3` and wait for `UN` in `nodetool status velib`.
+Restart the nodes and wait for `UN` in `nodetool status velib`:
+
+```bash
+docker start cassdemo-n2 cassdemo-n3
+```
 
 1. Write the rule that tells when a read is guaranteed to see the last write (R, W, RF).
 2. With 2 nodes down, which letter of CAP does `QUORUM` choose? And `ONE`?

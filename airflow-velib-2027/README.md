@@ -7,4 +7,7 @@ Before the session, at home (about 3 GB of downloads):
 cd student
 python3 check_env.py      # -> READY (Python, Docker, memory, images)
 ```
-Then follow Episode 0 of `student/LAB.md`. Your progress at any time: `python3 check.py` (in `student/`).
+Then follow Episode 0 of `student/LAB.md`. Your progress at any time (in `student/`):
+```bash
+python3 check.py
+```

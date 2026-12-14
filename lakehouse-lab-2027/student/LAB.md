@@ -30,18 +30,30 @@ Every script prints `[OK]` when your value matches the reference, `[!!]` when it
 
 > **Telecom Paris 2027: what to do.** **Parts 0–5 recommended, Part 6 to read (5 min), Part 7 optional.** Nothing is graded and there is no deadline. Parts 0–4 are done in class, over two sessions:
 > - **Mon 04/01:** Parts 0–1 (about 30 min, right after the lakehouse lecture).
-> - **Fri 22/01:** Parts 2–4 (about 60 min). Everybody starts with `python catchup.py 2` (see "Keep your lakehouse for 22/01" below).
-> - **At home, no deadline (easiest after 22/01):** Part 5 (recommended, 15 min, predict then measure), Part 6 (to read, 5 min) and Part 7 (optional: one open task, if you want to go further). `python catchup.py 5` puts the lake at the start of Part 5.
+> - **Fri 22/01:** Parts 2–4 (about 60 min). Everybody starts with the catch-up to Part 2 (see "Keep your lakehouse for 22/01" below).
+> - **At home, no deadline (easiest after 22/01):** Part 5 (recommended, 15 min, predict then measure), Part 6 (to read, 5 min) and Part 7 (optional: one open task, if you want to go further). This line, inside the container, puts the lake at the start of Part 5:
+>   ```bash
+>   python catchup.py 5
+>   ```
 > - **Get the lab: at home, before Mon 04/01.** The e-mail sent two days before the session gives the repository link and these commands; the first build downloads about 1.5 GB, so do it on your home network, not on the school Wi-Fi. On your laptop (Windows: in the Ubuntu WSL 2 terminal):
 >   ```bash
->   git clone https://github.com/grooptown-data-courses/data-labs-2027 && cd data-labs-2027/lakehouse-lab-2027
+>   git clone https://github.com/grooptown-data-courses/data-labs-2027
+>   cd data-labs-2027/lakehouse-lab-2027
 >   unzip dataset/velib-lab-data.zip -d student/data
 >   docker compose up -d --build                     # about 1.5 GB the first time (5 to 20 min)
 >   python3 tools/check_setup.py                     # must end with READY
 >   docker compose stop                              # keeps everything until Mon 04/01
 >   ```
->   On Mon 04/01: `git pull` (fixes, if any), then `docker compose up -d` and `python3 tools/check_setup.py` → `READY`.
-> - **Other Docker stacks still running?** `check_setup.py` lists the containers of other labs or projects that are still up, with their memory (they share Docker's memory with the lab), and asks `Stop these N other containers to free memory for this lab? [y/N]`: `y` stops them (only stopped, nothing deleted; it prints the `docker start …` line that brings them back), Enter keeps them; `--yes` stops them without asking.
+>   On Mon 04/01 (the first line gets the fixes, if any; the check must end with `READY`):
+>   ```bash
+>   git pull
+>   docker compose up -d
+>   python3 tools/check_setup.py
+>   ```
+> - **Other Docker stacks still running?** `check_setup.py` lists the containers of other labs or projects that are still up, with their memory (they share Docker's memory with the lab), and asks `Stop these N other containers to free memory for this lab? [y/N]`: `y` stops them (only stopped, nothing deleted; it prints the `docker start …` line that brings them back), Enter keeps them. To stop them without the question:
+>   ```bash
+>   python3 tools/check_setup.py --yes
+>   ```
 > - **Not READY before the session?** Reply to the e-mail with the output of `check_setup.py`. In class, a laptop that is still not READY works with a neighbour (two per laptop at most).
 > - **Your laptop cannot run Docker?** Open the repository in **GitHub Codespaces** (*Code > Codespaces* on its GitHub page) before the session: the build runs on GitHub's network; same commands, same `READY`.
 > - **You have not had Spark yet** (it comes on 03/02): before 22/01, read "Spark in 10 lines for this lab" below (3 min). Parts 0, 1 and 5 use no Spark at all.
@@ -49,16 +61,45 @@ Every script prints `[OK]` when your value matches the reference, `[!!]` when it
 > - Questions: `[CHANNEL: Thibaut fills in]`. Nothing of this lab touches a cloud account.
 
 > **Keep your lakehouse for 22/01 (Telecom).**
-> 1. At the end of 04/01, before you close your laptop: `docker compose stop` (in the `lakehouse-lab-2027` folder, on your laptop, not inside the container). This keeps your tables.
+> 1. At the end of 04/01, before you close your laptop, in the `lakehouse-lab-2027` folder, on your laptop (not inside the container). This keeps your tables:
+>    ```bash
+>    docker compose stop
+>    ```
 > 2. **Never** type `docker compose down` (it makes the catalog forget your tables), do not edit `compose.yaml`, and do not run `docker system prune` before 22/01.
-> 3. On **Fri 22/01 before 08:30**: `docker compose up -d`, then `python3 tools/check_env.py` must print `READY`, then `docker compose exec lab bash`.
-> 4. Inside the container, **everybody** runs `python catchup.py 2` (about 20 s): it puts every lake exactly at the start of Part 2, whatever happened since 04/01 (unfinished Part 1, `docker compose down`, lost tables). Nothing you did in Part 1 is graded, so you lose nothing.
-> 5. Then `python part2_time_machine.py`: it runs steps 2.1–2.3 and stops at `TODO 2.4`.
-> 6. **If Docker itself does not start any more** (new laptop, reinstalled Docker): redo the setup (`docker compose up -d --build`, then `python3 tools/check_env.py` → `READY`), then `python catchup.py 2`. Do it **before** 22/01: the first build downloads about 1.5 GB. Or open the lab in GitHub Codespaces (same steps).
+> 3. On **Fri 22/01 before 08:30**: start the lab, check it (it must print `READY`), then open a shell inside the container:
+>    ```bash
+>    docker compose up -d
+>    python3 tools/check_env.py
+>    docker compose exec lab bash
+>    ```
+> 4. Inside the container, **everybody** runs the catch-up to Part 2 (about 20 s):
+>    ```bash
+>    python catchup.py 2
+>    ```
+>    It puts every lake exactly at the start of Part 2, whatever happened since 04/01 (unfinished Part 1, `docker compose down`, lost tables). Nothing you did in Part 1 is graded, so you lose nothing.
+> 5. Then Part 2: it runs steps 2.1–2.3 and stops at `TODO 2.4`.
+>    ```bash
+>    python part2_time_machine.py
+>    ```
+> 6. **If Docker itself does not start any more** (new laptop, reinstalled Docker): redo the setup on your laptop (the check must print `READY`), then the catch-up inside the container:
+>    ```bash
+>    docker compose up -d --build
+>    python3 tools/check_env.py
+>    docker compose exec lab bash
+>    python catchup.py 2
+>    ```
+>    Do it **before** 22/01: the first build downloads about 1.5 GB. Or open the lab in GitHub Codespaces (same steps).
 
-**Lost or broken table?** Run `python catchup.py N` to reset the lake and replay everything up to the start of Part N (about 20 s). For example, `python catchup.py 3` lets you start Part 3.
+**Lost or broken table?** Run the catch-up with the number N of the part you want to start: it resets the lake and replays everything up to the start of Part N (about 20 s). For example, to start Part 3:
+```bash
+python catchup.py 3
+```
 
-**Keep the containers running.** The lab catalog keeps its list of tables inside its container: if the container is recreated (`docker compose down`, `up --force-recreate`, or after editing `compose.yaml`), all tables disappear from the catalog even though their files are still in the bucket. Use `docker compose stop` / `start` between sessions, and `python catchup.py N` if it happens anyway. (A production catalog stores this in a database.)
+**Keep the containers running.** The lab catalog keeps its list of tables inside its container: if the container is recreated (`docker compose down`, `up --force-recreate`, or after editing `compose.yaml`), all tables disappear from the catalog even though their files are still in the bucket. Between sessions, on your laptop, stop and start the containers (never `down`), and run the catch-up of the part you are on if it happens anyway:
+```bash
+docker compose stop
+docker compose start
+``` (A production catalog stores this in a database.)
 
 ---
 
@@ -73,7 +114,7 @@ python3 tools/check_setup.py        # must end with READY
 docker compose exec lab bash        # a shell inside the lab container, in /lab/work (= student/)
 ```
 
-**Python versions.** On your laptop you only need `python3` **3.9 or newer** for the two check scripts in `tools/` (the stock macOS `python3` is fine; nothing to install). The lab scripts (`part*.py`, `catchup.py`) run **inside the container**, which has Python 3.12: run them there (`docker compose exec lab bash`), not on the laptop; they stop with a clear message on a Python older than 3.11. The optional `mesh-pair-task/` needs Python 3.10 or newer (its README).
+**Python versions.** On your laptop you only need `python3` **3.9 or newer** for the two check scripts in `tools/` (the stock macOS `python3` is fine; nothing to install). The lab scripts (`part*.py`, `catchup.py`) run **inside the container**, which has Python 3.12: run them there (open a shell in it with `docker compose exec lab bash`, as in Part 0), not on the laptop; they stop with a clear message on a Python older than 3.11. The optional `mesh-pair-task/` needs Python 3.10 or newer (its README).
 
 The stack:
 
@@ -126,16 +167,16 @@ The Spark UI (http://localhost:18940) shows the jobs and stages while a script r
 
 ## Part 0: raw layer (10 min, worked example)
 
-**Goal.** Put the raw Vélib' files on the object store exactly as they arrived, and query them in place, before any table exists: this is the raw (bronze) layer every later part starts from.
+We start by putting the Vélib' polls on an *object store*, a storage service reached through the S3 API (here SeaweedFS, in a container). Its top-level folder is a *bucket*, and each file in it is an *object*, written whole or not at all. We copy the files exactly as they arrived and never edit them: that is the **raw layer** (bronze), the one every later part starts from, because every other layer can be rebuilt from it. There is no table yet, so we query the JSON files in place: they have no declared schema, and DuckDB guesses the columns when it reads them, which is called *schema-on-read*.
 
-**New words.**
-- **Object store / bucket:** a storage service reached through the S3 API (here SeaweedFS, in a container); a bucket is its top-level folder, and an *object* is one file in it, written whole or not at all.
-- **Raw layer:** the files kept as the source sent them, never edited; every other layer can be rebuilt from it.
-- **Schema-on-read:** the file has no declared schema; the engine (DuckDB here) guesses the columns when it reads it.
+Open a shell inside the container (on your laptop, in the lab folder), then run Part 0 in it:
+```bash
+docker compose exec lab bash
+python part0_land_raw.py
+```
+There is nothing to fill in: read the code of each step (0.1 copy into the bucket, 0.2 SQL on the JSON files, 0.3 count files per folder) next to its output.
 
-**Do.** Inside the container (`docker compose exec lab bash`), run `python part0_land_raw.py`. Nothing to fill in: read the code of each step (0.1 copy into the bucket, 0.2 SQL on the JSON files, 0.3 count files per folder) next to its output.
-
-**You should see.**
+When it runs, you should see these lines:
 - 0.1: `573 objects, 33,671,116 bytes` then `[OK] raw_objects = 573`.
 - 0.2: a table with `polls` = **572** (one poll file is truncated and skipped), then a line `Without ignore_errors -> InvalidInputException … Malformed JSON …`: the same query breaks on that one file.
 - 0.3: two day folders, `20261116` (293 files) and `20261117` (279 files), and a link to the SeaweedFS file browser: open it and find the folders.
@@ -150,17 +191,15 @@ Then answer:
 
 ## Part 1: a table is files + metadata (20 min)
 
-**Goal.** Turn Monday's polls into a real table, `fmt.station_status`, then open every file Iceberg wrote to see what a "table" is on an object store: a few small metadata files pointing at Parquet data files.
+Now we turn Monday's polls into a real table, `fmt.station_status`, and open every file Iceberg wrote, to see what a "table" is on an object store. An **Apache Iceberg table** is Parquet data files plus metadata files that list them: readers never list folders, they follow the metadata. Each column gets a **field ID**, a permanent number (1 = `polled_at`, 4 = `bikes`…), and Iceberg finds a column by that ID, never by name or position. The table is split by a **hidden partition**, a partition value *derived* from a column (`day(polled_at)`): queries filter on `polled_at` and never name the partition.
 
-**New words** (in the order the script meets them).
-- **Apache Iceberg table:** Parquet data files + metadata files that list them; readers never list folders, they follow the metadata.
-- **Field ID:** a permanent number given to each column (1 = `polled_at`, 4 = `bikes`…); Iceberg finds a column by its ID, never by name or position.
-- **Hidden partition:** a partition value *derived* from a column (`day(polled_at)`); queries filter on `polled_at` and never name the partition.
-- **Catalog:** the service (here an Iceberg REST catalog) that stores, for each table name, only a **pointer** to its current metadata file.
-- **Metadata file (JSON):** schema, partition spec and the list of **snapshots** (one snapshot = the table at one commit).
-- **Manifest list / manifest (Avro):** a snapshot points to a manifest list, which points to manifests, which list the data files with their row counts and **column statistics** (min / max per column = *lower / upper bounds*).
+The script then follows the chain from the top. The **catalog** (here an Iceberg REST catalog) stores, for each table name, only a **pointer** to the current **metadata file**, a JSON file with the schema, the partition spec and the list of **snapshots** (one snapshot = the table at one commit). A snapshot points to a **manifest list** (Avro), which points to **manifests** (Avro), which list the data files with their row counts and **column statistics**: the min / max of each column, called the *lower / upper bounds*.
 
-**Do.** Run `python part1_first_table.py` (re-runnable: it recreates the tables). Steps 1.1, 1.2, 1.5 and 1.7 are worked; fill the three TODOs in `part1_first_table.py`, one at a time, and run the script again after each:
+Run Part 1 (re-runnable: it recreates the tables):
+```bash
+python part1_first_table.py
+```
+Steps 1.1, 1.2, 1.5 and 1.7 are worked; fill the three TODOs in `part1_first_table.py`, one at a time, and run the script again after each:
 
 | Step | What to compute | Where the value is |
 |---|---|---|
@@ -175,7 +214,7 @@ Loop over `manifest["data_file"]`, decode `entry["upper_bounds"][4]` with `int.f
 
 Follow the chain on paper as you go: **catalog → metadata JSON → manifest list (Avro) → manifests (Avro) → Parquet data files**. Draw it. You will use the drawing in Part 3.
 
-**You should see.**
+When all three TODOs are right, you should see these lines:
 - 1.1–1.2: `created ('fmt', 'station_status') at s3://lake/warehouse/fmt/station_status`, then `[OK] day1_rows = 56808` and `[OK] station_info_rows = 198`.
 - 1.3: the metadata pointer, 6 files under `station_status/` (2 Parquet in two `polled_at_day=` folders, 2 metadata JSON, 2 Avro), then `[OK] day1_parquet_files = …` once TODO 1.3 is right (`[ ]` while empty, `[!!]` when wrong).
 - 1.4: the snapshot summary (`'operation': 'append'`), then `[OK] snapshot_total_records = …`.
@@ -194,20 +233,23 @@ Then answer:
 
 ## Part 2: the time machine (25 min)
 
-**Goal.** Tuesday's data arrives, then someone breaks the table with a bad overwrite: get the data back without a backup (time travel, rollback), redo the overwrite the right way, then change the schema and the partitioning without rewriting a single data file.
+Tuesday's data arrives, then someone breaks the table with a bad overwrite. Our job is to get the data back without a backup, redo the overwrite the right way, then change the schema and the partitioning without rewriting a single data file.
 
-**New words** (in the order the script meets them).
-- **Staging table:** a scratch table (`staging.*`) where a batch is prepared before it is written into the real table.
-- **Snapshot / commit:** every write makes a new snapshot of the table; the old ones stay readable until they are expired (Part 3.5).
-- **Static `INSERT OVERWRITE`:** without a `PARTITION` clause, Spark's default mode replaces **the whole table** with the rows of the query.
-- **Time travel:** reading the table as it was at an older snapshot: `SELECT … FROM t VERSION AS OF <snapshot_id>` (or `TIMESTAMP AS OF '<time>'`).
-- **Rollback:** making an older snapshot the current one again; only the pointer of `main` moves (metadata only, no data file copied).
-- **Iceberg procedure:** a maintenance operation called in SQL: `CALL lake.system.<procedure>(…)`.
-- **Overwrite by filter:** replace only the rows that match a condition: `df.writeTo("<table>").overwrite(<condition>)` (Spark "V2" writer).
-- **Schema evolution:** adding, renaming or dropping a column in the metadata only; old files keep their column **field IDs** (Part 1).
-- **Partition evolution:** a new partition spec for the data written from now on; old files keep the old spec, and each spec has a **spec id** (0, 1…).
+Each step meets one or two new words, explained here in the order you will need them:
 
-**Do.** Inside the container, `python part2_time_machine.py`. Steps 2.1 and 2.2 are worked (read the SQL next to its output: the accident is on purpose). The script stops at the first empty TODO: fill it, run again (it offers `python catchup.py 2` first because the table changed: answer `Y`), and so on:
+- **2.1 (worked).** Tuesday's batch is first prepared in a **staging table**, a scratch table (`staging.*`) where a batch waits before it is written into the real table. Appending it is a *commit*, and every commit makes a new **snapshot** of the table; old snapshots stay readable until they are expired (Part 3.5).
+- **2.2 (worked).** The accident is a **static `INSERT OVERWRITE`**: without a `PARTITION` clause, Spark's default mode replaces **the whole table** with the rows of the query.
+- **TODO 2.3.** To see what was lost we use **time travel**: reading the table as it was at an older snapshot, `SELECT … FROM t VERSION AS OF <snapshot_id>` (or `TIMESTAMP AS OF '<time>'`).
+- **TODO 2.4.** A **rollback** makes that older snapshot the current one again: only the pointer of `main` moves (metadata only, no data file copied). It is an **Iceberg procedure**, a maintenance operation called in SQL with `CALL lake.system.<procedure>(…)`.
+- **TODO 2.5.** The right way to redo the write is an **overwrite by filter**, which replaces only the rows that match a condition: `df.writeTo("<table>").overwrite(<condition>)` (Spark "V2" writer).
+- **TODO 2.6.** **Schema evolution** adds, renames or drops a column in the metadata only: old files keep their column **field IDs** of Part 1, so no data file is rewritten.
+- **TODO 2.7.** **Partition evolution** gives the table a new partition spec for the data written from now on; old files keep the old spec, and each spec has a **spec id** (0, 1…).
+
+Inside the container, run Part 2:
+```bash
+python part2_time_machine.py
+```
+Steps 2.1 and 2.2 are worked (read the SQL next to its output: the accident is on purpose). The script stops at the first empty TODO: fill it, run again (it offers the catch-up to Part 2 first because the table changed: answer `Y`), and so on:
 
 | Step | What to write | Skeleton or where the value is |
 |---|---|---|
@@ -217,7 +259,7 @@ Then answer:
 | **TODO 2.6** | `rename_sql` = rename the column `docks` to `docks_available` | `"ALTER TABLE ___ RENAME COLUMN ___ TO ___"` |
 | **TODO 2.7** | `n_specs` = how many partition specs the table knows now | `catalog().load_table("fmt.station_status").specs()` is a dict `{spec_id: spec}`: count it |
 
-**You should see.**
+When the five TODOs are right, you should see these lines:
 - 2.1: `staged rows: 10888`, then `[OK] rows_after_append = 67696` and a snapshots table with two `append` lines.
 - 2.2: `[OK] rows_after_accident = 56808`: the table lost Tuesday night; a third snapshot `overwrite` with `deleted` = 67696.
 - 2.3: `[OK] rows_time_travel = …` once TODO 2.3 is right, then a second count by timestamp, one second after the first commit: **56 808** (the table at its first snapshot).
@@ -239,25 +281,29 @@ Then answer:
 
 ## Part 3: writers and files (15 min)
 
-**Goal.** See what happens when two jobs write the same table at the same time, then fix the "small files" that frequent writes leave behind: compaction, snapshot expiry and orphan files, the routine maintenance of every lakehouse table.
+Two jobs now write the same table at the same time, and then we clean up what frequent writes leave behind: this is the routine maintenance of every lakehouse table.
 
-**New words** (in the order the script meets them).
-- **Writer:** a job that loads the table, writes Parquet files, then asks the catalog to commit; here two PyIceberg clients play two jobs on two machines.
-- **Optimistic concurrency:** writers do not lock the table; the catalog accepts a commit only if the table has not changed since the writer loaded it, otherwise it answers **409** and the writer must retry on the new snapshot.
-- **Conflict:** a retry that is not safe, because the other writer changed rows this commit depends on; the writer then raises an exception instead of committing.
-- **Small files:** many tiny data files (one per micro-batch): every query must open each of them, and the metadata grows.
-- **Compaction:** rewriting many small data files into a few bigger ones (procedure `rewrite_data_files`); a new snapshot, same rows.
-- **Snapshot expiry:** forgetting old snapshots (procedure `expire_snapshots`) and deleting the files that only they used; time travel to them is then gone.
-- **Orphan file:** an object in the table folder that no snapshot references (for example the file of a failed write); procedure `remove_orphan_files`.
+The new words, step by step:
 
-**Do.** `python part3_writers_and_files.py` (it offers `python catchup.py 3` when the lake is not at the start of Part 3). Steps 3.1, 3.3, 3.5 and 3.6 are worked; fill the two TODOs:
+- **3.1 (worked).** A **writer** is a job that loads the table, writes Parquet files, then asks the catalog to commit; here two PyIceberg clients play two jobs on two machines. They use **optimistic concurrency**: nobody locks the table, and the catalog accepts a commit only if the table has not changed since the writer loaded it; otherwise it answers **409** and the writer retries on the new snapshot.
+- **TODO 3.2.** When that retry is not safe, because the other writer changed rows this commit depends on, we have a **conflict**: the writer raises an exception instead of committing.
+- **3.3 (worked).** Frequent writes leave **small files**, many tiny data files (one per micro-batch): every query must open each of them, and the metadata grows.
+- **TODO 3.4.** **Compaction** rewrites them into a few bigger ones (procedure `rewrite_data_files`): a new snapshot, same rows.
+- **3.5 (worked).** **Snapshot expiry** forgets old snapshots (procedure `expire_snapshots`) and deletes the files that only they used, so time travel to them is then gone.
+- **3.6 (worked).** An **orphan file** is an object in the table folder that no snapshot references, for example the file of a failed write; the procedure `remove_orphan_files` deals with them.
+
+Run Part 3 (it offers the catch-up to Part 3 when the lake is not at its start):
+```bash
+python part3_writers_and_files.py
+```
+Steps 3.1, 3.3, 3.5 and 3.6 are worked; fill the two TODOs:
 
 | Step | What to write | Skeleton or where the value is |
 |---|---|---|
 | **TODO 3.2** | `b_outcome` = what happened to writer B | the line `B was stopped: <exception type> - …` printed just above: copy the exception type as a string (`'committed'` if no such line) |
 | **TODO 3.4** | `compaction_sql` = compact the table | `"CALL lake.system.rewrite_data_files(table => '___')"` |
 
-**You should see.**
+When both TODOs are right, you should see these lines:
 - 3.1: both writers start from the same snapshot; A commits, then `Commit failed due to a concurrent update, retrying (1/4)` and B commits too: the retry was safe (two appends).
 - 3.2: a `UserWarning` and a retry line, then `B was stopped: … - Added data files were found matching the filter …`, then `[OK] conflict_outcome = …` once TODO 3.2 is right, and `[OK] rows_after_conflict_demo = 68884` (the three test rows deleted again).
 - 3.3: `data files before: 5`, then `[OK] data_files_after_micro_batches = 16`: spec 1 now has **12** files of about **7.5 KB** each; `[OK] rows_after_micro_batches = 81950`.
@@ -279,25 +325,27 @@ Then answer:
 
 ## Part 4: write, audit, publish (20 min)
 
-**Goal.** Tuesday afternoon arrives **raw**, with bad rows in it: write it where no dashboard can see it, check it with a data-quality gate, move the bad rows aside, and only then publish it to everyone in one atomic step.
+Tuesday afternoon arrives **raw**, with bad rows in it. We follow **write-audit-publish (WAP)**: write the batch out of sight, audit it, and publish it only if the audit passes, in one atomic step, so no dashboard ever sees the bad rows.
 
-**New words** (in the order the script meets them).
-- **Write-audit-publish (WAP):** write a batch out of sight, audit it, publish it only if the audit passes.
-- **Branch:** a named, independent line of snapshots of the same table (like a git branch); `main` is the branch every reader sees. Spark reads a branch as the table `fmt.station_status.branch_<name>`.
-- **`spark.wap.branch`:** a session setting; while it is set, the writes of the session go to that branch, not to `main`.
-- **Data-quality gate:** a set of rules; the number of rows that break one of them must be **0** before publishing.
-- **Quarantine table:** a table that keeps the rejected rows and the reason, so nothing is silently lost.
-- **Fast-forward:** moving `main` to the last snapshot of the branch (procedure `fast_forward`): metadata only, atomic.
-- **Tag:** a fixed name on one snapshot (for example a published version); tagged snapshots are kept by `expire_snapshots`.
+The new words, step by step:
 
-**Do.** `python part4_write_audit_publish.py` (it offers `python catchup.py 4` when the lake is not at the start of Part 4). Steps 4.1 and 4.4 are worked; fill the two TODOs:
+- **4.1 (worked).** Out of sight means on a **branch**, a named, independent line of snapshots of the same table (like a git branch); `main` is the branch every reader sees, and Spark reads a branch as the table `fmt.station_status.branch_<name>`. While the session setting **`spark.wap.branch`** is set, the writes of the session go to that branch, not to `main`.
+- **TODO 4.2.** The audit is a **data-quality gate**, a set of rules: the number of rows that break one of them must be **0** before publishing.
+- **TODO 4.3.** The bad rows go to a **quarantine table**, which keeps the rejected rows and the reason, so nothing is silently lost; then they are deleted from the branch.
+- **4.4 (worked).** Publishing is a **fast-forward**: moving `main` to the last snapshot of the branch (procedure `fast_forward`), metadata only and atomic. We end with a **tag**, a fixed name on one snapshot (for example a published version); tagged snapshots are kept by `expire_snapshots`.
+
+Run Part 4 (it offers the catch-up to Part 4 when the lake is not at its start):
+```bash
+python part4_write_audit_publish.py
+```
+Steps 4.1 and 4.4 are worked; fill the two TODOs:
 
 | Step | What to write | Skeleton or where the value is |
 |---|---|---|
 | **TODO 4.2** | the third rule of the gate, `"over_capacity"`: more bikes at the station than its capacity | a SQL condition like the two rules above it, on `s` (the row of the batch) and `i` (its station in `fmt.station_info`, which has a `capacity` column): `"s.___ > i.___"` |
 | **TODO 4.3** | `delete_sql` = delete from the **branch** (not from `main`) the rows now in `fmt.station_status_rejected` | `f"DELETE FROM {on_branch} t WHERE EXISTS (SELECT 1 FROM fmt.station_status_rejected r WHERE r.station_id = t.station_id AND r.___ = t.___)"`: a row is one station at one poll time |
 
-**You should see.**
+When both TODOs are right, you should see these lines:
 - 4.1: `staged rows (not validated): 28800`, then `[OK] rows_main_during_audit = 81950` and `[OK] rows_branch_before_gate = 110750`; `.refs` lists two branches, `audit_20261117` and `main`, on different snapshots; a dashboard still sees **81 950** rows.
 - 4.2: the bad rows per reason: `negative_value` **4**, `over_capacity` **6**, `unknown_station` **288**, then `[OK] gate_bad_rows = 298` and `GATE: FAIL -> do NOT publish`.
 - 4.3: `[OK] rows_quarantined = 298`, an empty table of reasons, `[OK] gate_bad_rows_after_fix = 0` and `[OK] rows_main_still = 81950` (`main` untouched).
@@ -314,16 +362,9 @@ Then answer:
 
 ## Part 5: what does the format change? (15 min, predict, then measure)
 
-**Goal.** Store the same 1.1 million rows as CSV, as one Parquet file and as an Iceberg table on the object store, and measure what the format changes in size, time and **bytes downloaded**: the number a cloud bill is made of.
+We store the same 1.1 million rows three ways on the object store, as CSV, as one Parquet file and as an Iceberg table, and measure what the format changes in size, time and **bytes downloaded**: what the engine (DuckDB) actually reads from the object store over HTTP for one query, the number a cloud bill is made of. The script counts them from DuckDB's HTTP log.
 
-**New words.**
-- **Bytes downloaded:** what the engine (DuckDB) actually reads from the object store over HTTP for one query; the script counts them from DuckDB's HTTP log.
-- **Columnar format:** Parquet stores each column apart, so a query reads only the columns it uses.
-- **Row group statistics:** min / max of each column per block of rows in a Parquet file; a block whose range cannot match the filter is skipped.
-- **Partition and file pruning (Iceberg):** the manifests (Part 1) give the partition and the column bounds of every file, so whole files are skipped before any data is read.
-- **Median of 3:** each query runs three times on a fresh connection (no cache); the middle time is kept.
-
-**Do.**
+Three mechanisms explain the differences. Parquet is a **columnar format**: it stores each column apart, so a query reads only the columns it uses. Inside a Parquet file, **row group statistics** give the min / max of each column per block of rows, and a block whose range cannot match the filter is skipped. Iceberg adds **partition and file pruning**: the manifests (Part 1) give the partition and the column bounds of every file, so whole files are skipped before any data is read. Times are a **median of 3**: each query runs three times on a fresh connection (no cache), and the middle time is kept.
 
 **5.0. Before running anything, fill in this table with your predictions:**
 
@@ -334,13 +375,17 @@ Then answer:
 | Q2, one day and one station: MB downloaded | | | |
 | Fastest for Q2 (rank 1–3) | | | |
 
-Then run `python part5_format_experiment.py` (re-runnable, 1–2 min; it offers `python catchup.py 5` when the lake is not at the start of Part 5). Steps 5.1 and 5.3 are worked; fill one TODO:
+Then run Part 5 (re-runnable, 1–2 min; it offers the catch-up to Part 5 when the lake is not at its start):
+```bash
+python part5_format_experiment.py
+```
+Steps 5.1 and 5.3 are worked; fill one TODO:
 
 | Step | What to write | Where the value is |
 |---|---|---|
 | **TODO 5.2** | `csv_over_parquet` = how many times smaller than the CSV the Parquet file is, rounded to 1 decimal | the sizes are in the dict `sizes` (bytes per format), printed just above in MB: `round(sizes["___"] / sizes["___"], 1)` |
 
-**You should see** (sizes are stable; times vary from one laptop to another and between runs, ±30%: the orders of magnitude are what matter).
+When it runs, you should see the lines below. Sizes are stable; times vary from one laptop to another and between runs, ±30%: the orders of magnitude are what matter.
 - 5.1: `[OK] bench_rows = 1104520` (10 shifted copies of the 2 days).
 - 5.2: CSV **1** object of about **57 MB**, Parquet **1** object of about **2.6 MB**, Iceberg about **26** objects (data + metadata) of about **2 MB** in total, then `CSV / Parquet size ratio: …` once TODO 5.2 is filled.
 - 5.3: a table of 6 lines (2 queries × 3 formats); the CSV is downloaded **whole** for both queries (about 57 MB); Parquet and Iceberg download about **1 MB** for Q1 and well under **1 MB** for Q2, Iceberg the least on Q2. Then `[OK] q2_same_answer_all_formats = True`.

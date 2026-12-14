@@ -4,6 +4,7 @@
     python feed_mixed.py          (given, once: creates the topics and fills velib-mixed)
     python ex5_validate.py
 Your part: the TODO 5.x lines. Check: python check.py 5
+Stuck on a TODO? README.md, under the exercise: Hint 1 (where to look), then Hint 2 (the shape of the code).
 """
 import json  # noqa: F401  (you will need it)
 

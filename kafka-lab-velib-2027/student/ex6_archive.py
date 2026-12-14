@@ -1,8 +1,9 @@
 """Exercise 6: archive velib-stations to a file, and commit only what is written (at least once).
 
     python ex6_archive.py                      archive until Ctrl+C
-    python ex6_archive.py --crash-after 30000  crash test: dies (kill -9 style) after 30,000 lines, then run it again
+    python ex6_archive.py --crash-after 30500  crash test: dies (kill -9 style) after 30,500 lines, then run it again
 Your part: the TODO 6.x lines. Check: python check.py 6
+Stuck on a TODO? README.md, under the exercise: Hint 1 (where to look), then Hint 2 (the shape of the code).
 """
 import argparse
 import json
@@ -21,7 +22,7 @@ lab.connect(["velib-stations"])
 
 consumer = lab.Consumer({**lab.BASE, "group.id": "archive", "auto.offset.reset": "earliest",
                          # TODO 6.1: two settings, so that the position is saved only when WE decide, and only for
-                         #           messages we marked as done ("New words": the commit settings)
+                         #           messages we marked as done (see Exercise 6 in README.md: the commit settings)
                          })
 consumer.subscribe(["velib-stations"])
 progress = lab.Progress(consumer, "messages read")

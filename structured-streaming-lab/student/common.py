@@ -103,9 +103,23 @@ def kafka_package() -> str:
     return f"org.apache.spark:spark-sql-kafka-0-10_{scala}:{pyspark.__version__}"
 
 
+def need_java() -> None:
+    """PySpark 4 needs Java 17+. Active Java older but a JDK 17+ installed: use it for this script (one [lab] line).
+    No JDK 17+ at all: stop with one clear line and the install command, before Java prints a stack trace
+    (UnsupportedClassVersionError, JAVA_GATEWAY_EXITED). Same check as in the PySpark lab (find_java.py)."""
+    from find_java import install_hint, use_good_java
+    minimum = 17 if int(pyspark.__version__.split(".")[0]) >= 4 else 8
+    major = use_good_java(minimum)
+    if not major or major < minimum:
+        sys.exit(f"[lab] Spark needs Java {minimum} or newer; this machine has "
+                 f"{'Java ' + str(major) if major else 'no Java'} and no JDK {minimum}+ was found.\n"
+                 f"      Install one: {install_hint()}\n      python check_env.py tells you when it is fine.")
+
+
 def get_spark(app_name: str = "velib-streaming") -> SparkSession:
     """Local Spark session with the Kafka connector, all cores, Paris time zone (the data is Paris data)."""
     os.environ.setdefault("PYSPARK_PYTHON", sys.executable)    # Python workers (pandas functions) = this Python
+    need_java()
     builder = (
         SparkSession.builder.appName(app_name)
         .master("local[*]")

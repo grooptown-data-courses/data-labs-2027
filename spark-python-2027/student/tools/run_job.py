@@ -45,6 +45,8 @@ def main() -> int:
     if not Path(lake, "formatted/velib/StationStatus", day).is_dir():
         print(f"no formatted data for {day} in {lake}: unzip the dataset first (LAB.md Part 0)")
         return 1
+    from java_check import need_java   # Spark 4 needs Java 17+: switch to an installed JDK 17 or stop here
+    need_java()                        # (spark-submit starts Java with this JAVA_HOME)
     env = dict(os.environ, PYSPARK_PYTHON=sys.executable, PYSPARK_DRIVER_PYTHON=sys.executable)
     cmd = [spark_submit(), "--master", os.environ.get("SPARK_MASTER", "local[4]"), "--driver-memory", "2g",
            "--conf", "spark.ui.showConsoleProgress=false", "--conf", "spark.log.level=WARN",

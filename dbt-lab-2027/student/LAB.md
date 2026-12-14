@@ -36,9 +36,12 @@ use the BigQuery commands of the checkpoints; everything else in this text is id
 
 **You will be able to:** **explain** what dbt reads (sources) and what it builds, and **read** the compiled SQL and the lineage (Part 1) · **write** intermediate and mart models linked with `ref()` and **predict** the DAG (Part 2) · **protect** a model with data tests and a quarantine table, and say what each test catches (Step 2.3) · **build** something on your own with a model, a test or a unit test (Part 3) · *(Part 4)* **choose** an incremental materialization, a snapshot or a contract for a feed that keeps arriving. Checked by `check.py` after each step and the exit ticket (mapping to activities and checks: `review/05-alignment-map.md`).
 
-**Checkpoints: every step and every question is checked.** After each step, run **`python ../check.py`** (from
-`velib_dbt/`; one part only: `python ../check.py 2`; on BigQuery: `python ../check.py --target bigquery`). For each
-step it prints a green **✓** or a red **✗ with a hint**, then `Part N: x / y checks right` and, on the next line,
+**Checkpoints: every step and every question is checked.** After each step, run the checker (from
+`velib_dbt/`; one part only: add its number, e.g. `check.py 2`; on BigQuery: add `--target bigquery`):
+```bash
+python ../check.py
+```
+For each step it prints a green **✓** or a red **✗ with a hint**, then `Part N: x / y checks right` and, on the next line,
 `Part N: z% right · ✓ done` or `✗ not done yet` (right checks only), and the same two lines overall. It only
 **reads** your warehouse, your project files and your answers. Do not move on with a ✗ on a step.
 
@@ -56,41 +59,39 @@ negative), or **a dbt command in quotes** exactly as you would type it (`"dbt ru
 
 ## Part 0 — Setup (15 min)
 
-Every step of this lab reads the same way: **Goal** (what we want, in one sentence), **New words** (defined before
-you meet them), **Do** (what to type or fill), **You should see** (how you know it worked before running the checker).
+Each step below tells you in a few sentences what we do and why, defines every new word where it first appears,
+gives the command to type, and says what you should see before you run the checker.
 
 ### 0.1 Python and a virtual environment
 
-**Goal.** Get a Python that dbt 1.12 accepts, in a virtual environment of its own, before installing anything.
-
-**New words.**
-- **Virtual environment (venv):** a private folder of Python packages for this lab (`student/.venv/`), so nothing clashes with other projects.
-
-**Do.** In the `student/` folder of the lab kit. Python **3.10 to 3.14** (3.12 is best; 3.9 does **not** work: dbt
+Before installing anything, we need a Python that dbt 1.12 accepts, inside a *virtual environment* (*venv*) of its
+own: a private folder of Python packages for this lab (`student/.venv/`), so nothing clashes with other projects.
+Work in the `student/` folder of the lab kit, with Python **3.10 to 3.14** (3.12 is best; 3.9 does **not** work: dbt
 1.12 needs 3.10+). **macOS:** the stock `/usr/bin/python3` is 3.9 and pip then fails with "No matching distribution
-found"; install a newer Python with Homebrew (`brew install python@3.12`, then use `python3.12`) or the installer from
-python.org, and create the venv with that interpreter (`python3.12 -m venv .venv`).
+found"; install a newer Python with Homebrew (or the installer from python.org), then create the venv with that
+interpreter (`python3.12` instead of `python3` in the venv line below):
+```bash
+brew install python@3.12
+```
 
 **Python first**: check the version and create the venv *before* any `pip install`:
 ```bash
 cd student
 python3 --version                                   # must print 3.10 or newer (macOS stock /usr/bin/python3 is 3.9: brew install python@3.12)
-python3 -m venv .venv && source .venv/bin/activate  # older python3? python3.12 -m venv .venv · Windows: py -3.12 -m venv .venv; .venv\Scripts\Activate.ps1
+python3 -m venv .venv   # older python3? python3.12 -m venv .venv · Windows: py -3.12 -m venv .venv; .venv\Scripts\Activate.ps1
+source .venv/bin/activate
 python -c "import sys; v = sys.version_info; print('Python', sys.version.split()[0], 'OK' if v >= (3, 10) else 'TOO OLD: delete .venv, recreate it with python3.12'); sys.exit(v < (3, 10))"
 ```
 (Windows cmd instead of PowerShell: `.venv\Scripts\activate.bat`.)
 
-**You should see.** `Python 3.12.x OK` (or 3.10–3.14), and your prompt starts with `(.venv)`.
+You should see `Python 3.12.x OK` (or 3.10–3.14), and your prompt starts with `(.venv)`.
 
 ### 0.2 Install the pinned packages
 
-**Goal.** Install exactly the versions this lab was tested with: dbt-core, the DuckDB adapter, DuckDB.
-
-**New words.**
-- **dbt adapter:** the plug-in that lets dbt talk to one warehouse (`dbt-duckdb` here, `dbt-bigquery` for BigQuery). Your SQL models stay the same.
-- **Pinned:** `requirements.txt` gives one exact version per package (`==`), so everyone gets the same tool.
-
-**Do.**
+Now we install exactly the versions this lab was tested with: dbt-core, DuckDB, and the *dbt adapter* for DuckDB, the
+plug-in that lets dbt talk to one warehouse (`dbt-duckdb` here, `dbt-bigquery` for BigQuery); your SQL models stay the
+same whatever the adapter. The packages are *pinned*: `requirements.txt` gives one exact version per package (`==`),
+so everyone gets the same tool. Install them and check which `dbt` your shell finds:
 
 ```bash
 python -m pip install --upgrade pip
@@ -103,40 +104,48 @@ which dbt                     # must end with .venv/bin/dbt   (Windows: where.ex
 
 > **No network, or `pip install` fails on `dbt-core-experimental-parser` (github.com blocked)?** Ask your teacher for
 > the **offline wheelhouse** of your system (`wheelhouse-<system>-py3.12.zip`: macos-arm64, macos-x86_64,
-> linux-x86_64, windows-x86_64; ≈ 100 MB; your venv must be **Python 3.12**). Unzip it into `student/`, then:
-> `python -m pip install --no-index --find-links wheelhouse-<system>-py3.12 -r requirements.txt`
-> (nothing is downloaded). For `dbt deps`, use the shipped zip (box of 0.5).
+> linux-x86_64, windows-x86_64; ≈ 100 MB; your venv must be **Python 3.12**). Unzip it into `student/`, then
+> (nothing is downloaded; write your system's name in place of `<system>`):
+> ```bash
+> python -m pip install --no-index --find-links wheelhouse-<system>-py3.12 -r requirements.txt
+> ```
+> For `dbt deps`, use the shipped zip (box of 0.5).
 
 > **Another `dbt` answers?** If `which dbt` prints anything else (a global `/Library/Frameworks/…/bin/dbt`, another
 > project's venv), your shell runs the wrong dbt and it fails with errors that say nothing about the cause (e.g.
-> `No module named dbt_semantic_interfaces`). Activate the venv **in this terminal** (`source .venv/bin/activate`),
-> run `hash -r` (zsh and bash remember old command paths; zsh: `rehash` does the same), and check `which dbt` again. Still wrong? Call the venv's
-> dbt by its path: `.venv/bin/dbt debug` (from `velib_dbt/`: `../.venv/bin/dbt debug`). `check_env.py` checks it too.
+> `No module named dbt_semantic_interfaces`). Activate the venv **in this terminal**, make the shell forget old
+> command paths (zsh and bash remember them; zsh: `rehash` does the same), and check again:
+> ```bash
+> source .venv/bin/activate
+> hash -r
+> which dbt
+> ```
+> Still wrong? Call the venv's dbt by its path (from `velib_dbt/`: `../.venv/bin/dbt debug`). `check_env.py` checks it too.
+> ```bash
+> .venv/bin/dbt debug
+> ```
 
-**You should see.** pip ends with `Successfully installed … dbt-core-1.12.7 … dbt-duckdb-…`, and `which dbt` ends
+You should see pip end with `Successfully installed … dbt-core-1.12.7 … dbt-duckdb-…`, and `which dbt` end
 with `.venv/bin/dbt`.
 
 ### 0.3 Pre-flight check
 
-**Goal.** Let a script check Python, packages and the `dbt` on your PATH for you, before you lose time on an odd error.
-
-**Do.**
+Rather than lose time on an odd error later, let a script check Python, the packages and the `dbt` on your PATH for
+you:
 
 ```bash
 python check_env.py
 ```
 
-**You should see.** One line per check and a last line that starts with **`READY`** (`READY (0 warning(s)). Next: cd velib_dbt, then dbt debug.`). A `FAIL` line names what to fix; the last line is then `NOT READY`.
+You should see one line per check and a last line that starts with **`READY`** (`READY (0 warning(s)). Next: cd velib_dbt, then dbt debug.`). A `FAIL` line names what to fix; the last line is then `NOT READY`.
 
 ### 0.4 Profile: where dbt connects
 
-**Goal.** Tell dbt which warehouse to use (the DuckDB file `velib.duckdb`), without putting connection details in the project.
-
-**New words.**
-- **Profile (`profiles.yml`):** *how to connect* (warehouse type, file or project, dataset). Kept out of git: on a real project it holds connection details.
-- **Target:** one named connection inside the profile (`duckdb`, `bigquery`); `target: duckdb` at the top = the default one.
-
-**Do.** Copy the example, then open it and read it:
+dbt must know which warehouse to use (here the DuckDB file `velib.duckdb`), but connection details do not belong in
+the project. They live in the *profile* (`profiles.yml`), which says *how to connect* (warehouse type, file or
+project, dataset) and is kept out of git, because on a real project it holds connection details. Inside the profile,
+each named connection is a *target* (`duckdb`, `bigquery`); `target: duckdb` at the top = the default one. Copy the
+example, then open it and read it:
 
 ```bash
 cd velib_dbt
@@ -146,17 +155,14 @@ cp profiles.yml.example profiles.yml          # Windows: copy profiles.yml.examp
 Two *targets* are defined: `duckdb` (the default, `target: duckdb`) and `bigquery`. Use `duckdb` unless your
 teacher says "BigQuery" (then see 0.6).
 
-**You should see.** A file `velib_dbt/profiles.yml` whose `duckdb` target has `path: velib.duckdb`.
+You should see a file `velib_dbt/profiles.yml` whose `duckdb` target has `path: velib.duckdb`.
 
 ### 0.5 Connection test and packages
 
-**Goal.** Prove that dbt can open the warehouse, and install the package of ready-made tests this lab uses.
-
-**New words.**
-- **`dbt debug`:** checks the project, the profile and the connection, without building anything.
-- **Package (`packages.yml`, `dbt deps`):** a dbt project written by others that you reuse; here **dbt_utils** (generic tests such as `unique_combination_of_columns`, `accepted_range`).
-
-**Do.**
+Let us prove that dbt can open the warehouse: `dbt debug` checks the project, the profile and the connection,
+without building anything. Then install the *package* this lab uses: a dbt project written by others that you reuse,
+listed in `packages.yml` and installed by `dbt deps`; here **dbt_utils**, with generic tests such as
+`unique_combination_of_columns` and `accepted_range`.
 
 ```bash
 dbt debug          # last line: "All checks passed!"
@@ -164,24 +170,24 @@ dbt deps           # installs dbt_utils (a package of ready-made tests and macro
 ```
 
 > `dbt deps` downloads from hub.getdbt.com and github.com. If it hangs or fails (proxy, blocked site), use the copy
-> shipped with the kit instead, from `velib_dbt/`: `python -m zipfile -e ../dbt_packages-offline.zip .` (any OS; on
-> Windows you can also "Extract all" into `velib_dbt/`). It creates `dbt_packages/dbt_utils/`; then skip `dbt deps`.
+> shipped with the kit instead, from `velib_dbt/` (any OS; on Windows you can also "Extract all" into `velib_dbt/`):
+> ```bash
+> python -m zipfile -e ../dbt_packages-offline.zip .
+> ```
+> It creates `dbt_packages/dbt_utils/`; then skip `dbt deps`.
 
 > dbt first prints a banner saying *"dbt v2 is available … This is dbt Core v1"*: normal, we use dbt Core 1.12 on
 > purpose (stable, pip-installable). Ignore it.
 
-**You should see.** `dbt debug` ends with **`All checks passed!`**; a folder `dbt_packages/dbt_utils/` exists.
+You should see `dbt debug` end with **`All checks passed!`**, and a folder `dbt_packages/dbt_utils/` exist.
 
 ### 0.6 Only if your teacher says "BigQuery"
 
-**Goal.** Run the same project on BigQuery, in your own dataset, logged in with your own Google account.
-
-**New words.**
-- **Dataset (BigQuery):** a folder of tables in a Google Cloud project; yours is `dbt_<your name>` (or `grp_<group>_work` in pairs).
-- **Application-default login:** `gcloud` stores a short-lived login of *your* account on your laptop; dbt uses it. Never a key file.
-
-**Do.** You log in with **your own Google account** (the address you sent before the course); never a key file.
-Your teacher gives you your dataset name: `dbt_<your name>`, or your pair's `grp_<group>_work` when you work in pairs.
+Here we run the same project on BigQuery, in your own *dataset* (in BigQuery, a folder of tables in a Google Cloud
+project), logged in with **your own Google account** (the address you sent before the course); never a key file.
+The login is an *application-default login*: `gcloud` stores a short-lived login of *your* account on your laptop,
+and dbt uses it. Your teacher gives you your dataset name: `dbt_<your name>`, or your pair's `grp_<group>_work` when
+you work in pairs.
 
 ```bash
 python -m pip install dbt-bigquery==1.12.4        # in the same venv (already there with the Rodez requirements file)
@@ -191,13 +197,16 @@ dbt debug --target bigquery                       # "All checks passed!"
 ```
 
 Then add `--target bigquery` to **every** `dbt` command of this text (`dbt build --target bigquery`,
-`dbt show --target bigquery …`), or set `target: bigquery` at the top of your `profiles.yml`. Checkpoints:
-`python ../check.py --target bigquery` (same expected numbers as on DuckDB; it only reads your dataset).
+`dbt show --target bigquery …`), or set `target: bigquery` at the top of your `profiles.yml`. Checkpoints (same
+expected numbers as on DuckDB; it only reads your dataset):
+```bash
+python ../check.py --target bigquery
+```
 The landing data are tables in `grooptown-dbt-tp.velib_landing` (read-only), not Parquet files. Blocked for more than
 10 minutes? Go back to DuckDB (`--target duckdb`, nothing to log in) and tell your teacher.
 **Part 4 runs on DuckDB only** (the live feed writes local files): switch back with `--target duckdb` for Part 4.
 
-**You should see.** `dbt debug --target bigquery` ends with `All checks passed!`.
+You should see `dbt debug --target bigquery` end with `All checks passed!`.
 
 ✅ **Checkpoint 0:** `check_env.py` says READY, `dbt debug` says *All checks passed!* (with `--target bigquery` if
 you use BigQuery). Then, from `velib_dbt/`:
@@ -215,18 +224,21 @@ nothing to write yet, every file already works.
 
 ### 1.1 Tour of the project (10 min)
 
-**Goal.** Know where each kind of file lives, and which layers dbt builds as views or as tables.
+First we learn where each kind of file lives. A dbt project is made of *models*: a model is one `.sql` file holding
+one `select`, and dbt turns it into a view or a table named like the file. That choice is the model's
+*materialization*, *how* it is built in the warehouse: `view` (a saved query, recomputed at each read) or `table`
+(the rows are stored).
 
-**New words.**
-- **Model:** one `.sql` file holding one `select`; dbt turns it into a view or a table named like the file.
-- **Materialization:** *how* a model is built in the warehouse: `view` (a saved query, recomputed at each read) or `table` (the rows are stored).
-- **Seed:** a small CSV of the project that dbt loads as a table (`dbt seed`).
-- **Jinja:** the template language dbt reads before sending SQL to the warehouse: `{{ … }}` inserts a value (a table name, a macro result), `{% … %}` is logic (`if`, `macro`).
-- **Macro:** a reusable SQL snippet written in Jinja (`{% macro %}`), called like a function inside models.
-- **Day period:** a period = a named range of hours of the day (column `period`), e.g. `night` = 0–5 h, `morning_peak` = 7–9 h, `evening_peak` = 17–19 h. The seed `seeds/day_periods.csv` gives one period per hour (24 rows: `hour`, `period`), so a chart can say "morning peak" instead of "8".
-- **Singular test:** a `.sql` file in `tests/` that returns the *bad* rows; it passes when it returns none.
+Next to the models sit a few other kinds of file. A *seed* is a small CSV of the project that dbt loads as a table
+(`dbt seed`); ours, `seeds/day_periods.csv`, gives the *day period* of each hour, a named range of hours of the day
+(column `period`), e.g. `night` = 0–5 h, `morning_peak` = 7–9 h, `evening_peak` = 17–19 h: one period per hour (24
+rows: `hour`, `period`), so a chart can say "morning peak" instead of "8". dbt reads every file through *Jinja*, the
+template language it applies before sending SQL to the warehouse: `{{ … }}` inserts a value (a table name, a macro
+result), `{% … %}` is logic (`if`, `macro`). A *macro* is a reusable SQL snippet written in Jinja (`{% macro %}`),
+called like a function inside models. Finally, a *singular test* is a `.sql` file in `tests/` that returns the *bad*
+rows; it passes when it returns none.
 
-**Do.** Read the tree, then open `dbt_project.yml`.
+Read the tree, then open `dbt_project.yml`.
 
 ```text
 velib_dbt/
@@ -245,7 +257,7 @@ velib_dbt/
 
 In `dbt_project.yml`, find where it says that staging models are **views** and marts are **tables**.
 
-**You should see.** Under `models: velib_dbt:`, a block per folder with `+materialized: view` (staging) and
+You should see, under `models: velib_dbt:`, a block per folder with `+materialized: view` (staging) and
 `+materialized: table` (marts).
 
 **Question Q1.1** (in `my_answers.py`): why is it reasonable for staging to be views and marts to be tables?
@@ -253,43 +265,39 @@ In `dbt_project.yml`, find where it says that staging models are **views** and m
 
 ### 1.2 Sources: what dbt reads but does not build (10 min)
 
-**Goal.** See how dbt names the raw tables someone else loaded, and the tests it runs on them before anything is built.
+The raw Vélib' polls were loaded by the EL tool, not by dbt: for dbt they are a *source*, a table that someone else
+loaded. In SQL you write `{{ source('velib_landing', 'station_status') }}`, never the physical name: dbt resolves it
+per target (a Parquet file on DuckDB, a table on BigQuery). dbt can test a source before anything is built, with
+*generic (data) tests*: tests declared in YAML on a model or a column (`not_null`, `unique`, `relationships`…), which
+dbt turns into a query that counts the bad rows.
 
-**New words.**
-- **Source:** a table that someone else loaded (here the EL tool). In SQL you write `{{ source('velib_landing', 'station_status') }}`, never the physical name: dbt resolves it per target (a Parquet file on DuckDB, a table on BigQuery).
-- **Generic (data) test:** a test declared in YAML on a model or a column (`not_null`, `unique`, `relationships`…); dbt turns it into a query that counts the bad rows.
-- **Severity `warn`:** the test reports its bad rows as `WARN N` instead of failing the build.
-- **Staging model:** one model per source table that only renames, casts and removes duplicates.
-
-**Do.** Open `models/staging/_velib_landing__sources.yml`.
-
-- The source has **tests**: `not_null` on some columns, and a `unique_combination_of_columns` on
-  `(station_id, feed_last_updated)` with `severity: warn`.
+Open `models/staging/_velib_landing__sources.yml`. The source has **tests**: `not_null` on some columns, and a
+`unique_combination_of_columns` on `(station_id, feed_last_updated)` with `severity: warn`; *severity `warn`* means
+the test reports its bad rows as `WARN N` instead of failing the build.
 
 **Question Q1.2 (predict before you run!):** yesterday you found that some polls were delivered twice (`*_retry.json`
 files). How many rows do you expect the uniqueness test to flag? Write your guess on paper; after step 1.3, write the
 number the test really reported in `my_answers.py`.
 → *A whole number without quotes: the N of the `WARN N` line, e.g. `1234`.*
 
-Now open `models/staging/stg_station_status.sql` and `macros/epoch_to_paris_time.sql`. Note:
+Now open `models/staging/stg_station_status.sql` and `macros/epoch_to_paris_time.sql`. It is a *staging model*: one
+model per source table that only renames, casts and removes duplicates. Note:
 
 - every column is renamed to a clear name (`num_bikes_available` → `bikes`);
 - epoch seconds become Paris local time through a **macro** (written once, used twice);
 - duplicates are removed with `row_number() over (partition by station_id, polled_at_epoch …)` = 1.
 
-**You should see.** In the staging model, `{{ source(...) }}` in the `from` and `{{ epoch_to_paris_time(...) }}` in
+You should see, in the staging model, `{{ source(...) }}` in the `from` and `{{ epoch_to_paris_time(...) }}` in
 the `select`: no file path, no time-zone code written twice.
 
 ### 1.3 Build the staging layer (10 min)
 
-**Goal.** Build the staging views and run their tests, and check your prediction of Q1.2.
-
-**New words.**
-- **DAG (directed acyclic graph):** the graph of "who reads whom" between sources, seeds, models and tests, drawn by dbt from `source()` and `ref()`; you see it in step 1.5.
-- **`dbt build`:** seeds + models + snapshots + tests, in the order of the DAG (a model is built only after what it reads); a failed test stops what depends on it.
-- **`--select staging`:** only the models of the `models/staging/` folder (and the tests attached to them and to their sources).
-
-**Do.**
+Time to build the staging views, run their tests and check your prediction of Q1.2. dbt draws a *DAG* (*directed
+acyclic graph*): the graph of "who reads whom" between sources, seeds, models and tests, drawn from `source()` and
+`ref()`; you see it in step 1.5. `dbt build` runs seeds + models + snapshots + tests in the order of the DAG (a model
+is built only after what it reads), and a failed test stops what depends on it. `--select staging` limits it to the
+models of the `models/staging/` folder (and the tests attached to them and to their sources). Load the seed, then
+build staging:
 
 ```bash
 dbt seed                     # loads seeds/day_periods.csv as a table
@@ -302,7 +310,7 @@ Read the output: one line per model (`OK created sql view model …`) and per te
 `seeds/_seeds.yml` (`column_types: hour: integer`), not guessed from the CSV. Never create that table yourself; a model
 that `ref()`s it before the seed has run fails with `day_periods does not exist`: run `dbt seed`, then the model.
 
-**You should see.** `dbt seed`: `PASS=1`. `dbt build --select staging`: `Done. PASS=13 WARN=1 ERROR=0`; the only
+You should see `PASS=1` for `dbt seed`, and `Done. PASS=13 WARN=1 ERROR=0` for `dbt build --select staging`; the only
 yellow line is the uniqueness test on the source, **`WARN 2400`** (were you right?): 2,400 duplicated rows in the
 landing layer, which staging removes.
 
@@ -322,13 +330,10 @@ the DuckDB UI (`python ../view_db.py`, a web page on your laptop). You use it in
 
 ### 1.4 Look at data and at compiled SQL (10 min)
 
-**Goal.** See the rows of a model without building it, and the plain SQL dbt sends to the warehouse.
-
-**New words.**
-- **`dbt show`:** runs a model's query and prints a few rows; builds nothing.
-- **Compiled SQL:** your model after Jinja is replaced (`{{ source() }}`, `{{ ref() }}`, macros): the exact SQL the warehouse runs, written to `target/compiled/`.
-
-**Do.**
+Now we look at the rows of a model without building it, and at the plain SQL dbt sends to the warehouse. `dbt show`
+runs a model's query and prints a few rows; it builds nothing. `dbt compile` writes the *compiled SQL*: your model
+after Jinja is replaced (`{{ source() }}`, `{{ ref() }}`, macros), the exact SQL the warehouse runs, written to
+`target/compiled/`.
 
 ```bash
 dbt show --select stg_station_status --limit 5     # runs the model's query, shows 5 rows (builds nothing)
@@ -337,7 +342,7 @@ dbt compile --select stg_station_status            # turns Jinja into plain SQL
 
 Open `target/compiled/velib_dbt/models/staging/stg_station_status.sql`.
 
-**You should see.** 5 rows with clear column names (`station_id`, `station_code`, `polled_at`, `polled_at_epoch`,
+You should see 5 rows with clear column names (`station_id`, `station_code`, `polled_at`, `polled_at_epoch`,
 `bikes`, …) and `polled_at` in Paris time (e.g. `2026-11-16 00:00:24`, the first poll). In the compiled file, `{{ source(...) }}` became a Parquet path and `{{ epoch_to_paris_time(...) }}`
 became `to_timestamp(...) at time zone 'Europe/Paris'`. **dbt is a SQL compiler + an orchestrator**: the warehouse
 does all the work.
@@ -348,12 +353,8 @@ Write it in `my_answers.py`, then try it (it should print `PASS=12 WARN=1`).
 
 ### 1.5 Documentation and lineage (10 min)
 
-**Goal.** Get a web site of your project, written from the YAML descriptions, with the graph of who reads what.
-
-**New words.**
-- **Lineage graph (DAG):** the graph of models, sources, seeds and tests, linked by `ref()` and `source()`; dbt builds in its order.
-
-**Do.**
+dbt can write a web site of your project from the YAML descriptions, with the *lineage graph* (the DAG of step 1.3):
+the graph of models, sources, seeds and tests, linked by `ref()` and `source()`, in whose order dbt builds.
 
 ```bash
 dbt docs generate
@@ -363,19 +364,18 @@ dbt docs serve --port 8081          # opens http://localhost:8081; stop it with 
 Click `stg_station_status`, then the **lineage graph** button (bottom right). **Stop `dbt docs serve` (Ctrl+C)
 before continuing**: while it runs you can still build, but other tools may find the database file locked.
 
-**You should see.** Every description you saw in the YAML files on the page of the model, and a graph from the
+You should see every description you saw in the YAML files on the page of the model, and a graph from the
 source `station_status` to `stg_station_status`.
 
-✅ **Checkpoint 1.5:** `python ../check.py 1` shows ✓ on `documentation generated`.
+✅ **Checkpoint 1.5:** the checker shows ✓ on `documentation generated`:
+```bash
+python ../check.py 1
+```
 
 ### 1.6 Look at your warehouse with your own eyes (8 min)
 
-**Goal.** dbt told you *"OK created"*; now **see** what it created, and read two numbers from the data.
-
-**New words.**
-- **`SUMMARIZE <table>`:** a DuckDB command that gives one line per column with its type, `min`, `max`, number of distinct values and of NULLs.
-
-**Do.** Start the DuckDB UI (details and screenshots: [`DUCKDB-VIEW.md`](DUCKDB-VIEW.md)):
+dbt told you *"OK created"*; now **see** what it created, and read two numbers from the data. Start the DuckDB UI
+(details and screenshots: [`DUCKDB-VIEW.md`](DUCKDB-VIEW.md)):
 
 ```bash
 python ../view_db.py          # opens http://localhost:4213 in your browser; Ctrl+C to stop
@@ -384,14 +384,15 @@ python ../view_db.py          # opens http://localhost:4213 in your browser; Ctr
 
 In the left panel open **velib → main**: which names are **views**, which are **tables**? (compare with your answer
 to Q1.1). Click `dim_stations`, then the column `capacity` in the column explorer. Then add a cell (`+`) and run
-`SUMMARIZE stg_station_status`.
+`SUMMARIZE stg_station_status`: `SUMMARIZE <table>` is a DuckDB command that gives one line per column with its
+type, `min`, `max`, number of distinct values and of NULLs.
 
-**You should see.** The staging names as views, `dim_stations` and `day_periods` as tables; `SUMMARIZE` prints one
+You should see the staging names as views, `dim_stations` and `day_periods` as tables; `SUMMARIZE` prints one
 line per column of `stg_station_status`.
 
 **Question Q1.6a:** in `stg_station_status`, what is the **smallest** value of `bikes`? **Question Q1.6b:** in
-`dim_stations`, what is the **largest** station capacity? Write both numbers in `my_answers.py`, then
-`python ../check.py 1`.
+`dim_stations`, what is the **largest** station capacity? Write both numbers in `my_answers.py`, then run
+`check.py 1` (command below).
 → *Two whole numbers without quotes, read in the data (Q1.6a may be negative: keep the minus sign, e.g. `-7`;
 Q1.6b is a number of docks, e.g. `45`).* (Q1.6a is a preview of Part 2: staging does not filter anything.)
 
@@ -407,7 +408,11 @@ column shows its histogram from min to max.
 > running dbt again** (one writer at a time). A DuckDB CLI must be the **same version** as the Python package
 > (1.5.5): see [`DUCKDB-VIEW.md`](DUCKDB-VIEW.md).
 
-✅ **Checkpoint 1:** `python ../check.py 1` → `Part 1: 12 / 12 checks right`, then `Part 1: 100% right · ✓ done, go to Part 2` (the percentage counts right checks only: one ✗ and it says `✗ not done yet`).
+✅ **Checkpoint 1:**
+```bash
+python ../check.py 1
+```
+→ `Part 1: 12 / 12 checks right`, then `Part 1: 100% right · ✓ done, go to Part 2` (the percentage counts right checks only: one ✗ and it says `✗ not done yet`).
 
 ---
 
@@ -424,23 +429,22 @@ step 1.6), in the same order:
 
 ### Step 2.1 — Intermediate: flag every row (12 min)
 
-**Goal.** Give every staged poll a `reject_reason` (NULL when valid), without losing a single row: the quarantine of
-Step 2.2 needs the bad rows too.
+We give every staged poll a `reject_reason` (NULL when valid), without losing a single row: the quarantine of
+Step 2.2 needs the bad rows too. This is an *intermediate model*, a model between staging and marts that applies
+business rules and is never read by end users. It reads the staging models with `ref('model')`, the way a model reads
+another model: dbt writes the real table name *and* draws the arrow in the DAG, so it builds the referenced model
+first. To keep the polls of stations missing from the reference data, it needs a *left join*, which keeps every row of
+the left table, with NULLs when the right table has no match (an inner join drops it).
 
-**New words.**
-- **`ref('model')`:** how a model reads another model. dbt writes the real table name *and* draws the arrow in the DAG, so it builds the referenced model first.
-- **Intermediate model:** a model between staging and marts that applies business rules; never read by end users.
-- **Left join:** keeps every row of the left table, with NULLs when the right table has no match (an inner join drops it).
-
-**Do.** File `models/intermediate/int_station_status_checked.sql` (4 blanks: the reference model, the two rules, the
-join type). Then delete its first line and:
+Fill the 4 blanks of `models/intermediate/int_station_status_checked.sql` (the reference model, the two rules, the
+join type), then delete its first line and run:
 
 ```bash
 dbt build --select int_station_status_checked
 python ../check.py 2
 ```
 
-**You should see.** `Done. PASS=2` (the model + the `accepted_values` test on `reject_reason`).
+You should see `Done. PASS=2` (the model + the `accepted_values` test on `reject_reason`).
 
 ✅ **Checkpoint 2.1:** ✓ `int_station_status_checked: no row lost, 3 reject reasons`: 111,600 rows (as many rows as
 staging: **no row lost**) and reasons `{'negative_value': 18, 'over_capacity': 14, 'unknown_station': 1116}`.
@@ -458,22 +462,18 @@ in the order of the list above: `stations.station_id is null`, then `polls.bikes
 
 ### Step 2.2 — Fact and quarantine (8 min)
 
-**Goal.** Split the flagged rows in two tables: the valid polls that dashboards read, and the rejected ones that
-someone must look at.
-
-**New words.**
-- **Fact table (`fct_`):** one row per event measured (here: one valid poll of one station).
-- **Quarantine table:** the rejected rows, kept with their reason instead of being silently filtered out.
-
-**Do.** Files `models/marts/fct_station_status.sql` and `models/marts/rejected_station_status.sql` (1 blank each: a
-`where` condition on `reject_reason`). Delete their first lines, then:
+Now we split the flagged rows in two tables. The valid polls that dashboards read go to a *fact table* (`fct_`), one
+row per event measured (here: one valid poll of one station). The rejected ones, which someone must look at, go to a
+*quarantine table*: the rejected rows, kept with their reason instead of being silently filtered out. Fill the one
+blank of `models/marts/fct_station_status.sql` and of `models/marts/rejected_station_status.sql` (a `where`
+condition on `reject_reason`), delete their first lines, then:
 
 ```bash
 dbt build --select fct_station_status rejected_station_status
 python ../check.py 2
 ```
 
-**You should see.** `Done. PASS=2` (two tables created).
+You should see `Done. PASS=2` (two tables created).
 
 ✅ **Checkpoint 2.2:** `fct_station_status` 110,452 rows, `rejected_station_status` 1,148 rows, and per day
 `2026-11-16: 287 polls / 56808 rows`, `2026-11-17: 271 polls / 53644 rows`.
@@ -485,20 +485,12 @@ In SQL, `x = null` is never true: the operator for "is missing" is `is null` (an
 
 ### Step 2.3 — Tests: prove it (15 min)
 
-**Goal.** Make the warehouse *prove* the numbers of Step 2.2: no row lost between staging and the two marts, and no
-bad value left in the fact.
+Now the warehouse must *prove* the numbers of Step 2.2: no row lost between staging and the two marts, and no bad
+value left in the fact. We use three kinds of test, in three parts.
 
-**New words.**
-- **Singular test:** a `.sql` file in `tests/` that returns the *bad* rows: the test passes when it returns **no rows**.
-- **Reconciliation:** checking that counts add up across layers (`staged = valid + rejected`).
-- **`relationships` test:** every value of a column must exist in a column of another model (a foreign key that dbt checks).
-- **`dbt_utils.accepted_range`:** a dbt_utils test: every value is between `min_value` and `max_value`.
-- **`dbt test`:** runs tests only, without rebuilding models.
-- **`target/manifest.json`:** the file where dbt writes everything it parsed (models, tests, their SQL); `check.py` reads your YAML tests there, so run a dbt command after each YAML change.
-
-**Do.**
-
-**(a) Reconciliation test.** File: `tests/assert_no_row_lost.sql` (2 blanks). Return a row when
+**(a) Reconciliation test.** A *reconciliation* checks that counts add up across layers (`staged = valid + rejected`).
+Write it as a singular test (seen in 1.1: a `.sql` file in `tests/` that returns the *bad* rows, and passes when it
+returns **no rows**): fill the 2 blanks of `tests/assert_no_row_lost.sql` so that it returns a row when
 `staged ≠ valid + rejected`.
 
 **(b) Enable** the two other singular tests in `tests/` (delete their first line; nothing to fill). Read them: what
@@ -506,8 +498,10 @@ does each one check?
 
 **(c) Generic tests in YAML.** At the end of `models/marts/_marts__models.yml`, under the comment `STEP 2.3 (c)`, a
 **skeleton** of `fct_station_status` is commented out: uncomment it (select the lines, then Ctrl+/ or Cmd+/ in VS
-Code; `  - name: fct_station_status` must be aligned with `  - name: dim_stations` above) and fill its 4 blanks. It
-gives these tests:
+Code; `  - name: fct_station_status` must be aligned with `  - name: dim_stations` above) and fill its 4 blanks. Two
+of its tests are new: a `relationships` test says that every value of a column must exist in a column of another
+model (a foreign key that dbt checks), and `dbt_utils.accepted_range`, a dbt_utils test, says that every value is
+between `min_value` and `max_value`. The skeleton gives these tests:
 
 | Where | Test |
 |---|---|
@@ -536,13 +530,17 @@ YAML syntax of a test with arguments (indentation matters, use spaces):
       # ... polled_at, bikes, docks
 ```
 
+Then run the tests with `dbt test`, which runs tests only, without rebuilding models. dbt writes everything it parsed
+(models, tests, their SQL) to `target/manifest.json`, and `check.py` reads your YAML tests there, so run a dbt
+command after each YAML change:
+
 ```bash
 dbt test --select fct_station_status rejected_station_status    # tests attached to these models
 dbt test --select test_type:singular                            # the 3 singular tests
 python ../check.py 2
 ```
 
-**You should see.** `Done. PASS=9` for the first command (the 6 YAML tests of the fact + the 3 singular tests, which read
+You should see `Done. PASS=9` for the first command (the 6 YAML tests of the fact + the 3 singular tests, which read
 the fact) and `Done. PASS=3` for the second; no `FAIL`.
 
 ✅ **Checkpoint 2.3:** everything `PASS`, and `check.py` shows ✓ on `2.3a` (it also runs your reconciliation test on a
@@ -553,14 +551,22 @@ sabotaged copy of the fact: it must catch it), `2.3b` and the two `2.3c` lines (
 
 `check.py` lists the tests it does not find. Indentation: `data_tests:` is at the same level as `columns:`
 (model tests) or under `- name: station_id` (column tests); `arguments:` is indented under the test name. After a
-change, `dbt test --select fct_station_status` again (dbt rewrites `target/manifest.json`).
+change, run the tests again (dbt rewrites `target/manifest.json`):
+
+```bash
+dbt test --select fct_station_status
+```
 </details>
 
 Then **break it on purpose**: in `fct_station_status.sql`, temporarily replace your `where` with `where true`, run
-`dbt build --select fct_station_status+` (the `+` = the model and everything downstream) and look at which tests fail
-and why. Put your `where` back and rebuild (`dbt build --select fct_station_status+`).
+the build below (the `+` = the model and everything downstream) and look at which tests fail and why. Put your
+`where` back and run the same build again.
 
-**You should see** (sabotage). Several red `FAIL N` lines, among them the reconciliation test (`FAIL 1`), the
+```bash
+dbt build --select fct_station_status+
+```
+
+After the sabotage you should see several red `FAIL N` lines, among them the reconciliation test (`FAIL 1`), the
 `accepted_range` test on `bikes` and the `relationships` test on `station_id`; the models downstream are `SKIP`.
 
 **Question Q2.3a:** after your sabotage, how many rows does the `relationships` test on `station_id` report (the *N*
@@ -572,36 +578,32 @@ of a wrong number in a meeting?
 
 ### Step 2.4 — Hourly occupancy per station (5 min)
 
-**Goal.** Read a finished aggregate model: Day 1, Part 2, step 2.2, written in SQL.
-
-**New words.**
-- **Mart (aggregate):** a table shaped for one business question, here one row per station × day × hour.
-- **Renting station:** a station whose feed says `is_renting = true` (open to rent bikes); a closed or test station is left out of the occupancy numbers.
-
-**Do.** File `models/marts/mart_station_hourly.sql`: nothing to fill. Read it, delete the first line, build.
+This step only reads a finished aggregate model: Day 1, Part 2, step 2.2, written in SQL. It is a *mart*
+(*aggregate*), a table shaped for one business question, here one row per station × day × hour. It counts only
+*renting stations*, whose feed says `is_renting = true` (open to rent bikes); a closed or test station is left out of
+the occupancy numbers. There is nothing to fill in `models/marts/mart_station_hourly.sql`: read it, delete the first
+line, build.
 
 ```bash
 dbt build --select mart_station_hourly
 python ../check.py 2
 ```
 
-**You should see.** `Done. PASS=1`.
+You should see `Done. PASS=1`.
 
 ✅ **Checkpoint 2.4:** `mart_station_hourly` 9,384 rows (station × day × hour) and 109,083 polls of renting known
 stations.
 
 ### Step 2.5 — The rhythm of the network (15 min)
 
-**Goal.** For each hour of the day, the share of renting stations that are empty / full, with the business name of
-the hour: the chart the rebalancing team reads every morning.
+The rebalancing team reads one chart every morning: for each hour of the day, the share of renting stations that are
+empty / full, with the business name of the hour. That name is the day period of 1.1, the named range an hour belongs
+to (`night`, `morning_peak`, `evening_peak`…), one row per hour in the seed `day_periods`; a seed is read exactly like
+a model, with `ref()`: `{{ ref('day_periods') }}`. The share is computed as an average: with `is_empty` = 1 or 0 per
+poll, `avg(is_empty)` is the share of empty polls.
 
-**New words.**
-- **Day period** (seen in 1.1): the named range an hour belongs to (`night`, `morning_peak`, `evening_peak`…), one row per hour in the seed `day_periods`.
-- **`ref()` on a seed:** a seed is read exactly like a model: `{{ ref('day_periods') }}`.
-- **Share as an average:** with `is_empty` = 1 or 0 per poll, `avg(is_empty)` is the share of empty polls.
-
-**Do.** File `models/marts/mart_network_rhythm.sql` (4 blanks: when a station is full, the average for
-`empty_share`, the `group by`, the seed). Delete the first line, then:
+Fill the 4 blanks of `models/marts/mart_network_rhythm.sql` (when a station is full, the average for `empty_share`,
+the `group by`, the seed), delete the first line, then:
 
 ```bash
 dbt build --select mart_network_rhythm
@@ -609,7 +611,7 @@ python ../check.py 2
 dbt show --select mart_network_rhythm --limit 24
 ```
 
-**You should see.** `Done. PASS=1`, then 24 rows, one per hour, each with a period (`morning_peak` at 7, 8 and 9,
+You should see `Done. PASS=1`, then 24 rows, one per hour, each with a period (`morning_peak` at 7, 8 and 9,
 `evening_peak` at 17, 18 and 19).
 
 ✅ **Checkpoint 2.5:** 24 rows, every hour has a period, and the empty/full shares are **the Day 1 ones**
@@ -628,7 +630,7 @@ Then enable the analysis `analyses/top_empty_stations.sql` (delete its first lin
 dbt show --select top_empty_stations --limit 10
 ```
 
-**You should see.** The top station is **Victor Cousin - C…** with an empty share of about **0.229** (Day 1, step
+You should see **Victor Cousin - C…** as the top station, with an empty share of about **0.229** (Day 1, step
 2.3). `check.py` runs the compiled analysis (`target/compiled/…/top_empty_stations.sql`) and checks it.
 
 **Question Q2.5a:** at which hour is the network most often empty? → *A whole number from 0 to 23 without quotes
@@ -637,9 +639,7 @@ dbt show --select top_empty_stations --limit 10
 
 ### End of Part 2: the whole project
 
-**Goal.** Rebuild everything from scratch in one command and see the full lineage.
-
-**Do.**
+To finish Part 2, rebuild everything from scratch in one command and look at the full lineage:
 
 ```bash
 dbt build                     # seeds + models + tests, in dependency order
@@ -647,11 +647,15 @@ python ../check.py            # Parts 0-2: every line ✓
 dbt docs generate             # then look at the full lineage graph (dbt docs serve --port 8081)
 ```
 
-**You should see.** `Done. PASS=37 WARN=1 ERROR=0` (the only warning is still the 2,400 duplicates of the source).
+You should see `Done. PASS=37 WARN=1 ERROR=0` (the only warning is still the 2,400 duplicates of the source).
 
 ✅ **Checkpoint 2:** `Part 2: 14 / 14 checks right`, then `Part 2: 100% right · ✓ done, go to Part 3`. Look at
-`rejected_station_status` and `mart_network_rhythm` in the DuckDB UI too (restart `python ../view_db.py` to see the
-new tables).
+`rejected_station_status` and `mart_network_rhythm` in the DuckDB UI too (stop it with Ctrl+C and start it again to
+see the new tables):
+
+```bash
+python ../view_db.py
+```
 
 ---
 
@@ -664,14 +668,13 @@ keeps your best one (**one option done = Part 3 at 100%**).
 
 ### A. Empty-station events
 
-**Goal.** One row each time a **renting** station *becomes empty* (previous poll > 0 bikes, this poll = 0) or *stops
-being empty*: the alerts of the rebalancing team (≈ Day 1 step 3.3, and the Kafka lab's exercise 3 as a batch job).
+The rebalancing team wants an alert each time a **renting** station *becomes empty* (previous poll > 0 bikes, this
+poll = 0) or *stops being empty* (≈ Day 1 step 3.3, and the Kafka lab's exercise 3 as a batch job). That is an *event
+table*: one row per change of state, not one row per poll. To compare a poll with the previous one, use the *window
+function* `lag(x) over (partition by … order by …)`: the value of `x` on the previous row of the same group, in the
+given order; NULL on the first row of a group.
 
-**New words.**
-- **Window function `lag(x) over (partition by … order by …)`:** the value of `x` on the previous row of the same group, in the given order; NULL on the first row of a group.
-- **Event table:** one row per change of state, not one row per poll.
-
-**Do.** Skeleton `models/marts/mart_station_empty_events.sql` (5 blanks; columns `station_id`, `polled_at`,
+The skeleton is `models/marts/mart_station_empty_events.sql` (5 blanks; columns `station_id`, `polled_at`,
 `polled_at_epoch`, `event` = `became_empty` / `no_longer_empty`). Fill it, delete its first line, then add the model
 to `models/marts/_marts__models.yml` with a description and an `accepted_values` test on `event` (copy the style of
 the `accepted_values` test on `reject_reason` in `models/intermediate/_intermediate__models.yml`, with
@@ -682,7 +685,7 @@ dbt build --select mart_station_empty_events
 python ../check.py 3
 ```
 
-**You should see.** `Done. PASS=2` (the model and its `accepted_values` test), then in `check.py 3` the events
+You should see `Done. PASS=2` (the model and its `accepted_values` test), then in `check.py 3` the events
 **`{'became_empty': 784, 'no_longer_empty': 770}`** (the Kafka lab and Day 1 find the same 784 / 770).
 
 <details><summary>Hint (A)</summary>
@@ -695,15 +698,13 @@ The first poll of a station has no previous one: `prev_bikes` is null, the row i
 
 ### B. A data-quality warning: holes in the feed
 
-**Goal.** The feed is polled every 5 minutes: list each poll that comes **more than 7.5 minutes** after the previous
-one, with the gap in minutes, as a test that **warns** (some holes are real, they must be documented, not block the
-build).
+The feed is polled every 5 minutes. We list each poll that comes **more than 7.5 minutes** after the previous one,
+with the *gap* in minutes (the time between two consecutive polls of the network,
+`polled_at_epoch - lag(polled_at_epoch)`, in seconds). Some holes are real: they must be documented, not block the
+build, so this test only **warns**. A singular test gets severity `warn` with `{{ config(severity = 'warn') }}` at the
+top of the file; it then reports `WARN N` instead of `FAIL N`.
 
-**New words.**
-- **Severity `warn` on a singular test:** `{{ config(severity = 'warn') }}` at the top of the file; the test then reports `WARN N` instead of `FAIL N`.
-- **Gap:** the time between two consecutive polls of the network, `polled_at_epoch - lag(polled_at_epoch)`, in seconds.
-
-**Do.** Skeleton `tests/warn_feed_gaps.sql` (4 blanks: the model of the valid polls, the order of the feed, seconds →
+The skeleton is `tests/warn_feed_gaps.sql` (4 blanks: the model of the valid polls, the order of the feed, seconds →
 minutes, 7.5 minutes in seconds). Fill it, delete its first line, then:
 
 ```bash
@@ -711,7 +712,7 @@ dbt test --select warn_feed_gaps
 python ../check.py 3
 ```
 
-**You should see.** **`WARN 3`**: three rows with gaps of **10.0, 85.0 and 9.9** minutes (the gap in minutes is a
+You should see **`WARN 3`**: three rows with gaps of **10.0, 85.0 and 9.9** minutes (the gap in minutes is a
 column of your result).
 **Question Q3B:** where do the 3 holes come from? → *One letter in quotes (multiple choice a–d in
 `my_answers.py`), e.g. `"d"`; leave it `None` if you chose option A or C.*
@@ -725,16 +726,15 @@ where the difference is above `7.5 * 60` seconds.
 
 ### C. A unit test
 
-**Goal.** Prove the *logic* of the reject rules of Step 2.1 on four hand-written rows, including a trap: an unknown
-station with a negative counter (which reason wins?).
+Here we prove the *logic* of the reject rules of Step 2.1 on four hand-written rows, including a trap: an unknown
+station with a negative counter (which reason wins?). That is a dbt *unit test*: it runs one model on a few
+hand-written input rows (`given`) and compares its output with expected rows (`expect`); no real data needed. Data
+tests check the *data*; unit tests check the *logic*.
 
-**New words.**
-- **Unit test (dbt):** runs one model on a few hand-written input rows (`given`) and compares its output with expected rows (`expect`); no real data needed. Data tests check the *data*; unit tests check the *logic*.
-- **`null` in YAML:** written `null`; it becomes SQL NULL in the expected rows.
-
-**Do.** At the end of `models/intermediate/_intermediate__models.yml` a `unit_tests:` block for
+At the end of `models/intermediate/_intermediate__models.yml` a `unit_tests:` block for
 `int_station_status_checked` is commented out: uncomment it (Ctrl+/ or Cmd+/ in VS Code) and fill its 5 blanks
-(the reference model, then the expected `reject_reason` of each row). Syntax:
+(the reference model, then the expected `reject_reason` of each row; a missing reason is written `null` in YAML, and
+it becomes SQL NULL in the expected rows). Syntax:
 <https://docs.getdbt.com/docs/build/unit-tests>.
 
 ```bash
@@ -742,7 +742,7 @@ dbt test --select test_type:unit
 python ../check.py 3
 ```
 
-**You should see.** `Done. PASS=1`. A wrong guess for the trap gives `FAIL 1` with a diff of the expected and actual
+You should see `Done. PASS=1`. A wrong guess for the trap gives `FAIL 1` with a diff of the expected and actual
 rows: read it, it is the answer. `check.py` also reads your unit test in `target/manifest.json` (at least 4 input
 rows, one expected row per reason plus a valid one, and the unknown-station-with-a-negative-counter trap).
 
@@ -764,7 +764,11 @@ rows, one expected row per reason plus a valid one, and the unknown-station-with
 - read `profiles.yml`: what would change to run the *same* project on BigQuery? (answer: only `--target bigquery`
   and a dataset; the SQL is written to work on both, and the macro `epoch_to_paris_time` has a BigQuery version).
 
-✅ **Checkpoint 3:** `python ../check.py 3` → `Part 3: 100% right · ✓ done, go to Part 4` with one option done.
+✅ **Checkpoint 3:** with one option done,
+```bash
+python ../check.py 3
+```
+→ `Part 3: 100% right · ✓ done, go to Part 4`.
 
 ---
 
@@ -772,7 +776,7 @@ rows, one expected row per reason plus a valid one, and the unknown-station-with
 
 Until now the landing was loaded **once**. In production the EL tool runs every few hours and **appends** what it
 received, sometimes late, sometimes twice. Rebuilding everything at each delivery gets expensive. Part 4 shows the
-four dbt features that deal with this, each defined in the **New words** of its step: **incremental models** (4.1:
+four dbt features that deal with this, each defined in its step: **incremental models** (4.1:
 add only the new rows), **snapshots** (4.2: keep the old versions of an overwritten table), **source freshness** (4.3:
 alert when the loader stops) and **contracts** (4.4: a promised column list and types).
 Every model of Part 4 is already written: you read, predict, run and break.
@@ -793,7 +797,13 @@ Two words of the table: a **late duplicate** is a poll delivered a second time i
 **late-arriving data** are polls delivered *after* newer polls were already loaded (the loader missed a file and
 sends it later).
 
-**Start Part 4 again at any time, in one command** (from `velib_dbt/`): `python ../live_feed.py reset --all`. It asks
+**Start Part 4 again at any time, in one command** (from `velib_dbt/`):
+
+```bash
+python ../live_feed.py reset --all
+```
+
+It asks
 `[y/N]`, deletes the delivered batches (`data/live/`) **and** your warehouse `velib.duckdb`, runs `dbt build` to
 rebuild Parts 1–3 from your files (your `.sql` / `.yml` are not touched), and prints the next command. You are then
 back at the start of 4.0, batch 1 not delivered yet. A checkpoint of 4.1 or 4.2 that was ✓ once **stays ✓**
@@ -801,13 +811,10 @@ back at the start of 4.0, batch 1 not delivered yet. A checkpoint of 4.1 or 4.2 
 
 ### 4.0 Switch Part 4 on (3 min)
 
-**Goal.** Turn on the Part 4 models and receive the first delivery of the loader.
-
-**New words.**
-- **Project variable (`vars:`):** a value in `dbt_project.yml` that models read with `var()`; here `part4_live` switches the Part 4 models on.
-- **Batch / delivery:** one run of the loader that appends files to `data/live/`.
-
-**Do.** In `dbt_project.yml`, set `part4_live: true` (last lines). Then deliver batch 1 and build:
+We turn on the Part 4 models and receive the first delivery of the loader. The switch is a *project variable*
+(`vars:`), a value in `dbt_project.yml` that models read with `var()`; here `part4_live` switches the Part 4 models
+on. Each *batch* (or *delivery*) is one run of the loader that appends files to `data/live/`. In `dbt_project.yml`,
+set `part4_live: true` (last lines). Then deliver batch 1 and build:
 
 ```bash
 python ../live_feed.py next                  # "Delivered batch 1: 58200 station_status rows"
@@ -816,23 +823,25 @@ python ../check.py 4                         # Part 4 checkpoints, they know whi
 ```
 
 Open `models/live/`: `stg_live_station_status` (a view on the batches), and two **incremental** models.
-`python ../live_feed.py status` shows what was delivered; `python ../live_feed.py reset --all` starts Part 4 again
-(box above).
+This command shows what was delivered (`reset --all` starts Part 4 again, box above):
 
-**You should see.** `Delivered batch 1: 58200 station_status rows`, `Done. PASS=10 WARN=0 ERROR=0`, and in
+```bash
+python ../live_feed.py status
+```
+
+You should see `Delivered batch 1: 58200 station_status rows`, `Done. PASS=10 WARN=0 ERROR=0`, and in
 `check.py 4` a ✓ on `4.0` and hints saying `right so far (batch 1 of 3)`.
 
 ### 4.1 Incremental models: naive vs robust (15 min)
 
-**Goal.** See which way of picking "the new rows" survives a late duplicate and late-arriving data.
-
-**New words.**
-- **Incremental model:** a table that dbt **does not rebuild**: at each run it selects only the new rows (`{% if is_incremental() %} … {% endif %}`) and adds them to the existing table (`{{ this }}`).
-- **Event time vs load time:** when the poll happened (`polled_at_epoch`) vs when the loader delivered it (`_loaded_at`).
-- **`unique_key`:** the column(s) that identify one row of an incremental model, here `[station_id, polled_at_epoch]` (one poll of one station).
-- **`append` vs `merge` strategy:** `append` inserts the new rows; `merge` updates the rows whose `unique_key` already exists and inserts the others.
-
-**Do.** Compare the two models:
+Which way of picking "the new rows" survives a late duplicate and late-arriving data? Both Part 4 models are
+*incremental models*: tables that dbt **does not rebuild**; at each run it selects only the new rows
+(`{% if is_incremental() %} … {% endif %}`) and adds them to the existing table (`{{ this }}`). They differ in two
+ways. The first is the clock they trust: *event time*, when the poll happened (`polled_at_epoch`), or *load time*,
+when the loader delivered it (`_loaded_at`). The second is the strategy: `append` inserts the new rows, while `merge`
+updates the rows whose `unique_key` already exists and inserts the others; the `unique_key` is the column(s) that
+identify one row of an incremental model, here `[station_id, polled_at_epoch]` (one poll of one station). Compare the
+two models:
 
 | | `live_polls_naive.sql` | `live_polls.sql` |
 |---|---|---|
@@ -845,11 +854,15 @@ Open `models/live/`: `stg_live_station_status` (a view on the batches), and two 
 3 batches, the naive model reads everything in its first run and never shows its bug.
 
 ```bash
-python ../live_feed.py next && dbt build --select live+ snap_stations && python ../check.py 4    # batch 2
-python ../live_feed.py next && dbt build --select live+ snap_stations && python ../check.py 4    # batch 3
+python ../live_feed.py next
+dbt build --select live+ snap_stations
+python ../check.py 4   # batch 2
+python ../live_feed.py next
+dbt build --select live+ snap_stations
+python ../check.py 4   # batch 3
 ```
 
-**You should see.** Before batch 3, `check.py 4` says "right so far (batch N of 3)"; after batch 3, a yellow
+You should see `check.py 4` say, before batch 3, "right so far (batch N of 3)"; after batch 3, a yellow
 `WARN 1` on `warn_live_polls_naive_incomplete`.
 
 ✅ **Checkpoint 4.1:** after batch 3, `live_polls` = **111,600** rows, `live_polls_naive` = **109,200**, and the test
@@ -863,32 +876,43 @@ run is a full build that reads every row), or rebuilt with `--full-refresh`. Sta
 
 ```bash
 python ../live_feed.py reset --all                                    # answer y
-python ../live_feed.py next && dbt build --select live+ snap_stations   # batch 1
-python ../live_feed.py next && dbt build --select live+ snap_stations   # batch 2
-python ../live_feed.py next && dbt build --select live+ snap_stations   # batch 3
+python ../live_feed.py next
+dbt build --select live+ snap_stations   # batch 1
+python ../live_feed.py next
+dbt build --select live+ snap_stations   # batch 2
+python ../live_feed.py next
+dbt build --select live+ snap_stations   # batch 3
 python ../check.py 4
 ```
 </details>
 
 **Questions Q4.1a–c** (in `my_answers.py`): (a) which 2,400 polls did the naive model miss, and why?
 → *one letter in quotes, e.g. `"d"`.* (b) In `live_polls.sql`, remove `unique_key` (and set
-`incremental_strategy = 'append'`), then `python ../live_feed.py reset --all` and replay batches 1 and 2 (`next` +
-`dbt build --select live+ snap_stations`, twice): the uniqueness test on `live_polls` fails; how many rows does it
+`incremental_strategy = 'append'`), then restart Part 4 and replay batches 1 and 2 (the last two commands twice):
+
+```bash
+python ../live_feed.py reset --all
+python ../live_feed.py next
+dbt build --select live+ snap_stations
+```
+
+The uniqueness test on `live_polls` fails; how many rows does it
 report (the *N* of `FAIL N`), and why? → *a whole number without quotes, e.g. `1234`.* **Put the file back
-afterwards**, then `python ../live_feed.py reset --all` and replay the 3 batches: `check.py` checks the file.
+afterwards**, then run `reset --all` again and replay the 3 batches: `check.py` checks the file.
 (c) A full rebuild (`dbt build --full-refresh`) would be correct too: why don't we always do that? → *one letter in
 quotes, e.g. `"a"`.*
 
 ### 4.2 Snapshot: keep the history of a table that is overwritten (10 min)
 
-**Goal.** Keep yesterday's capacity of each station although the loader overwrites the reference file at each batch.
+The loader overwrites the station reference file at each batch, yet we want to keep yesterday's capacity of each
+station. That is the job of a *snapshot* (*SCD type 2*, for *slowly changing dimension type 2*): a table where dbt
+keeps every version of a row; at each run it compares the current rows with the last known version and closes / opens
+versions. Two columns say when: `dbt_valid_from` / `dbt_valid_to`, when a version became current / stopped being
+current; `dbt_valid_to` NULL = the current version.
 
-**New words.**
-- **Snapshot (SCD type 2):** a table where dbt keeps every version of a row: at each run it compares the current rows with the last known version and closes / opens versions (*slowly changing dimension type 2*).
-- **`dbt_valid_from` / `dbt_valid_to`:** when a version became current / stopped being current; `dbt_valid_to` NULL = the current version.
-- **`strategy: check`:** a new version when one of the listed columns changes; **`hard_deletes: invalidate`:** a row that disappears gets its version closed.
-
-**Do.** Read `snapshots/snap_stations.yml` (`strategy: check` on `name` and `capacity`, `hard_deletes:
+With **`strategy: check`** there is a new version when one of the listed columns changes, and with
+**`hard_deletes: invalidate`** a row that disappears gets its version closed. Read `snapshots/snap_stations.yml`
+(`strategy: check` on `name` and `capacity`, `hard_deletes:
 invalidate`). The snapshot ran in every `dbt build` above. Look at the result:
 
 ```bash
@@ -900,7 +924,7 @@ dbt show --limit 10 --inline "select station_id, name, capacity, dbt_valid_from,
 (The snapshot keeps the columns of the **source**: `name`, not `station_name`. `dbt_valid_from` is the time the
 snapshot *ran*, not a business date: with `strategy: check` dbt cannot know when the change really happened.)
 
-**You should see.** Three versions of station 6296 (capacity 34, 38, 36; only the last with an empty
+You should see three versions of station 6296 (capacity 34, 38, 36; only the last with an empty
 `dbt_valid_to`), two names for 38060, and one closed version for 38407.
 
 ✅ **Checkpoint 4.2:** 201 rows, 197 current (`dbt_valid_to is null`), and station 6296 has the capacity history
@@ -912,12 +936,9 @@ snapshot a *source of truth* that you must back up, unlike a model? → *One let
 
 ### 4.3 Source freshness: is the loader still alive? (7 min)
 
-**Goal.** Get an alert when the loader stops delivering, before a dashboard shows yesterday's numbers as today's.
-
-**New words.**
-- **Source freshness:** dbt compares the newest value of a load-time column of a source (`loaded_at_field`) with now, and says PASS / WARN / ERROR STALE by thresholds.
-
-**Do.** `models/live/_velib_live__sources.yml` declares `loaded_at_field: _loaded_at` and a `freshness` rule (warn
+We want an alert when the loader stops delivering, before a dashboard shows yesterday's numbers as today's. dbt calls
+this *source freshness*: it compares the newest value of a load-time column of a source (`loaded_at_field`) with now,
+and says PASS / WARN / ERROR STALE by thresholds. `models/live/_velib_live__sources.yml` declares `loaded_at_field: _loaded_at` and a `freshness` rule (warn
 after 6 hours, error after 24 hours). Run:
 
 ```bash
@@ -933,7 +954,7 @@ python ../live_feed.py next --hours-ago 30
 dbt source freshness            # ERROR STALE (30 h > 24 h)
 ```
 
-**You should see.** `PASS` the first time, **`ERROR STALE`** the second time.
+You should see `PASS` the first time, **`ERROR STALE`** the second time.
 
 **Question Q4.3a:** what did `dbt source freshness` say for the batch loaded "30 hours ago"? → *One letter in quotes
 (a–d in `my_answers.py`), e.g. `"a"`.* **Question Q4.3b:** freshness checks the **load** time, not the time of the
@@ -951,14 +972,10 @@ python ../check.py            # Parts 0-3 and 4.1, 4.2 right again
 
 ### 4.4 Contract: a promise to the consumers of `dim_stations` (10 min)
 
-**Goal.** Make the shape of `dim_stations` (column names and types) a promise to the dashboards and teams that read
-it, checked **before** the table is built.
-
-**New words.**
-- **Model contract:** column names and `data_type`s declared in YAML with `contract: enforced: true`; dbt refuses to build if the SQL does not return exactly them.
-- **Constraint:** a rule the warehouse enforces on a contracted column (`not_null` here).
-
-**Do.** In `models/marts/_marts__models.yml`, under `- name: dim_stations`, add:
+Dashboards and teams read `dim_stations`; we make its shape (column names and types) a promise to them, checked
+**before** the table is built. That promise is a *model contract*: column names and `data_type`s declared in YAML with
+`contract: enforced: true`; dbt refuses to build if the SQL does not return exactly them. In
+`models/marts/_marts__models.yml`, under `- name: dim_stations`, add:
 
 ```yaml
     config:
@@ -967,22 +984,39 @@ it, checked **before** the table is built.
 ```
 
 and a `data_type` to **every** column of the table: `station_id: bigint` (also add
-`constraints: [{type: not_null}]`), `capacity: integer`, and the 4 columns not listed yet in the YAML:
+`constraints: [{type: not_null}]`, a *constraint* being a rule the warehouse enforces on a contracted column),
+`capacity: integer`, and the 4 columns not listed yet in the YAML:
 `station_code: varchar`, `station_name: varchar`, `lat: double`, `lon: double` (a contract with a missing column fails).
-Run `dbt build --select dim_stations`: it must pass. Now **break the promise**: in `dim_stations.sql`, write
-`cast(capacity as varchar) as capacity`, and run it again.
+Build it; it must pass:
 
-**You should see.** The first build passes; the broken one stops with a red error **before** creating the table.
+```bash
+dbt build --select dim_stations
+```
+
+Now **break the promise**: in `dim_stations.sql`, write `cast(capacity as varchar) as capacity`, and run the same
+build again.
+
+You should see the first build pass, and the broken one stops with a red error **before** creating the table.
 
 ✅ **Checkpoint 4.4:** the build fails **before** creating the table, with a *data type mismatch* on `capacity`
-(`VARCHAR` vs `INTEGER`). Put the SQL back, `dbt build --select dim_stations`, then `python ../check.py 4`: it reads
-your contract in `target/manifest.json` and checks that `capacity` is an INTEGER again in the warehouse.
+(`VARCHAR` vs `INTEGER`). Put the SQL back, build again and check:
+
+```bash
+dbt build --select dim_stations
+python ../check.py 4
+```
+
+`check.py` reads your contract in `target/manifest.json` and checks that `capacity` is an INTEGER again in the warehouse.
 
 **Question Q4.4a:** what did dbt say when you built the broken `dim_stations`? **Question Q4.4b:** a test would also
 have caught a wrong type, so what does a contract give you that a test does not? (Hint: *when* does each one run,
 and what is in the table when it fails?) → *For each: one letter in quotes (a–d in `my_answers.py`), e.g. `"d"`.*
 
-✅ **Checkpoint 4:** `python ../check.py 4` → `Part 4: 14 / 14 checks right`, then `Part 4: 100% right · ✓ done, the lab is finished`.
+✅ **Checkpoint 4:**
+```bash
+python ../check.py 4
+```
+→ `Part 4: 14 / 14 checks right`, then `Part 4: 100% right · ✓ done, the lab is finished`.
 
 > **About the engine.** You use **dbt Core 1.12** (Apache 2.0, the 1.x line; 1.13, announced as the last 1.x minor, was still a release candidate in November 2026). The current
 > generation, **dbt v2**, ran this lab's starter project unchanged in our tests, but in November 2026 (v2.0.13) its
@@ -992,8 +1026,12 @@ and what is in the table when it fails?) → *For each: one letter in quotes (a�
 
 ## Exit ticket (5 min, on paper or in the form given by the teacher)
 
-*Not checked by `check.py`: these are your own words, for the teacher. Run `python ../check.py` one last time and
-note your overall %.*
+*Not checked by `check.py`: these are your own words, for the teacher. Run the checker one last time and
+note your overall %:*
+
+```bash
+python ../check.py
+```
 
 1. In one sentence: what is the difference between a **source**, a **model** and a **seed**?
 2. Why do we keep rejected rows in a quarantine table instead of just filtering them out?

@@ -15,12 +15,14 @@ from pathlib import Path
 os.environ.setdefault("PYSPARK_PYTHON", sys.executable)          # Python workers = this Python (the venv)
 os.environ.setdefault("PYSPARK_DRIVER_PYTHON", sys.executable)
 
+from java_check import need_java  # noqa: E402  (Spark 4 needs Java 17+: see tools/java_check.py)
 from pyspark.sql import SparkSession  # noqa: E402
 from pyspark.sql import functions as F  # noqa: E402,F401  (for you, at the prompt)
 
 HERE = Path(__file__).resolve().parent.parent
 lake = os.environ.get("LAKE", str(HERE / "data" / "datalake"))
 
+need_java()
 spark = (SparkSession.builder
          .master(os.environ.get("SPARK_MASTER", "local[4]"))
          .appName("isep-s13")

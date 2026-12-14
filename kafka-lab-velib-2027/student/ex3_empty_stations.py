@@ -3,6 +3,7 @@ NO LONGER empty. Same rules as the Day-1 PySpark lab, so the same numbers: 784 /
 
     python ex3_empty_stations.py
 Your part: the TODO 3.x lines. Check: python check.py 3
+Stuck on a TODO? README.md, under the exercise: Hint 1 (where to look), then Hint 2 (the shape of the code).
 """
 import json
 

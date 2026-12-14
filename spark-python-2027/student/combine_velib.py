@@ -9,9 +9,13 @@ and the error message tells you which blank to fill next. Replace the whole `rai
 """
 import re
 import sys
+from pathlib import Path
 
 from pyspark.sql import DataFrame, SparkSession
 from pyspark.sql import functions as F
+
+sys.path.insert(0, str(Path(__file__).resolve().parent / "tools"))
+from java_check import need_java  # noqa: E402  (Spark 4 needs Java 17+; no-op under spark-submit)
 
 
 def write(df: DataFrame, path: str) -> None:
@@ -31,6 +35,7 @@ def main(argv: list[str]) -> int:
     usage_path = f"{lake}/usage/velibAnalysis"
 
     # No .master(...) here: the master is chosen by spark-submit (--master local[4] on a laptop, a cluster URL later).
+    need_java()
     spark = (SparkSession.builder
              .appName(f"CombineVelib-{day}")
              .config("spark.sql.session.timeZone", "Europe/Paris")  # Paris stations: hours shown in Paris time

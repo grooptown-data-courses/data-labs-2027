@@ -4,7 +4,8 @@ Start here: **[`student/README.md`](student/README.md)**. Everything you run is 
 
 ```bash
 cd student
-python3 -m venv .venv && source .venv/bin/activate   # Python 3.10 or newer (Setup step 1 of student/README.md)
+python3 -m venv .venv
+source .venv/bin/activate   # Python 3.10 or newer (Setup step 1 of student/README.md)
 pip install -r requirements.txt
 docker compose up -d                                  # the Kafka broker (docker-compose.yml, in this folder)
 python -m zipfile -e velib-lab-data.zip data

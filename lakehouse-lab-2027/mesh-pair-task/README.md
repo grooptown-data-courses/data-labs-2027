@@ -6,10 +6,18 @@ a **data contract** checked against the data (ODCS v3.2 + `datacontract-cli`) an
 
 ## Setup (once)
 
-`datacontract-cli` needs Python 3.10 or newer: check `python3 --version` first. **macOS:** the stock `/usr/bin/python3` is 3.9 and pip then fails with "No matching distribution found"; install a newer Python with Homebrew (`brew install python@3.12`, then use `python3.12`) or the installer from python.org, and create the venv with that interpreter (`python3.12 -m venv ~/.venvs/mesh`).
+`datacontract-cli` needs Python 3.10 or newer: check the version first.
+```bash
+python3 --version
+```
+**macOS:** the stock `/usr/bin/python3` is 3.9 and pip then fails with "No matching distribution found"; install a newer Python with Homebrew (or the installer from python.org), then use `python3.12` instead of `python3` in the venv line below.
+```bash
+brew install python@3.12
+```
 
 ```bash
-python3 -m venv ~/.venvs/mesh && source ~/.venvs/mesh/bin/activate   # Windows: in the Ubuntu (WSL 2) terminal
+python3 -m venv ~/.venvs/mesh                                       # Windows: in the Ubuntu (WSL 2) terminal
+source ~/.venvs/mesh/bin/activate
 python3 -m pip install "datacontract-cli[duckdb]==1.2.11"            # the version this task was tested with (Python 3.12)
 docker pull openpolicyagent/opa:1.22.4                                # OPA runs in Docker, nothing else to install
 ```
@@ -28,7 +36,11 @@ The names in the CSV files are invented.
 
 ## Tasks
 
-1. `bash run.sh` → check 2 is red. Read the message: which row, which rule? Is it the data or the contract that is wrong?
+1. Run the 4 checks: check 2 is red.
+   ```bash
+   bash run.sh
+   ```
+   Read the message: which row, which rule? Is it the data or the contract that is wrong?
 2. Check 3 is **green**, yet every delay of Friday is 60 times too big. Add one quality check to
    `delivery_events.odcs.yaml` that turns check 3 red and keeps check 2's result unchanged.
    (Hint: what do you know about a *normal* delay?)

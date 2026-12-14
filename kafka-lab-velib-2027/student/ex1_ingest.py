@@ -4,6 +4,7 @@
     python ex1_ingest.py --live                the live Vélib' feed, into topic velib-live (never into velib-stations)
     options: --source <folder|file|url> --topic <name> --interval <s> --polls <n>
 Your part: the TODO 1.x lines. Check: python check.py 1
+Stuck on a TODO? README.md, under the exercise: Hint 1 (where to look), then Hint 2 (the shape of the code).
 """
 import argparse
 import json
@@ -28,7 +29,7 @@ if topic == "velib-stations":
     lab.require(1)
 lab.connect([topic])
 
-# TODO 1.1: make this producer idempotent (one setting: see "New words" in README.md)
+# TODO 1.1: make this producer idempotent (one setting: see Exercise 1 in README.md)
 producer = lab.Producer({**lab.BASE})
 
 delivered, failed = 0, 0

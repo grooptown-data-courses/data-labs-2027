@@ -2,6 +2,7 @@
 Needs the fmt table of Part 1 (not done? this script offers python catchup.py 2). Fill the TODO blocks (LAB.md, Part 2).
 Run:  python part2_windows.py   then   python check_results.py 2
 Changed your code? python reset.py part2 first."""
+import shutil
 from pathlib import Path
 
 from pyspark.sql import functions as F
@@ -58,6 +59,10 @@ else:
 #      The "memory" sink keeps the table in memory under the query name: query it with SQL.
 rhythm = None   # TODO: the stream of 2.1 -> groupBy(F.hour("polled_at").alias("hour")).agg(...)
 rhythm = todo("2.4", rhythm)
+# The memory sink lives only in this Python process: a new run starts with an EMPTY table. A kept checkpoint would
+# say "every file is already done", nothing would be re-read and the table would stay empty. So this query starts
+# from a fresh checkpoint every run (a memory sink must never keep its checkpoint).
+shutil.rmtree(checkpoint("part2_rhythm"), ignore_errors=True)
 q2 = (
     rhythm.writeStream.queryName("rhythm")
     .format("memory").outputMode("complete")

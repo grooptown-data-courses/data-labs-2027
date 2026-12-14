@@ -25,9 +25,9 @@ step in the right order, again and again, safely. You write modern Airflow 3 cod
 | 5. Usage | `schedule=[asset]`, `triggering_asset_events` | 20 min |
 | ★ 6. Go further | re-run safely, a second day, a cron schedule | 30 min |
 
-**How to work.** Every step below reads in the same order: **Goal** (what we want and why, in one sentence),
-**New words** (defined before you meet them), **Do** (what to type or click; the code skeleton is already in the
-starter file), **You should see** (what tells you it worked, *before* you run the checker). Each episode has a
+**How to work.** Each step below first tells you what we build and why, defines each new word where it first
+appears, then gives what to type or click (the code skeleton is already in the starter file) and what you should
+see when it worked, *before* you run the checker. Each episode has a
 starter file in `dags/` with `TODO` lines: the DAG, its imports and its decorators are written, you fill the
 blanks. Save, wait 10 seconds (Airflow reads the folder), switch the DAG on, trigger it, look at the result in
 the UI. Then:
@@ -43,8 +43,12 @@ python3 check.py          # every episode, and your overall progress
 Questions: write your answer in `my_answers.py`; `check.py` checks them too. Each question says its **answer
 format** on a `→` line, here and in `my_answers.py` (one letter in quotes, a number without quotes, a file name in
 quotes), with an example that is never the answer. When you tried, open `ANSWERS.md` (one folded answer per question). Stuck because an earlier episode
-does not work? `python3 catchup.py 4` or `5` puts the lake in the state the next episode needs (it asks
-first and never touches your DAG files). The data code (`dags/lib/velib.py`, pandas) is given: this lab is
+does not work? The catch-up puts the lake in the state the next episode needs (it asks first and never touches
+your DAG files); here for Episode 4 (or 5):
+```bash
+python3 catchup.py 4
+```
+ The data code (`dags/lib/velib.py`, pandas) is given: this lab is
 about **orchestration**.
 
 ---
@@ -53,17 +57,18 @@ about **orchestration**.
 
 ### Step 0.1 · Before the session, at home (downloads: about 3 GB)
 
-**Goal.** Have Docker and the Airflow images on your laptop before class, so the session starts with Airflow,
-not with a 3 GB download on the school Wi-Fi.
+We want Docker and the Airflow images on your laptop before class, so the session starts with Airflow, not with a
+3 GB download on the school Wi-Fi. The stack is described by **Docker Compose**: one file (`compose.yaml`) that
+describes several containers and starts them together. Each container starts from an **image**, the frozen content
+of a container (here Airflow 3.4.0 with Python 3.12, PostgreSQL 19, Redis 7.2); `docker compose pull` downloads
+them once.
 
-**New words.**
-- **Docker Compose:** one file (`compose.yaml`) that describes several containers and starts them together.
-- **Image:** the frozen content of a container (here Airflow 3.4.0 with Python 3.12, PostgreSQL 19, Redis 7.2);
-  `docker compose pull` downloads them once.
-
-**Do.**
-1. **Python 3.9+** for the check scripts: `python3 --version`. Windows: work in the **Ubuntu (WSL 2)**
+Prepare your laptop in three moves:
+1. **Python 3.9+** for the check scripts. Windows: work in the **Ubuntu (WSL 2)**
    terminal, in your Linux home folder (`~`), **not** under `/mnt/c/...` (slow, and the permissions break).
+   ```bash
+   python3 --version
+   ```
 2. **Docker Desktop** (Mac, Windows) or **Docker Engine + Compose plugin** (Linux). Give Docker **at least
    6 GB of memory** (*Settings → Resources*): Airflow needs 4 GB, 8 GB recommended.
 3. In this folder (the one with `compose.yaml`):
@@ -73,31 +78,33 @@ not with a 3 GB download on the school Wi-Fi.
    python3 check_env.py                  # -> READY
    ```
 
-**You should see.** `docker compose pull` ends with every image `Pulled`, and `check_env.py` ends with
-**`READY`**.
+You should see `docker compose pull` end with every image `Pulled`, and `check_env.py` end with **`READY`**.
 
-**Other Docker stacks still running?** `python3 check_env.py` lists the containers of other labs that are still up (they share Docker's memory with this lab, with the memory each one uses) and asks `Stop these N other containers to free memory for this lab? [y/N]`. Answer `y` to stop them (only stopped, nothing deleted; it prints the `docker start …` line that brings them back later), or press Enter to keep them. `python3 check_env.py --yes` stops them without asking.
+**Other Docker stacks still running?** `python3 check_env.py` lists the containers of other labs that are still up (they share Docker's memory with this lab, with the memory each one uses) and asks `Stop these N other containers to free memory for this lab? [y/N]`. Answer `y` to stop them (only stopped, nothing deleted; it prints the `docker start …` line that brings them back later), or press Enter to keep them. To stop them without the question:
+```bash
+python3 check_env.py --yes
+```
 
 <details><summary>Hint: check_env.py is not READY</summary>
 
 - `Docker is installed but not running`: start Docker Desktop and wait for *Engine running*.
-- `images not pulled yet`: run `docker compose pull` again (a Wi-Fi cut stops it; it resumes).
+- `images not pulled yet`: pull again (a Wi-Fi cut stops it; it resumes):
+  ```bash
+  docker compose pull
+  ```
 - `GB of memory for Docker`: Docker Desktop → *Settings* → *Resources* → *Memory* → 6 GB → *Apply & restart*.
 - `Docker Compose ... (2.24 or newer)`: update Docker Desktop.
 </details>
 
 ### Step 0.2 · Start Airflow (in class)
 
-**Goal.** Start the whole Airflow stack on your laptop and know which container does what, so that when a
-task fails later you know whose logs to read.
+Now we start the whole Airflow stack on your laptop and learn which container does what, so that when a task
+fails later you know whose logs to read. Your pipelines will be **DAGs** (directed acyclic graphs): a pipeline =
+tasks + the order between them, written in a Python file. Airflow keeps track of them in its **metadata
+database**, where it stores the DAGs, the runs, the state of each task and the values passed between tasks
+(PostgreSQL here); it holds no business data: that goes to the lake.
 
-**New words.**
-- **DAG** (directed acyclic graph): a pipeline = tasks + the order between them, written in a Python file.
-- **Metadata database:** where Airflow stores the DAGs, the runs, the state of each task and the values passed
-  between tasks (PostgreSQL here). It holds no business data: that goes to the lake.
-- **`# lab:` lines:** the few lines of the official Compose file we changed (table below).
-
-**Do.**
+Start the stack with these three commands:
 ```bash
 docker compose up airflow-init     # creates the database and the user; ends with "exited with code 0"
 docker compose up -d               # starts the stack in the background
@@ -106,7 +113,8 @@ docker compose ps                  # after about a minute: every service "(healt
 Open **http://localhost:8080** and log in with **airflow / airflow** (a local account: never expose this stack to
 a network).
 
-`compose.yaml` is the **official** Compose file of Airflow 3.4.0, with a few lines marked `# lab:`:
+`compose.yaml` is the **official** Compose file of Airflow 3.4.0; the few lines we changed are marked with
+**`# lab:` lines**, listed here:
 
 | Line | Why |
 |---|---|
@@ -130,30 +138,50 @@ The components you just started (the lecture's architecture slide, on your lapto
 | `postgres` | the metadata database: DAGs, runs, task states, XComs, asset events |
 | `redis` | the queue between the scheduler and the workers |
 
-**You should see.**
-- `docker compose ps`: every service `Up … (healthy)` (`airflow-init` has exited, that is normal).
+When the stack is up, you should see these four things:
+- Every service `Up … (healthy)` (`airflow-init` has exited, that is normal):
+  ```bash
+  docker compose ps
+  ```
 - The Airflow UI after the login, with the DAGs found in `dags/` (the five starters, tag `velib-lab`) and **no**
   red *DAG import errors* banner.
-- `docker compose exec airflow-worker airflow version` → `3.4.0` (the `airflow` command runs in a container).
-- `ls datalake` works on your laptop: the folder exists and is mounted in the containers.
+- `3.4.0` (the `airflow` command runs in a container):
+  ```bash
+  docker compose exec airflow-worker airflow version
+  ```
+- The lake folder exists on your laptop and is mounted in the containers:
+  ```bash
+  ls datalake
+  ```
 
 Notes:
-- `docker compose down` stops the stack and **keeps** the database; `docker compose up -d` restarts it.
-  `docker compose down -v` also deletes the database (a clean start). `dags/` and `datalake/` stay on your laptop.
-- Something is wrong? `docker compose logs airflow-dag-processor` (your DAG files), `airflow-scheduler`,
-  `airflow-worker` (your task code).
+- Stop the stack and **keep** the database, then start it again:
+  ```bash
+  docker compose down
+  docker compose up -d
+  ```
+  A clean start also deletes the database (`dags/` and `datalake/` stay on your laptop):
+  ```bash
+  docker compose down -v
+  ```
+- Something is wrong? Read the logs of `airflow-dag-processor` (your DAG files), `airflow-scheduler` or
+  `airflow-worker` (your task code):
+  ```bash
+  docker compose logs airflow-dag-processor
+  ```
 
 ### Step 0.3 · Your editor (optional: removes the red underlines)
 
-**Goal.** Let your editor understand the Airflow imports, so it completes and checks your code while Airflow
-itself keeps running in Docker.
+Airflow keeps running in Docker, but your editor should still understand the Airflow imports, so it completes and
+checks your code. It only needs the **Task SDK** (`airflow.sdk`): the small package that holds what a DAG file
+imports (`dag`, `task`, `Param`, `Asset`), not the whole of Airflow.
 
-**New words.**
-- **Task SDK** (`airflow.sdk`): the small package that holds what a DAG file imports (`dag`, `task`, `Param`,
-  `Asset`); the editor needs it, not the whole of Airflow.
-
-**Do.** The Task SDK needs Python **3.11 or newer**: check first with `python3 --version` (macOS stock Python is
-3.9: `brew install python@3.12`, then use `python3.12`).
+The Task SDK needs Python **3.11 or newer**: check first (macOS stock Python is 3.9: install 3.12 with the second
+line, then use `python3.12`).
+```bash
+python3 --version
+brew install python@3.12
+```
 ```bash
 python3.12 -m venv .venv
 .venv/bin/pip install "apache-airflow-task-sdk==1.4.0" pandas requests
@@ -162,7 +190,7 @@ Then choose `.venv/bin/python` as the interpreter of this folder (PyCharm: *Add 
 *Python: Select Interpreter*) and mark `dags/` as a sources root (PyCharm: right-click → *Mark Directory as →
 Sources Root*), like Airflow does in the containers.
 
-**You should see.** In `dags/ep1_hello_velib.py`, `from airflow.sdk import dag, task` is no longer underlined in red.
+You should see that in `dags/ep1_hello_velib.py`, `from airflow.sdk import dag, task` is no longer underlined in red.
 
 ### Check Episode 0
 
@@ -170,7 +198,7 @@ Sources Root*), like Airflow does in the containers.
 python3 check.py 0
 ```
 
-**You should see.** `✓ 0.1` (Airflow 3.4.0 answers) to `✓ 0.5` (`./datalake` exists), then
+You should see `✓ 0.1` (Airflow 3.4.0 answers) to `✓ 0.5` (`./datalake` exists), then
 `Episode 0: 100% right · ✓ done, go to Episode 1` once Q0.1 is answered.
 
 **Q0.1** Which component runs the Python code of your tasks? (a) the scheduler (b) the worker (c) the API server
@@ -185,20 +213,18 @@ Look at the table of components: one service decides *when*, another one *runs*.
 
 ## Episode 1: a first DAG with TaskFlow
 
-**Goal.** Write a DAG `hello_velib` with three tasks that pass a value to each other, and see that value travel
-from task to task in the UI and land in the lake.
+Our first DAG, `hello_velib`, has three tasks that pass a value to each other; you will see that value travel
+from task to task in the UI and land in the lake. **`@dag`** decorates a Python function: the function name is the
+**DAG id**, and calling the function at the end of the file registers the DAG. A function decorated with
+**`@task`** is a **task**, and its **name is the task id**.
 
-**New words.**
-- **`@dag`:** decorates a Python function; the function name is the **DAG id**, and calling the function at the
-  end of the file registers the DAG.
-- **`@task`:** a function decorated with it is a **task**; its **name is the task id**.
-- **XCom** ("cross-communication"): the value a task **returns**, stored by Airflow in the metadata database and
-  given to the task that takes it as an argument.
-- **Dependency by call:** **calling** a task with the result of another one creates the order: `shout(say_hello())`
-  means `say_hello` runs first. No `>>` needed (it still exists, for tasks that exchange no data: `a >> b`).
-- **`@task.bash`:** the function **returns a shell command** (a string); Airflow runs it, and the last line it
-  prints is the XCom.
-- **Run, Grid:** a run = one execution of the whole DAG; the **Grid** shows one column per run and one row per task.
+The value a task **returns** becomes an **XCom** ("cross-communication"): Airflow stores it in the metadata
+database and gives it to the task that takes it as an argument. That is also how the order is set, a
+**dependency by call**: **calling** a task with the result of another one creates the order, so
+`shout(say_hello())` means `say_hello` runs first. No `>>` needed (it still exists, for tasks that exchange no
+data: `a >> b`). The third task uses **`@task.bash`**: the function **returns a shell command** (a string),
+Airflow runs it, and the last line it prints is the XCom. Each time you start the DAG you get a **run**, one
+execution of the whole DAG; the **Grid** of the UI shows one column per run and one row per task.
 
 ```python
 @dag(schedule=None, start_date=pendulum.datetime(2026, 1, 1, tz="Europe/Paris"), catchup=False)
@@ -213,8 +239,8 @@ def hello_velib():                       # the function name is the DAG id
 hello_velib()                            # calling the @dag function registers the DAG
 ```
 
-**Do.** Open `dags/ep1_hello_velib.py`: the `@dag` and the imports are written; fill TODO 1.a to 1.d, one task
-at a time. Save.
+Open `dags/ep1_hello_velib.py`: the `@dag` and the imports are written. Fill TODO 1.a to 1.d, one task at a time,
+then save.
 
 | TODO | What to write |
 |---|---|
@@ -223,18 +249,25 @@ at a time. Save.
 | **1.c** | `write_to_lake(message: str)`, a `@task.bash` that **returns** the command `echo "<message>" > ~/datalake/hello.txt && wc -c < ~/datalake/hello.txt` |
 | **1.d** | replace `pass` by the chain of calls, one task inside the other |
 
+Then run it and look at it:
 1. Open http://localhost:8080/dags: `hello_velib` appears within 10 s (tag `velib-lab`). Red banner *DAG import
    errors* at the top? Click it: Python tells you the file and the line.
 2. Open http://localhost:8080/dags/hello_velib, switch the DAG **on** (toggle), press **Trigger**, then
    **Trigger** again in the form.
 3. In the **Grid**, click `shout` in the run: **Logs**, then **XCom**. Click `write_to_lake`: what is its XCom?
-4. On your laptop: `cat datalake/hello.txt`.
+4. On your laptop:
+   ```bash
+   cat datalake/hello.txt
+   ```
 
-**You should see.**
+When it worked, you should see this:
 - The Grid: one green column with three rows, `say_hello` → `shout` → `write_to_lake`.
 - `shout`: **Logs** shows `received: hello vélib'` (or whatever your `print` says), **XCom** shows `HELLO VÉLIB'`.
 - `write_to_lake`: an XCom that is a single number (Q1.3).
-- `cat datalake/hello.txt` prints `HELLO VÉLIB'`: a container wrote it, you read it on your laptop, the lake is mounted.
+- This prints `HELLO VÉLIB'`: a container wrote it, you read it on your laptop, the lake is mounted.
+  ```bash
+  cat datalake/hello.txt
+  ```
 
 ```bash
 python3 check.py 1        # 1.1 parsed · 1.2 the three tasks · 1.3 @task.bash + chain · 1.4 a green run · 1.5 shout's XCom · 1.6 hello.txt
@@ -296,24 +329,23 @@ both in one DAG.
 
 ## Episode 2: params and the date of a run
 
-**Goal.** Write a DAG `velib_run_info` that takes a **param** (`city`) from the trigger form and tells which day
-the run is about, because every lake folder of the next episodes is named after that day.
+Every lake folder of the next episodes is named after the day a run is about, so we now write a DAG
+`velib_run_info` that takes a **param** (`city`) from the trigger form and tells which day the run is about. A
+**Param** is an input of a DAG, given in the trigger form: `params={"city": Param("Paris", type="string")}` in
+`@dag(...)` gives the form a `city` field with a default value, checked against its type. One DAG, many inputs.
 
-**New words.**
-- **Param:** an input of a DAG, given in the trigger form. `params={"city": Param("Paris", type="string")}` in
-  `@dag(...)` gives the form a `city` field with a default value, checked against its type. One DAG, many inputs.
-- **Context values by name:** a task asks Airflow for run information by naming its arguments:
-  `def describe_run(params=None, dag_run=None, data_interval_end=None)`. Airflow fills them.
-- **Data interval:** the period of data a scheduled run covers (for example 10:00 to 10:05); `data_interval_end`
-  is its end. A run started from the trigger form gets the **Logical Date** of the form (default: now) as its
-  interval. A run started without a logical date (from the REST API or `airflow dags trigger`, as tools and
-  other DAGs do) has **no data interval**: `None`.
-- **`dag_run.run_after`:** when the run was asked for; always set, hence `data_interval_end or dag_run.run_after`.
-  (Clear the Logical Date in the form and the run has no data interval either.)
+A task asks Airflow for run information through **context values by name**: it names its arguments,
+`def describe_run(params=None, dag_run=None, data_interval_end=None)`, and Airflow fills them. The
+**data interval** is the period of data a scheduled run covers (for example 10:00 to 10:05), and
+`data_interval_end` is its end. A run started from the trigger form gets the **Logical Date** of the form
+(default: now) as its interval. A run started without a logical date (from the REST API or `airflow dags trigger`,
+as tools and other DAGs do) has **no data interval**: `None`. **`dag_run.run_after`**, when the run was asked
+for, is always set, hence `data_interval_end or dag_run.run_after`. (Clear the Logical Date in the form and the
+run has no data interval either.)
 
 **The date that matters is the run's date, never the machine clock.**
 
-**Do.** `dags/ep2_velib_run_info.py`: the task and its arguments are written; fill TODO 2.a to 2.d.
+In `dags/ep2_velib_run_info.py` the task and its arguments are written; fill TODO 2.a to 2.d:
 
 | TODO | What to write |
 |---|---|
@@ -325,10 +357,9 @@ the run is about, because every lake folder of the next episodes is named after 
 Then on http://localhost:8080/dags/velib_run_info: switch it on, press **Trigger**, set **city** to `Lyon` in the
 form, **Trigger**. Open the XCom of `describe_run`.
 
-**You should see.**
-- The trigger form has a **city** field, filled with `Paris`.
-- The XCom of `describe_run`: `"city": "Lyon"`, `"run_type": "manual"`, `"day"` = **today's date** in Paris
-  time (for example `20261212`), and a `data_interval_end`: read it, it is Q2.1.
+You should see a trigger form with a **city** field, filled with `Paris`, and then this in the XCom of
+`describe_run`: `"city": "Lyon"`, `"run_type": "manual"`, `"day"` = **today's date** in Paris
+time (for example `20261212`), and a `data_interval_end`: read it, it is Q2.1.
 
 ```bash
 python3 check.py 2        # 2.1 param city · 2.2 the task · 2.3 a run with Lyon · 2.4 day = the run's date in Paris time
@@ -362,35 +393,33 @@ return {"city": params["city"], "run_type": dag_run.run_type.value,
 
 ## Episode 3: the raw layer (an API call, retries, mapping)
 
-**Goal.** Write a DAG `velib_raw` that stores the two live Vélib' feeds, untouched, in
-`raw/velib/<TableName>/<yyyymmdd>/`, and that survives a flaky API: this is the first layer of the lake, the one
-every other layer is rebuilt from.
+Now the first layer of the lake, the one every other layer is rebuilt from: a DAG `velib_raw` that stores the two
+live Vélib' feeds, untouched, in `raw/velib/<TableName>/<yyyymmdd>/`, and that survives a flaky API.
 
-The source is free, needs **no account and no key**, and is live: the open data of Vélib' Métropole in GBFS.
-Look at it:
+The source is free, needs **no account and no key**, and is live: the open data of Vélib' Métropole in **GBFS**
+(General Bikeshare Feed Specification), the open standard of most bike-sharing systems; `gbfs.json` lists the
+feeds. Look at it:
 ```bash
 curl -s https://velib-metropole-opendata.smovengo.cloud/opendata/Velib_Metropole/gbfs.json | python3 -m json.tool | head -30
 curl -s https://velib-metropole-opendata.smovengo.cloud/opendata/Velib_Metropole/station_status.json | python3 -m json.tool | head -40
 ```
 
-**New words.**
-- **GBFS** (General Bikeshare Feed Specification): the open standard of most bike-sharing systems; `gbfs.json`
-  lists the feeds.
-- **`station_status.json`:** the **live** state of every station (bikes and free docks now), changes every
-  minute. **`station_information.json`:** the **static** description (name, position, capacity), almost never
-  changes. Two change rates, two schemas: two `{TableName}` folders (`StationStatus`, `StationInformation`).
-- **Retries:** `@task(retries=3, retry_delay=pendulum.duration(seconds=20))`: when the task fails (the API
-  answers 503, the network drops), Airflow waits and runs it again, up to 3 more times.
-  `response.raise_for_status()` turns an HTTP error into an exception, so the task really fails.
-- **Dynamic task mapping:** `fetch.partial(base_url=VELIB_URL).expand(feed=["station_status",
-  "station_information"])` creates **one task instance per feed** at run time. `.partial()` = the same value for
-  every instance, `.expand()` = one instance per value. In the Grid a mapped task is marked `fetch [ ]`.
-- **Map index:** the number of one mapped instance (0, 1, …). A task that receives the results of a mapped task
-  (`summary(results)`) gets **the list** of their XComs.
-- **Small XCom:** the XCom is a **small dict** (path, size, count); the data itself goes to the lake.
+**`station_status.json`** is the **live** state of every station (bikes and free docks now) and changes every
+minute; **`station_information.json`** is the **static** description (name, position, capacity) and almost never
+changes. Two change rates, two schemas: two `{TableName}` folders (`StationStatus`, `StationInformation`).
 
-**Do.** `dags/ep3_velib_raw.py`: the DAG, the tasks `fetch` and `summary` and the folder code are written; fill
-TODO 3.a to 3.f.
+The API is not always kind, so `fetch` gets **retries**: with
+`@task(retries=3, retry_delay=pendulum.duration(seconds=20))`, when the task fails (the API answers 503, the
+network drops), Airflow waits and runs it again, up to 3 more times. `response.raise_for_status()` turns an HTTP
+error into an exception, so the task really fails. One `fetch` per feed comes from **dynamic task mapping**:
+`fetch.partial(base_url=VELIB_URL).expand(feed=["station_status",
+"station_information"])` creates **one task instance per feed** at run time. `.partial()` = the same value for every instance, `.expand()` =
+one instance per value. In the Grid a mapped task is marked `fetch [ ]`. Each instance has a **map index**, its number (0, 1, …),
+and a task that receives the results of a mapped task (`summary(results)`) gets **the list** of their XComs.
+Keep each one a **small XCom**: a **small dict** (path, size, count); the data itself goes to the lake.
+
+In `dags/ep3_velib_raw.py` the DAG, the tasks `fetch` and `summary` and the folder code are written; fill
+TODO 3.a to 3.f:
 
 | TODO | What to write |
 |---|---|
@@ -401,10 +430,12 @@ TODO 3.a to 3.f.
 | **3.e** | `summary` returns `{"files": <number of results>, "stations": {feed: stations, ...}}` |
 | **3.f** | one `fetch` per feed with `.partial(...).expand(...)`, then `summary(...)` on the result |
 
-Switch `velib_raw` on, trigger it. In the Grid, click the `fetch [ ]` cell of your run. Then
-`ls -lh datalake/raw/velib/*/*/`.
+Switch `velib_raw` on, trigger it. In the Grid, click the `fetch [ ]` cell of your run. Then list the files it wrote:
+```bash
+ls -lh datalake/raw/velib/*/*/
+```
 
-**You should see.**
+When it worked, you should see this:
 - The `fetch [ ]` cell opens `fetch [2]`; its **Task Instances [2]** tab lists one instance per feed (map index 0
   and 1), both green, each with its own logs: `station_status: … stations, … bytes -> …`.
 - The XCom of `summary`: `"files": 2` and the number of stations of each feed (Q3.1: about the size of the Paris
@@ -438,8 +469,11 @@ summary(fetched)
 
 <details><summary>No internet in the room, or the feed is down?</summary>
 
-Episode 3 needs the live feed. Skip it: `python3 stage_replay.py` puts two recorded days in the lake, and
+Episode 3 needs the live feed. Skip it: this line puts two recorded days in the lake, and
 Episodes 4 to 6 work on them. Come back to Episode 3 later.
+```bash
+python3 stage_replay.py
+```
 </details>
 
 **Q3.1** How many stations are in your `station_status` file? (the XCom or the log tells you)
@@ -461,41 +495,36 @@ value? (a) `base_url` (b) `feed`
 
 ### Step 4.1 · Put a full recorded day in the lake
 
-**Goal.** Have a whole real day of raw files (one poll every 5 minutes) to format, without waiting 24 hours in
-front of the live feed.
+To format a whole real day of raw files (one poll every 5 minutes) without waiting 24 hours in front of the live
+feed, we use a **replay**: recorded answers of the real feed (16 and 17 November 2026), kept untouched, copied
+into your lake as if your Episode 3 DAG had run all day. A few calls were retried (the same poll stored twice) and
+one file is truncated, as a broken answer would be.
 
-**New words.**
-- **Replay:** recorded answers of the real feed (16 and 17 November 2026), kept untouched, copied into your lake
-  as if your Episode 3 DAG had run all day. A few calls were retried (the same poll stored twice) and one file is
-  truncated, as a broken answer would be.
-
-**Do.**
 ```bash
 python3 stage_replay.py
 ```
 
-**You should see.** `StationStatus/20261116: 293 files` (and the same for `20261117`).
+You should see `StationStatus/20261116: 293 files` (and the same for `20261117`).
 
 ### Step 4.2 · The DAG `velib_formatted`
 
-**Goal.** Turn **every raw file of a day** into a Parquet file, keep going when one file is broken, then announce
-"the formatted day is ready" with an **asset event** that the next DAG will start from.
+This DAG turns **every raw file of a day** into a Parquet file, keeps going when one file is broken, then
+announces "the formatted day is ready" with an **asset event** that the next DAG will start from. It maps over a
+**list known only at run time**: `list_raw_files()` returns the file names of the day, and
+`to_parquet.expand(file_name=list_raw_files())` creates one instance per file: 293 tasks, run 16 at a time
+(`max_active_tasks=16`). A DAG file cannot know this number when it is parsed: mapping is decided at run time.
+The rule is **reject, do not crash**: `to_parquet` catches the `ValueError` of a broken file and reports it, so a
+bad file does not stop the day.
 
-**New words.**
-- **Mapping over a list known only at run time:** `list_raw_files()` returns the file names of the day;
-  `to_parquet.expand(file_name=list_raw_files())` creates one instance per file: 293 tasks, run 16 at a time
-  (`max_active_tasks=16`). A DAG file cannot know this number when it is parsed: mapping is decided at run time.
-- **Reject, do not crash:** `to_parquet` catches the `ValueError` of a broken file and reports it, so a bad file
-  does not stop the day.
-- **Asset:** a named piece of data that DAGs produce and consume. `lib/lake.py` declares
-  `STATUS_FORMATTED = Asset(name="velib_status_formatted", uri=...)`.
-- **Outlet, asset event:** a task with **`outlets=[STATUS_FORMATTED]`** emits an **asset event** each time it
-  succeeds; `outlet_events[STATUS_FORMATTED].extra = {...}` attaches information to that event (here the day and
-  the counts). Episode 5 starts from this event.
-- **Param with a pattern:** `day` is checked against `^\d{8}$` in the trigger form.
+An **asset** is a named piece of data that DAGs produce and consume; `lib/lake.py` declares
+`STATUS_FORMATTED = Asset(name="velib_status_formatted", uri=...)`. A task with **`outlets=[STATUS_FORMATTED]`**
+has that asset as its **outlet** and emits an **asset event** each time it succeeds;
+`outlet_events[STATUS_FORMATTED].extra = {...}` attaches information to that event (here the day and the counts).
+Episode 5 starts from this event. The `day` input is a **param with a pattern**: it is checked against `^\d{8}$`
+in the trigger form.
 
-**Do.** `dags/ep4_velib_formatted.py`: the DAG, its `day` param and the three task headers are written; fill
-TODO 4.a to 4.e.
+In `dags/ep4_velib_formatted.py` the DAG, its `day` param and the three task headers are written; fill
+TODO 4.a to 4.e:
 
 | TODO | What to write |
 |---|---|
@@ -509,7 +538,7 @@ Switch `velib_formatted` on and trigger it (keep `day` = `20261116`). Watch the 
 cell (**Task Instances [N]**); the DAG page also lists the **Created Asset Events**. Open the asset view
 http://localhost:8080/assets, then `velib_status_formatted`.
 
-**You should see.**
+When it worked, you should see this:
 - `to_parquet [ ]` runs its instances in about a minute, all green (Q4.1 = their number).
 - One instance logs `REJECTED station_status_<HHMMSS>.json: …` (Q4.2) and is still green.
 - The XCom of `publish`: `{'day': '20261116', 'files': 292, 'rows': 58400, 'rejected': [...]}`.
@@ -555,19 +584,18 @@ return {"file": file_name, "rows": rows, "rejected": False}
 
 ## Episode 5: the usage layer, scheduled by an asset
 
-**Goal.** Write a DAG `velib_usage` that **starts by itself** when the formatted day is ready, and answers two
-questions of the operator: *which stations are empty most often?* and *how full is the network, hour by hour?*
+The last DAG, `velib_usage`, **starts by itself** when the formatted day is ready and answers two questions of the
+operator: *which stations are empty most often?* and *how full is the network, hour by hour?* This is
+**data-aware scheduling**: with **`schedule=[STATUS_FORMATTED]`** there is no clock, and the DAG runs after each
+asset event of `velib_status_formatted`. Several assets: `schedule=(asset_a & asset_b)` waits for both, `|` for
+either. `velib_formatted` is the **producer** of the asset and `velib_usage` its **consumer**; the usage tasks also
+have `outlets=[VELIB_USAGE]`, so the next consumer (a dashboard, an export) could start from them.
 
-**New words.**
-- **Data-aware scheduling:** **`schedule=[STATUS_FORMATTED]`**: no clock. The DAG runs after each asset event of
-  `velib_status_formatted`. Several assets: `schedule=(asset_a & asset_b)` waits for both, `|` for either.
-- **`triggering_asset_events`:** the events that started this run, with their `extra`. `pick_day` reads the day
-  the producer wrote: the consumer needs no param.
-- **Parallel tasks:** two tasks that take the same input and do not depend on each other **run in parallel**.
-- **Producer, consumer:** `velib_formatted` produces the asset, `velib_usage` consumes it. The usage tasks also
-  have `outlets=[VELIB_USAGE]`: the next consumer (a dashboard, an export) could start from them.
+The consumer needs no param: **`triggering_asset_events`** holds the events that started this run, with their
+`extra`, and `pick_day` reads the day the producer wrote. After it, the two usage tasks take the same input and do
+not depend on each other, so as **parallel tasks** they **run in parallel**.
 
-**Do.** `dags/ep5_velib_usage.py`: the DAG and the task `most_often_empty` are written; fill TODO 5.a to 5.d.
+In `dags/ep5_velib_usage.py` the DAG and the task `most_often_empty` are written; fill TODO 5.a to 5.d:
 
 | TODO | What to write |
 |---|---|
@@ -582,14 +610,17 @@ Then:
 3. Read the logs of `most_often_empty` and `occupancy_by_hour`; the tables are also in
    `datalake/usage/velibAnalysis/`.
 
-**You should see.**
+When it worked, you should see this:
 - A new run of `velib_usage` whose run type is **asset triggered**, with `most_often_empty` and
   `occupancy_by_hour` side by side after `pick_day`.
 - `pick_day` logs `started by 1 event(s): [{'day': '20261116', …}]`.
 - `most_often_empty` logs a table of 10 stations (`station_id`, `polls`, `empty_polls`, `empty_pct`), the top one
   first (Q5.2); `occupancy_by_hour` logs **24** rows, hours 0 to 23 in Paris time (Q5.3).
 - http://localhost:8080/assets shows the producer and the consumer of `velib_status_formatted`.
-- `ls datalake/usage/velibAnalysis/*/20261116/` → one `part-0.snappy.parquet` per table.
+- One `part-0.snappy.parquet` per table:
+  ```bash
+  ls datalake/usage/velibAnalysis/*/20261116/
+  ```
 
 ```bash
 python3 check.py 5        # 5.1 asset schedule, DAG on · 5.2 tasks · 5.3a–d asset-triggered run, both tables
@@ -617,8 +648,11 @@ occupancy_by_hour(day)
 
 <details><summary>Episode 4 does not work and you are stuck?</summary>
 
-`python3 catchup.py 5` formats the day for you (one marked file, not counted as your work) and posts an asset
+This catch-up formats the day for you (one marked file, not counted as your work) and posts an asset
 event through the REST API: `velib_usage` starts if it is switched on and its `schedule` is written.
+```bash
+python3 catchup.py 5
+```
 </details>
 
 **Q5.1** What starts `velib_usage`? (a) a cron schedule (b) the asset event emitted by `publish` of
@@ -637,52 +671,47 @@ event through the REST API: `velib_usage` starts if it is switched on and its `s
 
 No new file: you change and re-run the DAGs you wrote.
 
-**New words.**
-- **Idempotent** (safe to re-run): running a task twice leaves the same result as running it once. Here each
-  output file has a **fixed name** derived from its input, so a second run **overwrites** the same files.
-- **Clear:** in the Grid, *Clear* a run or a task to run it again.
-- **Cron schedule:** `schedule="*/5 * * * *"` = every 5 minutes. With `catchup=False` Airflow does not create the
-  runs of the past since `start_date`.
-
 ### Step 6.1 · Run it again, safely
 
-**Goal.** Prove that a retry or a re-run of a day leaves the lake as it was, because you will often re-run a day.
+You will often re-run a day, so we prove that a retry or a re-run leaves the lake as it was. A task that does this
+is **idempotent** (safe to re-run): running it twice leaves the same result as running it once. Here each output
+file has a **fixed name** derived from its input, so a second run **overwrites** the same files. To run a run or a
+task again from the UI, you **Clear** it in the Grid.
 
-**Do.** Trigger `velib_formatted` once more for `20261116` (or, in the Grid, select the run → **Clear**). Count the
+Trigger `velib_formatted` once more for `20261116` (or, in the Grid, select the run → **Clear**). Count the
 files: `ls datalake/formatted/velib/StationStatus/20261116 | wc -l`.
 
-**You should see.** Still **292** files after the third run: nothing was duplicated.
+You should see still **292** files after the third run: nothing was duplicated.
 
 ### Step 6.2 · A second day, with no code change
 
-**Goal.** Run the same pipeline on another day just by changing the param, and let the consumer follow.
+The same pipeline runs on another day just by changing the param, and the consumer follows. Trigger
+`velib_formatted` with `day` = `20261117` in the form.
 
-**Do.** Trigger `velib_formatted` with `day` = `20261117` in the form.
-
-**You should see.** `publish`: `'day': '20261117', 'files': 278, 'rows': 55600`; then `velib_usage` runs by itself
+You should see in `publish`: `'day': '20261117', 'files': 278, 'rows': 55600`; then `velib_usage` runs by itself
 (asset triggered) for `20261117` (the event carries the day): its top station is Q6.2.
 
 ### Step 6.3 · A schedule
 
-**Goal.** Turn the raw DAG into a collector that builds a time series by itself.
+Now the raw DAG becomes a collector that builds a time series by itself, with a **cron schedule**:
+`schedule="*/5 * * * *"` = every 5 minutes. With `catchup=False` Airflow does not create the runs of the past
+since `start_date`.
 
-**Do.** In `dags/ep3_velib_raw.py` set `schedule="*/5 * * * *"`, keep the DAG on, and let it run while you work.
+In `dags/ep3_velib_raw.py` set `schedule="*/5 * * * *"`, keep the DAG on, and let it run while you work.
 
-**You should see.** In the Grid of `velib_raw`, a new **scheduled** run every 5 minutes; after 10 minutes, two
+You should see in the Grid of `velib_raw` a new **scheduled** run every 5 minutes; after 10 minutes, two
 more `station_status_<HHMMSS>.json` files in today's raw folder: a **time series** of polls, the material of the
 usage layer.
 
 ### Step 6.4 · Test without the UI (not checked)
 
-**Goal.** Check and run a DAG from the terminal while you write it.
-
-**Do.**
+While you write a DAG, you can check and run it from the terminal:
 ```bash
 docker compose exec airflow-worker airflow dags list-import-errors     # empty = every file parses
 docker compose exec airflow-worker airflow dags test hello_velib       # runs the whole DAG in one process
 ```
 
-**You should see.** `list-import-errors` prints no error; `dags test` prints the logs of the three tasks as they
+You should see that `list-import-errors` prints no error, and `dags test` prints the logs of the three tasks as they
 run. It is a real run: it shows in the Grid and gets a logical date (= the moment of the test), like a run
 from the trigger form; a run started without one (REST API, `airflow dags trigger`) has none. On `velib_formatted` it emits the asset event, so `velib_usage` starts too.
 
@@ -706,8 +735,17 @@ case?
 ---
 
 ## When you are done
-- `python3 check.py` → your overall progress. Keep `dags/` and `my_answers.py`: they are your work.
-- `docker compose down` stops the stack (the database and the lake stay); `docker compose down -v` also deletes
-  the database. Delete `datalake/` by hand if you need the space.
+- Your overall progress (keep `dags/` and `my_answers.py`: they are your work):
+  ```bash
+  python3 check.py
+  ```
+- Stop the stack (the database and the lake stay):
+  ```bash
+  docker compose down
+  ```
+  Or also delete the database (delete `datalake/` by hand if you need the space):
+  ```bash
+  docker compose down -v
+  ```
 - In the project, your DAGs follow the same pattern: raw → formatted → usage, one asset per layer, retries on
   every call to the outside world, small XComs, outputs safe to re-run.

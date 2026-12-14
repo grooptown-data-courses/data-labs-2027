@@ -45,10 +45,18 @@ Offline, `view_db.py` says so and points here: use Way 2 or Way 3.
 
 <details><summary>It does not start</summary>
 
-- Port 4213 already used (another UI still running, another program): `view_db.py` says so and takes the next free port (4214, 4215…); open the address it prints. All 20 ports taken: stop the old `view_db.py` (Ctrl+C in its terminal) or `python ../view_db.py --port 4300`.
+- Port 4213 already used (another UI still running, another program): `view_db.py` says so and takes the next free port (4214, 4215…); open the address it prints. All 20 ports taken: stop the old `view_db.py` (Ctrl+C in its terminal) or choose a port yourself:
+
+  ```bash
+  python ../view_db.py --port 4300
+  ```
 - `No warehouse yet`: run `dbt build` first (step 1.3).
 - The page says *Initialization Error*: you opened the real file read-only with another tool; use `view_db.py`.
-- No browser opens (remote VM): `python ../view_db.py --no-browser`, then open the `http://localhost:…` address it prints yourself.
+- No browser opens (remote VM): start it without a browser, then open the `http://localhost:…` address it prints yourself.
+
+  ```bash
+  python ../view_db.py --no-browser
+  ```
 </details>
 
 ## Way 2: in the terminal, no internet needed
@@ -63,8 +71,12 @@ Same snapshot trick: no lock, nothing to install. `SUMMARIZE <table>` is the fas
 not know: for each column its type, min, max, approximate distinct count, average, quartiles and % of nulls.
 
 The **DuckDB CLI** (command-line client) does the same, if you install it. Take the **same version** as the Python
-package (`python -c "import duckdb; print(duckdb.__version__)"`: 1.5.5) from
+package (1.5.5; the command below prints it) from
 <https://github.com/duckdb/duckdb/releases/tag/v1.5.5> (package managers are often older):
+
+```bash
+python -c "import duckdb; print(duckdb.__version__)"
+```
 
 ```bash
 duckdb -readonly velib.duckdb          # then, at the D prompt:
@@ -74,7 +86,11 @@ FROM fct_station_status LIMIT 10;
 .quit                                  -- close it BEFORE the next dbt build (it holds the file)
 ```
 
-`duckdb -ui velib.duckdb` opens the same web UI from the CLI, on the real file: it locks dbt out until you close it.
+This command opens the same web UI from the CLI, on the real file: it locks dbt out until you close it.
+
+```bash
+duckdb -ui velib.duckdb
+```
 
 ## Way 3: a database tool you already use (VS Code, DBeaver)
 

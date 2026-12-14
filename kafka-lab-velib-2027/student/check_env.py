@@ -175,6 +175,64 @@ def check_docker_memory(compose, cwd, emit, min_gb=None, need=""):
     return killed
 
 
+LAB_PROJECT = "kafka-lab"  # `name:` of docker-compose.yml: the same project from the lab folder or from student/
+
+
+def kafka_container(name):
+    """The container called `name`, whatever Compose project made it: (state, status, project, image) or None.
+
+    Only one container on the laptop can be called "kafka": a broker made from another folder, an older copy of
+    the lab (Compose project kafka-lab-velib-2027) or another stack blocks `docker compose up -d` with
+    'container name "/kafka" is already in use' (#1135). Same function in the Structured Streaming lab check.
+    """
+    try:
+        p = subprocess.run(["docker", "ps", "-a", "--filter", f"name=^{name}$", "--format",
+                            '{{.State}}\t{{.Status}}\t{{.Label "com.docker.compose.project"}}\t{{.Image}}'],
+                           capture_output=True, text=True, timeout=30)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    rows = [r.split("\t") for r in p.stdout.strip().splitlines()] if p.returncode == 0 else []
+    return tuple((rows[0] + ["", "", "", ""])[:4]) if rows else None
+
+
+def kafka_container_advice(name, project, refill="python catchup.py N refills yours"):
+    """(level, what, fix) for the container `name` of the Compose project `project`: OK / WARN / FAIL.
+
+    refill: how the student gets the lab topics back in a new broker volume (the only lab-specific words)."""
+    found = kafka_container(name)
+    if not found:
+        return ("FAIL", f"container {name} does not exist yet",
+                "docker compose up -d   (from the lab folder or from student/: same Compose project "
+                f"{project}; first time: pulls apache/kafka:4.4.0, about 400 MB), Setup step 3")
+    state, status, other, image = found
+    ours = other == project
+    kafka_image = image.startswith("apache/kafka")
+    where = f"Compose project {other}" if other else "no Compose project (docker run)"
+    if state == "running":
+        if ours:
+            return "OK", f"container {name}: {status}", ""
+        return ("WARN" if kafka_image else "FAIL",
+                f"container {name} runs ({image}), but it was made by {where}, not by this lab ({project})",
+                (f"it is an older copy of the broker: it works, but `docker compose down/up` here do not see it. "
+                 f"Once: docker rm -f {name}, then docker compose up -d (its old topics stay in its own volume; "
+                 f"{refill})") if kafka_image else
+                (f"another stack holds the name {name}: docker stop {name} && docker rename {name} {name}-other "
+                 f"(nothing deleted), then docker compose up -d"))
+    if ours:
+        return ("FAIL", f"container {name} exists but is stopped ({status})",
+                f"docker start {name}   (or docker compose up -d; your topics are kept)")
+    return ("FAIL", f"a stopped container {name} made by {where} ({image}) blocks the name: docker compose up -d "
+                    f"would fail with 'container name \"/{name}\" is already in use'",
+            (f"docker rm {name}   (the stopped old broker only; its volume and topics stay), then docker compose up -d"
+             if kafka_image else
+             f"docker rename {name} {name}-other   (nothing deleted), then docker compose up -d"))
+
+
+def broker_container_line(name):
+    level, what, fix = kafka_container_advice(name, os.environ.get("COMPOSE_PROJECT_NAME") or LAB_PROJECT)
+    emit(level, what, fix)
+
+
 print(f"{B}Kafka lab: setup check{E}")
 # 1. Python
 v = sys.version_info
@@ -211,8 +269,7 @@ if shutil.which("docker"):
         killed = check_docker_memory(["docker", "compose"], HERE.parent, emit, min_gb=2,
                                      need="the broker needs about 1 GB")
         if status or not killed:
-            line(bool(status), f"container {container}: {status}" if status else f"container {container} is not running",
-                 "docker compose up -d   (from this folder; first time: pulls apache/kafka:4.4.0, about 400 MB), Setup step 3")
+            broker_container_line(container)
 else:
     line(False, "docker command not found", "install Docker Desktop (or Docker Engine + Compose), Setup prerequisites")
 

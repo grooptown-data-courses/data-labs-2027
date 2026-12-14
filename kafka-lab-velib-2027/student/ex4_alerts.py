@@ -3,6 +3,7 @@ and append it to alerts.txt.
 
     python ex4_alerts.py
 Your part: the TODO 4.x lines. Check: python check.py 4
+Stuck on a TODO? README.md, under the exercise: Hint 1 (where to look), then Hint 2 (the shape of the code).
 """
 import json
 

@@ -18,6 +18,11 @@ How it works
     requests into student/my_queries.es still works (fallback). The checker runs them and compares the
     result (hit count, first ids, aggregation values) with the reference values of
     student/checkpoints.json, computed on the lab dataset.
+  * Old state (#1121, #1122): lab indices, index templates, ingest pipelines or the Kibana dashboard made
+    or last changed BEFORE this copy of the lab (oldest date of files you never edit, e.g.
+    student/checkpoints.json; LAB_START=<epoch seconds> replaces it) print '⚠ STATE FROM AN EARLIER RUN',
+    and a Console export saved before it prints '⚠ OLD EXPORT': both mean a 100% may not be your work.
+    Fresh start: SETUP.md, 'Start again from zero'.
   * Written questions (predict, why, compare) are not machine-checked: their answers are in
     student/ANSWERS.md (open them only after you tried).
   * Episode 3: the pipeline is checked in three steps with _simulate on two test records (nothing is
@@ -211,7 +216,7 @@ def pick_queries(explicit: str | None, now: float | None = None) -> tuple[Path, 
                                  "student/console_start.txt, write your requests, then Export requests."]
     best = max(cands, key=lambda p: p.stat().st_mtime)
     age = now - best.stat().st_mtime
-    saved = time.strftime("%H:%M", time.localtime(best.stat().st_mtime))
+    saved = time.strftime("%H:%M" if (now - best.stat().st_mtime) < 20 * 3600 else "%Y-%m-%d %H:%M", time.localtime(best.stat().st_mtime))
     if best == QUERIES:
         has_req = any(sections(QUERIES).values())
         head = f"Your requests: student/my_queries.es (saved {saved}, {ago(age)})"
@@ -222,10 +227,107 @@ def pick_queries(explicit: str | None, now: float | None = None) -> tuple[Path, 
                      "console_export.txt from your Downloads folder (no copy-paste)")
         return QUERIES, [head] + notes
     lines = [f"Your requests: {best} (Kibana Console export, saved {saved}, {ago(age)})"]
-    if age > STALE_HOURS * 3600:
+    start = lab_start()
+    if start and best.stat().st_mtime < start:
+        lines.append(f"  ⚠ OLD EXPORT: this file was saved before your copy of the lab ({stamp(start)}): it comes from "
+                     "an earlier run or another person. The query checks below are NOT about your work. Move it out "
+                     "of Downloads (SETUP.md, 'Start again from zero'), then Export requests again.")
+    elif age > STALE_HOURS * 3600:
         lines.append(f"  ⚠ this export is more than {STALE_HOURS} h old: click Export requests in the Console "
                      "again, then run the checker (it reads the newest file)")
     return best, lines + notes
+
+
+# Files of the lab that a student never edits: their oldest date = when this copy of the lab was made
+# (git clone / copy). A zip keeps its archive dates (older), so then nothing is flagged.
+LAB_MARKERS = ("student/checkpoints.json", "student/console_start.txt", "student/labenv.py", "student/catchup.py",
+               "student/ANSWERS.md", "student/LAB.md", "SETUP.md", "README.md")
+
+
+def lab_start() -> float | None:
+    """When this copy of the lab was made (oldest mtime of the marker files); LAB_START=<epoch s> replaces it."""
+    env = os.environ.get("LAB_START")
+    if env:
+        try:
+            return float(env)
+        except ValueError:
+            return None
+    times = []
+    for rel in LAB_MARKERS:
+        try:
+            times.append((LAB / rel).stat().st_mtime)
+        except OSError:
+            continue
+    return min(times) if times else None
+
+
+def stamp(t: float) -> str:
+    return time.strftime("%Y-%m-%d %H:%M", time.localtime(t))
+
+
+def _millis(v) -> float | None:
+    try:
+        return int(v) / 1000
+    except (TypeError, ValueError):
+        return None
+
+
+def _iso(v) -> float | None:
+    """Kibana saved-object date ('2026-12-13T10:00:00.000Z') -> epoch seconds."""
+    try:
+        return dt.datetime.fromisoformat(str(v).replace("Z", "+00:00")).timestamp()
+    except ValueError:
+        return None
+
+
+def earlier_state(c: Cluster, start: float | None) -> list[str]:
+    """Lab objects made BEFORE this copy of the lab: a volume kept from an earlier run (Thibaut 2026-12-13).
+    velib-* indices (creation date), velib-* index templates and ingest pipelines (last change, ES 9.5 keys
+    modified_date_millis / created_date_millis) and the Kibana dashboard velib-network-dashboard (updated_at; #1122).
+    An object changed during this copy of the lab is the student's work, so it is never flagged."""
+    if not start:
+        return []
+    old = []   # (date, kind, name)
+    st, r = c.get("_cat/indices/velib-*?format=json&h=index,creation.date&expand_wildcards=all")
+    if st == 200 and isinstance(r, list):
+        for row in r:
+            created = _millis(row.get("creation.date"))
+            if created is not None and created < start:
+                name = re.sub(r"^\.ds-(.+?)-\d{4}\.\d{2}\.\d{2}-\d+$", r"\1 (data stream)", row.get("index", "?"))
+                old.append((created, "index(es)", name))
+    st, r = c.get("_index_template/velib-*")
+    if st == 200 and isinstance(r, dict):
+        for t in r.get("index_templates", []):
+            body = t.get("index_template", {})
+            when = _millis(body.get("modified_date_millis", body.get("created_date_millis")))
+            if when is not None and when < start:
+                old.append((when, "index template(s)", f"{t.get('name', '?')} (template)"))
+    st, r = c.get("_ingest/pipeline/velib-*")
+    if st == 200 and isinstance(r, dict):
+        for name, body in r.items():
+            when = _millis(body.get("modified_date_millis", body.get("created_date_millis"))) \
+                if isinstance(body, dict) else None
+            if when is not None and when < start:
+                old.append((when, "ingest pipeline(s)", f"{name} (pipeline)"))
+    st, d = c.get("api/saved_objects/dashboard/velib-network-dashboard", kibana=True)   # Kibana down = (0, …)
+    if st == 200 and isinstance(d, dict):
+        when = _iso(d.get("updated_at") or d.get("created_at"))
+        if when is not None and when < start:
+            old.append((when, "Kibana dashboard(s)", "velib-network-dashboard (dashboard)"))
+    if not old:
+        return []
+    old.sort()
+    counts = []
+    for kind in ("index(es)", "index template(s)", "ingest pipeline(s)", "Kibana dashboard(s)"):
+        n = sum(1 for _, k, _ in old if k == kind)
+        if n:
+            counts.append(f"{n} lab {kind}" if not counts else f"{n} {kind}")
+    names = ", ".join(sorted({n for _, _, n in old}))
+    return [f"⚠ STATE FROM AN EARLIER RUN: {', '.join(counts)} were made before your copy of the lab "
+            f"({stamp(start)}): {names}; oldest {stamp(old[0][0])}.",
+            "  The ✓ of the steps that read the cluster may come from that run, not from your work.",
+            "  Start again from zero: SETUP.md, 'Start again from zero' (docker compose down -v, move the old "
+            "console_export*.txt out of Downloads, up -d)."]
 
 
 def is_read_only(method: str, path: str) -> bool:
@@ -1175,9 +1277,13 @@ def main() -> int:
               "cd compose && docker compose up -d (1-2 min), then python tools/check_env.py.")
         return 2
     cps = json.loads(CHECKPOINTS.read_text(encoding="utf-8")) if CHECKPOINTS.exists() else {}
+    old_state = earlier_state(c, lab_start())
+    if old_state:
+        print("\n".join(old_state))
     qpath, qlines = pick_queries(a.queries)
     if any(s in QUERY_STEPS for e in eps for s in ORDER[e]):
         print("\n".join(qlines))
+    old_export = any("OLD EXPORT" in x for x in qlines) and any(s in QUERY_STEPS for e in eps for s in ORDER[e])
     secs = sections(qpath)
     tot = [0, 0, 0, 0]
     for ep in eps:
@@ -1187,7 +1293,12 @@ def main() -> int:
         print()
         progress("Advanced lab" if adv else "Lab", tot[3], tot[0], tot[1], tot[2],
                  "the whole advanced lab is right" if adv else "the whole lab is right")
-    kb = c.s["kibana_url"].replace("127.0.0.1", "localhost")
+    if old_state or old_export:
+        print("⚠ Careful: " + " and ".join(x for x in (
+            "the cluster holds state from an earlier run" if old_state else "",
+            "your requests come from an export saved before your copy of the lab" if old_export else "") if x)
+              + ": the % above may not be your work (SETUP.md, 'Start again from zero').")
+    kb =c.s["kibana_url"].replace("127.0.0.1", "localhost")
     print(f"Kibana Dev Tools: {kb}/app/dev_tools#/console")
     return 0
 
