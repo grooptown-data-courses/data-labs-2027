@@ -56,9 +56,9 @@ Every script prints `[OK]` when your value matches the reference, `[!!]` when it
 >   ```
 > - **Not READY before the session?** Reply to the e-mail with the output of `check_setup.py`. In class, a laptop that is still not READY works with a neighbour (two per laptop at most).
 > - **Your laptop cannot run Docker?** Open the repository in **GitHub Codespaces** (*Code > Codespaces* on its GitHub page) before the session: the build runs on GitHub's network; same commands, same `READY`.
-> - **You have not had Spark yet** (it comes on 03/02): before 22/01, read "Spark in 10 lines for this lab" below (3 min). Parts 0, 1 and 5 use no Spark at all.
+> - **If Spark is new to you, or far away**: before 22/01, read "Spark in 10 lines for this lab" below (3 min). Parts 0, 1 and 5 use no Spark at all.
 > - Windows: run everything from the Ubuntu (WSL 2) terminal, with Docker Desktop on the WSL 2 backend.
-> - Questions: `[CHANNEL: Thibaut fills in]`. Nothing of this lab touches a cloud account.
+> - Questions: reply to the install e-mail. Nothing of this lab touches a cloud account.
 
 > **Keep your lakehouse for 22/01 (Telecom).**
 > 1. At the end of 04/01, before you close your laptop, in the `lakehouse-lab-2027` folder, on your laptop (not inside the container). This keeps your tables:
@@ -90,6 +90,29 @@ Every script prints `[OK]` when your value matches the reference, `[!!]` when it
 >    ```
 >    Do it **before** 22/01: the first build downloads about 1.5 GB. Or open the lab in GitHub Codespaces (same steps).
 
+> **Rodez 2027: what to do (Mon 11/01, 10:45–12:00, in pairs).** **Parts 0 and 1, then Part 2 up to step 2.5.** Nothing is graded.
+> - **Get the lab at home, before Mon 11/01.** The install e-mail gives the commands; the first build downloads about 1.5 GB, so do it on your home network. On the school's Linux VM everything is already there.
+> - **In class, on your laptop**, in the `lakehouse-lab-2027` folder, start the lab and check it (it must end with `READY`), then open a shell inside the container:
+>   ```bash
+>   docker compose up -d
+>   python3 tools/check_setup.py
+>   docker compose exec lab bash
+>   ```
+> - **Part 0** (5 min): run it, read the output, answer Q0.1 and Q0.2 in one sentence each.
+> - **Part 1** (20 min): the three TODOs 1.3, 1.4 and 1.6, and the drawing of the chain from the catalog to the Parquet files. Stop at `Part 1: 100% right`. Keep Q1.5–Q1.7 for home.
+> - **"Spark in 10 lines for this lab"** (5 min): we read it together, before Part 2. You do not need to know Spark: the course starts at 13:30.
+> - **Part 2, steps 2.1 to 2.5** (20 min): the accident, time travel, the rollback, then the right overwrite. **Stop at TODO 2.6**: your last line is then `Part 2: 62% right · ✗ not done yet: fill TODO 2.6, 2.7`, and that is the goal for today. Each new run asks to put the lake back at the start of Part 2: press Enter, your code is not touched.
+> - **Skip today:** TODO 2.6 and 2.7, Parts 3 to 7. They are optional, at home, with the answers in `ANSWERS.md`.
+> - **Late, or the tables are lost?** Inside the container, this line puts the lake at the start of Part 2 (about 30 s):
+>   ```bash
+>   python catchup.py 2
+>   ```
+> - **At noon**, leave the container and stop the lab. It frees the memory for the labs of the afternoon and of Tuesday, and keeps your tables. Never type `docker compose down`: the catalog would forget them.
+>   ```bash
+>   exit
+>   docker compose stop
+>   ```
+
 **Lost or broken table?** Run the catch-up with the number N of the part you want to start: it resets the lake and replays everything up to the start of Part N (about 20 s). For example, to start Part 3:
 ```bash
 python catchup.py 3
@@ -99,7 +122,8 @@ python catchup.py 3
 ```bash
 docker compose stop
 docker compose start
-``` (A production catalog stores this in a database.)
+```
+(A production catalog stores this list in a database.)
 
 ---
 
@@ -161,7 +185,7 @@ Three things to remember:
 - **Lazy until an action.** `sql()`/`where()` only describe the work; `show()`, `first()`, `collect()`, `count()` and writes run it. This is why Part 2.5 calls `.localCheckpoint()` (computes the rows once) before writing them back over the table they were read from.
 - **Writing a DataFrame to Iceberg** uses the "V2" writer: `df.writeTo("fmt.some_table").append()`, `.overwrite(<condition>)`, `.createOrReplace()`. You will use one of them in TODO 2.5.
 
-The Spark UI (http://localhost:18940) shows the jobs and stages while a script runs. The full Spark course comes later (Telecom: 03/02).
+The Spark UI (http://localhost:18940) shows the jobs and stages while a script runs. You do not need more Spark than this for the lab.
 
 ---
 
@@ -366,14 +390,15 @@ We store the same 1.1 million rows three ways on the object store, as CSV, as on
 
 Three mechanisms explain the differences. Parquet is a **columnar format**: it stores each column apart, so a query reads only the columns it uses. Inside a Parquet file, **row group statistics** give the min / max of each column per block of rows, and a block whose range cannot match the filter is skipped. Iceberg adds **partition and file pruning**: the manifests (Part 1) give the partition and the column bounds of every file, so whole files are skipped before any data is read. Times are a **median of 3**: each query runs three times on a fresh connection (no cache), and the middle time is kept.
 
-**5.0. Before running anything, fill in this table with your predictions:**
+**5.0. Before running anything, fill in this table with your predictions** (one number per cell, a guess is enough):
 
 | Query | CSV | Parquet | Iceberg |
 |---|---|---|---|
+| *Example of a filled line, invented numbers for another table: size (MB)* | *400* | *390* | *395* |
 | Size on the object store (MB) | | | |
 | Q1, all rows, 2 columns: MB downloaded | | | |
 | Q2, one day and one station: MB downloaded | | | |
-| Fastest for Q2 (rank 1–3) | | | |
+| Fastest for Q2: rank, 1 = fastest, 3 = slowest (e.g. *1 · 3 · 2*) | | | |
 
 Then run Part 5 (re-runnable, 1–2 min; it offers the catch-up to Part 5 when the lake is not at its start):
 ```bash

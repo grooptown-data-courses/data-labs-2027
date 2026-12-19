@@ -21,7 +21,7 @@ producer = lab.Producer(lab.BASE)
 consumer.subscribe(["velib-stations"])
 progress = lab.Progress(consumer, "polls read")
 
-last = {}            # station_id -> free docks at its previous poll
+last = {}            # station_id -> free docks at its previous poll, e.g. {"101": 12, "102": 0} (starts empty)
 events = 0
 try:
     while True:

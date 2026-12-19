@@ -399,12 +399,24 @@ spark.sql("SELECT day, COUNT(*) AS stations, SUM(polls) AS polls FROM station_da
 Then write, in SQL only:
 - **Q14.** The stations that were empty more than 15% of the time on **both** days, with their name and both percentages (5 rows). Hint: join the table with itself on `station_id`, with `d2.day = d1.day + 1` (a *self-join*: the same table under two names, `d1` and `d2`, to put two days of one station side by side).
   → `Q14` in `my_answers.py`: *a whole number, digits only, no quotes, e.g. 1234*
-- **Q15.** The emptiest hour of each day, from `OccupancyByHour`. This folder has no `day` column, so you need a trick to know which day folder a row comes from: look up `input_file_name()`, a Spark SQL function that gives the path of the file each row was read from. Use a *window function* (`RANK() OVER (PARTITION BY … ORDER BY …)`), which ranks rows inside each group without collapsing them, unlike `GROUP BY`.
+- **Q15.** The emptiest hour of each day, from `OccupancyByHour`. This folder has no `day` column, so you need a trick to know which day folder a row comes from: look up `input_file_name()`, a Spark SQL function that gives the path of the file each row was read from. If you cut the day out with a regular expression, write `[0-9]`, not `\d`: Spark SQL drops the backslash and the pattern finds nothing, without an error. Use a *window function* (`RANK() OVER (PARTITION BY … ORDER BY …)`), which ranks rows inside each group without collapsing them, unlike `GROUP BY`.
   → `Q15` in `my_answers.py`: *the hour as a whole number from 0 to 23, no quotes, e.g. 14 for 14:00-14:59*
+- **Q15b.** The dashboard tile has room for **one** hour per day, so now keep exactly one row per day: the emptiest hour and, when two hours tie, the **earliest** one. `RANK` gives tied rows the same rank, so it can return several rows for a day. `ROW_NUMBER()`, another window function, numbers the rows of each group 1, 2, 3… and never gives the same number twice. Change your Q15 query, and write the tie rule in it. Which hour do you keep for 2026-11-17?
+  → `Q15b` in `my_answers.py`: *the hour as a whole number from 0 to 23, no quotes, e.g. 14 for 14:00-14:59*
+
+  <details><summary>Hint 1</summary>
+
+  The order of tied rows is not guaranteed unless you say it: the `ORDER BY` inside `OVER (…)` accepts several columns. See [window functions in Spark SQL](https://spark.apache.org/docs/4.3.0/sql-ref-syntax-qry-select-window.html).
+  </details>
+
+  <details><summary>Hint 2</summary>
+
+  `ROW_NUMBER() OVER (PARTITION BY ___ ORDER BY empty_pct DESC, ___)`, then keep the rows numbered 1.
+  </details>
 - **Q16.** The stations unknown to the reference file, per day. Who should you tell about them in a real company, and why is a LEFT join right in the job?
   → `Q16` in `my_answers.py`: *a whole number, digits only, no quotes, e.g. 1234*
 
-You should see the first query print 2 rows: `2026-11-16 | 199 | 57101` and `2026-11-17 | 196 | 53111`. Q14 returns **5 rows**; Q15 returns one row per day, or more when two hours tie; Q16 returns a few rows per day.
+You should see the first query print 2 rows: `2026-11-16 | 199 | 57101` and `2026-11-17 | 196 | 53111`. Q14 returns **5 rows**; Q15 returns one row per day, or more when two hours tie; Q15b returns exactly **2 rows**, one per day; Q16 returns a few rows per day.
 
 ### 2.4 Plug it into your DAG (10 min, finish at home)
 

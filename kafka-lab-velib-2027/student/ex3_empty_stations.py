@@ -28,7 +28,7 @@ def usable(e):
     return True
 
 
-was_empty = {}       # station_id -> True/False at its previous USABLE poll
+was_empty = {}       # station_id -> True/False at its previous USABLE poll, e.g. {"101": False, "102": True} (starts empty)
 counts = {"BECAME_EMPTY": 0, "NO_LONGER_EMPTY": 0}
 try:
     while True:

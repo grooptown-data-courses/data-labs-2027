@@ -73,6 +73,7 @@ Keyspace `velib` has RF (replication factor) = 3. Fill this table **before** tes
 
 | Nodes down | read `ONE` | read `QUORUM` | read `ALL` | write `QUORUM` |
 |---|---|---|---|---|
+| *example, another keyspace with RF = 1: the only node that holds the row is down* | *✘* | *✘* | *✘* | *✘* |
 | 0 | | | | |
 | 1 (`docker stop cassdemo-n3`) | | | | |
 | 2 (`docker stop cassdemo-n2` too) | | | | |

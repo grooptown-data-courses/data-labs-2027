@@ -7,8 +7,11 @@ Everything runs in Docker on your machine; nothing touches a cloud account.
 
 **Telecom Paris 2027:** Parts 0–5 recommended, Part 6 to read (5 min), Part 7 optional; nothing is graded and there is no deadline.
 
-**Set it up at home, before the first session** (Telecom Paris: before Mon 04/01; the e-mail sent two days before
-gives the commands). The first build downloads about 1.5 GB: use your home network, not the school Wi-Fi.
+**Rodez 2027:** Parts 0 and 1, then Part 2 up to step 2.5, in class on Mon 11/01 (box "Rodez 2027: what to do" of
+`student/LAB.md`); the rest is optional, at home.
+
+**Set it up at home, before the first session** (Telecom Paris: before Mon 04/01; Rodez: before Mon 11/01; the install
+e-mail gives the commands). The first build downloads about 1.5 GB: use your home network, not the school Wi-Fi.
 
 Quick start (from this folder; Windows: in the Ubuntu WSL 2 terminal):
 

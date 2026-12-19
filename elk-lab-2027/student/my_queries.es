@@ -13,9 +13,12 @@
 
 ### 2.1a  match "republique" on name.std
 
-# example of a filled section (replace it with your own request):
+# example of a filled section (another request, complete: the request line, then the whole JSON body, without the "# "):
 # GET velib-stations/_search
-# { "query": { "match": { "name.std": "..." } } }
+# {
+#   "size": 3,
+#   "query": { "match_all": {} }
+# }
 
 
 ### 2.1b  match "republique" on name

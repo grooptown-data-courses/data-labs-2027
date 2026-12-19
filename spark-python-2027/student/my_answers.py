@@ -100,6 +100,9 @@ ANSWERS = {
     # Q15  The emptiest hour (0-23) of 2026-11-16
     #      → the hour as a whole number from 0 to 23, no quotes, e.g. 14 for 14:00-14:59
     "Q15": None,
+    # Q15b One row per day, the earliest hour on a tie: the hour (0-23) you keep for 2026-11-17
+    #      → the hour as a whole number from 0 to 23, no quotes, e.g. 14 for 14:00-14:59
+    "Q15b": None,
     # Q16  Stations unknown to the reference file, per day
     #      → a whole number, digits only, no quotes, e.g. 1234
     "Q16": None,

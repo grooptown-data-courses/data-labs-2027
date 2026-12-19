@@ -33,6 +33,8 @@ models:
 #           - {station_id: 1, capacity: 10}
 #     expect:
 #       rows:
+#         # format of a reject_reason: one of the accepted_values above, in quotes, or the YAML word for "no value".
+#         # A filled row of another model would be: {trip_id: 7, minutes: 3000, reject_reason: 'too_long'}
 #         - {station_id: 1, bikes: 5,  reject_reason: ____}     # blank 2: the valid row (YAML for SQL NULL)
 #         - {station_id: 1, bikes: -1, reject_reason: ____}     # blank 3
 #         - {station_id: 1, bikes: 12, reject_reason: ____}     # blank 4

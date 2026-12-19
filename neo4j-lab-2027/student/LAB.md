@@ -123,6 +123,7 @@ Draw (on paper, or on https://arrows.app) a graph model that answers the four qu
 
 | Decision | Your answer | Why |
 |---|---|---|
+| *Example: where does `card_terminal` go?* | *a property of the node `(:Station)`, true / false* | *it describes one station; no question of the story starts from it or travels through it* |
 | 1.1 What becomes a **node** label? | | |
 | 1.2 Is a trip a **node** `(:Trip)` or a **relationship** `-[:TRIP]->`? Give one advantage of each. | | |
 | 1.3 Where do `started_at`, `bike_type` go? | | |

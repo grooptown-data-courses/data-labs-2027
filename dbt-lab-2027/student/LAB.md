@@ -987,6 +987,7 @@ and a `data_type` to **every** column of the table: `station_id: bigint` (also a
 `constraints: [{type: not_null}]`, a *constraint* being a rule the warehouse enforces on a contracted column),
 `capacity: integer`, and the 4 columns not listed yet in the YAML:
 `station_code: varchar`, `station_name: varchar`, `lat: double`, `lon: double` (a contract with a missing column fails).
+A contract uses the type names of the warehouse: on BigQuery, write `string` instead of `varchar` and `float64` instead of `double`.
 Build it; it must pass:
 
 ```bash

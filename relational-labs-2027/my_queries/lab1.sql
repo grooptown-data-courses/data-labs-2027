@@ -6,6 +6,12 @@
 -- Tip: select `ename` (and what the question asks) so that the check is complete.
 -- You can also run this file in psql:  \i /labs/my_queries/lab1.sql
 
+-- What a filled section looks like (another question, not one of yours; without the first "--" of each line):
+--   -- 2.99 Employees hired in 1981, with their department
+--   SELECT ename, hiredate, deptno
+--   FROM emp
+--   WHERE hiredate >= DATE '1981-01-01' AND hiredate < DATE '1982-01-01';
+
 -- 2.2 Employees whose commission is greater than their salary
 
 
@@ -68,6 +74,11 @@
 -- Paste under each line the statements you ran (they are already applied to your database: do not run
 -- this part again with \i). The teacher's grader replays them on a fresh copy of the lab database.
 -- =====================================================================================================
+
+-- What a filled section looks like (another statement, not one of yours; several statements are fine):
+--   -- 1.99 Add a column birthdate, in the past
+--   ALTER TABLE emp ADD COLUMN birthdate date;
+--   ALTER TABLE emp ADD CONSTRAINT ck_emp_birthdate CHECK (birthdate < CURRENT_DATE);
 
 -- 1.4 Add a column mobile and a CHECK so that a mobile is 06 or 07 followed by 8 digits
 

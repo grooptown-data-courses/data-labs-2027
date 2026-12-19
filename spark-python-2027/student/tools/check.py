@@ -43,6 +43,7 @@ KEY = {
                                                   "full outer", "full outer join"], "an INNER join drops unmatched rows"),
     "Q14": (2, "stations > 15% empty both days", 5, "self-join on station_id with d2.day = d1.day + 1"),
     "Q15": (2, "emptiest hour on 2026-11-16", 9, "RANK() OVER (PARTITION BY day ORDER BY empty_pct DESC)"),
+    "Q15b": (2, "one hour kept on 2026-11-17", 20, "ROW_NUMBER() instead of RANK(), and a second column in ORDER BY for the tie"),
     "Q16": (2, "unknown stations per day", 2, "WHERE NOT known_station, GROUP BY day"),
 }
 TITLE = {1: "Spark in Python (answers Q1-Q13)", 2: "Spark in your project (job output + Q14-Q16)"}

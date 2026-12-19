@@ -378,6 +378,7 @@ Create three indexes with names (`{ name: 'bikes' }` etc.): `{num_bikes_availabl
 
 | Index | Plan | keys | docs | In-memory SORT? |
 |---|---|---|---|---|
+| *example: the index of 3.1, with the query of 3.1* | *`FETCH <- IXSCAN`* | *278* | *278* | *no* |
 | bikes | | | | |
 | time | | | | |
 | bikes_time | | | | |

@@ -723,6 +723,10 @@ def c_4_contract():
     want = {"station_id": "bigint", "station_code": "varchar", "station_name": "varchar", "lat": "double",
             "lon": "double", "capacity": "integer"}
     got = {c: (v.get("data_type") or "").lower() for c, v in node["columns"].items()}
+    if TARGET == "bigquery":            # same types, BigQuery names
+        names = {"string": "varchar", "float64": "double", "int64": "bigint"}
+        got = {c: names.get(t, t) for c, t in got.items()}
+        want = {**want, "capacity": "bigint"} if got.get("capacity") == "bigint" else want
     wrong = [f"{c}: {t}" for c, t in want.items() if got.get(c) != t]
     if wrong:
         raise Fail("data_type missing or different: " + ", ".join(wrong))
