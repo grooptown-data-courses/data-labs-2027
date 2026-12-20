@@ -86,7 +86,7 @@ CHECKS = [
     (4, "Q4.2", "PushedFilters", ("answer", "Q4.2"), False, "deck slide 30 \"Reading a plan\" ('done in the reader')"),
     (4, "Q4.3", "a filter on date", ("answer", "Q4.3"), False, "deck slide 32 \"Partitioning on disk\""),
     (4, "Q4.4", "tasks reading the Parquet files", ("answer", "Q4.4"), False, "the script prints the partitions of the Parquet read; deck slide 31 \"Partitions\": 1 partition = 1 task"),
-    (4, "Q4.5", "what the cache gives in Q4", ("answer", "Q4.5"), False, "compare 'with cache' with the 2nd run; deck slide 34 \"cache() when it pays\""),
+    (4, "Q4.5", "what the cache gives on the small query", ("answer", "Q4.5"), False, "compare 'with cache' with 'no cache, after', not with the 1st run; deck slide 34 \"cache() when it pays\""),
     (4, "Q4.6 ★", "why the cache pays in Q5", ("answer", "Q4.6"), True, "Jobs tab: how many jobs scan the JSON files in each round?"),
     (5, "Q5.1 ★", "JSON vs Parquet", ("answer", "Q5.1"), True, "time both on the same rows; deck slide 32 \"Partitioning on disk\" (Parquet is columnar)"),
     (5, "Q5.2 ★", "UDF node in the plan", ("answer", "Q5.2"), True, "with_udf.explain(): the node with 'Python' in its name; deck slide 41 \"Common pitfalls\""),

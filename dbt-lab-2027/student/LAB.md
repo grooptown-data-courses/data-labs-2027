@@ -139,6 +139,14 @@ python check_env.py
 
 You should see one line per check and a last line that starts with **`READY`** (`READY (0 warning(s)). Next: cd velib_dbt, then dbt debug.`). A `FAIL` line names what to fix; the last line is then `NOT READY`.
 
+**At home, a few days before the lab**, also open the DuckDB UI once, the web page you use in step 1.6 to look at your
+tables: its first start downloads about 100 MB, too slow for a whole class on one Wi-Fi.
+```bash
+python view_db.py --first-start
+```
+You should see `READY` in the terminal and, in your browser, a small demo table `it_works` on the left. Stop it with
+Ctrl+C.
+
 ### 0.4 Profile: where dbt connects
 
 dbt must know which warehouse to use (here the DuckDB file `velib.duckdb`), but connection details do not belong in
@@ -1025,7 +1033,9 @@ python ../check.py 4
 
 ---
 
-## Exit ticket (5 min, on paper or in the form given by the teacher)
+## Exit ticket (5 min, on the shared board)
+
+The teacher shows the link of the board. Write your answers there, alone and without your name.
 
 *Not checked by `check.py`: these are your own words, for the teacher. Run the checker one last time and
 note your overall %:*

@@ -40,7 +40,7 @@ Slide numbers = full course deck `pyspark-intro-2027.pptx`; in another version f
 3. the second `show()` (after `explode`);
 4. and 5. `busy.count()`: with Adaptive Query Execution the stage before the shuffle runs as its own job, then the final count (one stage shows as *skipped*).
 
-`printSchema()` and `filter()` run no job: the first only prints the plan's schema, the second is a transformation. The UI names the jobs after Spark's internals (`showString at NativeMethodAccessorImpl.java:0`), not after your Python lines: match them by order.
+`printSchema()` and `filter()` run no job: the first only prints the plan's schema, the second is a transformation. The UI names the jobs after Spark's internals (`json at <unknown>:0`, `showString at <unknown>:0`, `$anonfun$withThreadLocalCaptured$1 at <unknown>:0` for `count()`), not after your Python lines: match them by order.
 </details>
 
 ## Part 1: raw → fmt
@@ -489,16 +489,18 @@ record("3.6", truck_time)                                          # 04:30: 69 j
 **2.** The fmt table has 2 Parquet files (one per date), so the read has 2 partitions (the script prints `partitions of the Parquet read: 2`) and the scan stage runs 2 tasks. After the shuffle: at most 8 tasks (`spark.sql.shuffle.partitions` = 8 in `common.py`), fewer if AQE merges small partitions. Course deck slides 12 and 31 "Vocabulary, Partitions".
 </details>
 
-<details><summary>Q4.5: what the cache gives in Q4</summary>
+<details><summary>Q4.5: what the cache gives on the small query</summary>
 <!-- answer: written -->
 
-**d) Little or no gain.** Measured: 1st run ≈ 0.9 s (JVM warm-up, code generation), 2nd run ≈ 0.03 s, cached run ≈ 0.03 s. The data is a few MB that the operating system already keeps in memory, and the 2nd run even reuses the shuffle files of the 1st (one stage *skipped* in the Jobs tab). Cache pays when a DataFrame that is costly to rebuild is reused by several actions and fits in memory (Q4.6). Course deck slide 34 "cache() · when it pays".
+**d) Little or no gain.** Measured on the reference laptop: 1st run ≈ 0.9 s (JVM warm-up, code generation), then medians of 5 runs: no cache, before ≈ 0.19 s, **with cache ≈ 0.12 s, no cache, after ≈ 0.12 s**. Compare the last two: no measurable gain. "Before" is slower only because Java was still warming up; comparing it with the cached runs would credit the cache with a gain that is not its own.
+
+The Storage tab shows 2 partitions, 1289.5 KiB (≈ 1.3 MB) in memory. The cached runs really read it (`InMemoryTableScan` in their plan), but reading 2 small Parquet files that the operating system already keeps in memory costs almost nothing, and the join, the shuffle and the sort are still redone. Cache pays when a DataFrame that is costly to rebuild is reused by several actions and fits in memory (Q4.6). Course deck slide 34 "cache() · when it pays".
 </details>
 
-<details><summary>Q4.6 ★: why the cache pays in Q5</summary>
+<details><summary>Q4.6 ★: why the cache pays for the three questions</summary>
 <!-- answer: written -->
 
-**c)** Without cache, each of the 3 actions re-reads and re-parses the 573 JSON files, explodes them, deduplicates (a shuffle) and joins: 12 jobs per round, each scanning the JSON files. With the cache the three actions read memory (`InMemoryTableScan`): 6 jobs, about 3× faster on the 2nd round (0.8 s → 0.3 s on the reference laptop). If `polls` did not fit in memory, `cache()` (level MEMORY_AND_DISK for a DataFrame) would put the rest on local disk and the gain would shrink.
+**c)** Without cache, each of the 3 actions re-reads and re-parses the 573 JSON files, explodes them, deduplicates (a shuffle) and joins: 12 jobs per round, each scanning the JSON files. With the cache the three actions read memory (`InMemoryTableScan`): 6 jobs, 3 to 4× faster on the 2nd round (0.7–1.0 s → 0.2–0.25 s on the reference laptop). If `polls` did not fit in memory, `cache()` (level MEMORY_AND_DISK for a DataFrame) would put the rest on local disk and the gain would shrink.
 </details>
 
 ## Part 5: stretch ★

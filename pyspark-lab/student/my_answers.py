@@ -141,7 +141,7 @@ ANSWERS = {
     # Q4.4 How many tasks run in the stage that reads the Parquet files?
     #      → a whole number, digits only, no quotes, e.g. 1234
     "Q4.4": None,
-    # Q4.5 Compared with the 2nd run (not the 1st), what does the cache give in Q4?
+    # Q4.5 Compared with the line "no cache, after" (not with the 1st run), what does the cache give?
     #      a) always several times faster   b) always slower   c) cache only works on a cluster
     #      d) little or no gain: small data, already fast to read; cache pays when a DataFrame costly to rebuild is reused
     #      → ONE letter in quotes, e.g. "c"

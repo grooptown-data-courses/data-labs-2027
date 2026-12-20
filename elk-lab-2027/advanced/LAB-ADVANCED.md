@@ -56,18 +56,21 @@ be able to prove the retrieval is good (part B), and the access must be narrow, 
 
 ## Part 0: fast track (35 min)
 
-**The idea of this part.** You do not write the core lab again: one script replays all its solutions (it creates the
-indices, the pipeline and the data stream, loads the data and imports the dashboard; 8 s on the teacher's machine).
-Then you **read** the solution files `solutions/01…06` and answer three questions.
+**The idea of this part.** You do not write the core lab again: the **catch-up** script builds its final state for you
+(it creates the indices, the pipeline and the data stream, loads the data and imports the dashboard). An episode you
+already finished is kept as it is; an unfinished one is replaced by the reference. Run it from the lab root:
 ```bash
-python tools/verify_lab.py          # PASS 01_analysis_mapping … PASS 06_tickets_text, ALL PASSED
+python student/catchup.py 6 --yes
 ```
+You should see a last line that starts with `Ready: you can start Episode 6.` (or `Nothing to do` if your core lab was
+complete). Then you **read** the explained requests of the core lab in `student/ANSWERS.md` and answer three questions.
 
 **0.1 Analyzers for a mixed-language corpus.**
 The Vélib' maintenance tickets, and the questions people type to find them, mix English and French, so we must choose
 how Elasticsearch analyses the text field. An **analyzer** turns a text into tokens: the `standard` one only splits and
 lower-cases (it does **not** stem: `foxes` stays `foxes`), while `english` / `french` also drop stop words and stem
-(`foxes` → `fox`). Read `solutions/06_tickets_text.es`: one field, three analyses (`text`, `text.en`, `text.fr`).
+(`foxes` → `fox`). Read answer `6.1` in
+`student/ANSWERS.md`: one field, three analyses (`text`, `text.en`, `text.fr`).
 
 You should see one design that works whatever the language of the query. Question: **in a corpus mixing English
 and French, which analyzer do you put on the text field?**
@@ -79,7 +82,7 @@ each document before storing it, and the setting **`index.default_pipeline`** na
 through. The load is **idempotent**: loading twice gives the same result (deterministic `_id` + `op_type: create`: a
 duplicate is refused with 409).
 
-Read `solutions/03_pipeline_datastream.es` and this table. We load with the official Python client
+Read answers `3.3` to `3.7` in `student/ANSWERS.md` and this table. We load with the official Python client
 (`helpers.streaming_bulk`) and clean **server-side** (2 400 duplicates refused, 111 600 created); the pipeline is
 tested with `_simulate` before loading.
 
@@ -110,8 +113,8 @@ aggregation's cost?**
 **The idea of this part.** BM25 finds documents that share **words** with the query. A user who types "vélo bloqué à
 la borne" may need a ticket titled "Borne qui ne libère pas le vélo". **Semantic search** compares meanings instead:
 a model turns each text into a vector of numbers (an **embedding**), and close meanings give close vectors. You use
-the 64 synthetic maintenance tickets (39 English, 25 French). `solutions/A1_semantic_hybrid.es` is the reference:
-try first, then compare.
+the 64 synthetic maintenance tickets (39 English, 25 French). The reference requests are in
+`advanced/ANSWERS.md`: try first, then compare.
 
 **A.1 What does the cluster already know?**
 Elasticsearch ships ready-made model definitions, but nothing is running yet. Each one is an **inference endpoint**, a
@@ -312,8 +315,8 @@ team?
 **The idea of this part.** An AI agent (an LLM that calls functions) should not get "the database": it should get a
 few **tools**, each a documented, typed, narrow access path, and a key that only allows what those tools need.
 **Elastic Agent Builder** (Kibana, GA since 9.3) exposes such tools. No LLM is needed: we create tools and call them
-**exactly as an agent would**, directly and over the **Model Context Protocol** (MCP). Requests:
-`solutions/C_agent_builder.es`. Lines starting with `kbn:` go to Kibana's API in the Console.
+**exactly as an agent would**, directly and over the **Model Context Protocol** (MCP). Reference requests:
+`advanced/ANSWERS.md`. Lines starting with `kbn:` go to Kibana's API in the Console.
 
 **C.1 The built-in tools.**
 First we look at what an agent could do with the tools Kibana gives by default. A **tool** is a function an agent may
@@ -358,16 +361,17 @@ You should see the counts per quality flag: same power as the Console. Question:
 We call the same tools the way an MCP host (Claude Desktop, VS Code, Cursor…) would. **MCP** is an open protocol for
 agents to list and call tools: JSON-RPC 2.0 over *Streamable HTTP*; the endpoint is
 `{KIBANA_URL}/api/agent_builder/mcp`. The Console cannot call it (HTTP 406: an MCP client must send
-`Accept: application/json, text/event-stream`), so use the standard-library client:
+`Accept: application/json, text/event-stream`), so use the client we give you, `advanced/mcp_client.py`
+(standard library only, run it from the lab root):
 ```bash
-python solutions/mcp_client.py --query namespace=velib
-python solutions/mcp_client.py --tool velib_station_emptiness --args '{"pattern": "*Bastille*"}'
+python advanced/mcp_client.py --query namespace=velib
+python advanced/mcp_client.py --tool velib_station_emptiness --args '{"pattern": "*Bastille*"}'
 ```
 
 You should see `server: elastic-mcp-server` · `tools/list: 1 tools` (without `--query namespace=velib`: 67 tools,
 and an agent gets lost in that many) · result for Bastille - Beaumarchais ≈ 0.102. Over MCP the tool is named
 `velib_station_emptiness` (dots become underscores). *The `namespace` filter worked when we tested it on 9.5.7, but we
-did not find it in the documentation: treat it as unstable.* Read `mcp_client.py` (≈ 100 lines): `initialize` →
+did not find it in the documentation: treat it as unstable.* Read `advanced/mcp_client.py` (≈ 75 lines, given complete): `initialize` →
 `notifications/initialized` → `tools/list` → `tools/call`, with an `Mcp-Session-Id` header. That is all an MCP
 client is.
 
@@ -381,12 +385,12 @@ Run `POST _security/api_key` with `"expiration": "7d"` and one role descriptor t
 `feature_agentBuilder.read` (application `kibana-.kibana`, resources `*`). Then call MCP with it:
 ```bash
 export ES_API_KEY=<the "encoded" value>     # never commit it, never paste it in a chat
-python solutions/mcp_client.py --tool velib_station_emptiness --args '{"pattern": "*Gare*"}'
+python advanced/mcp_client.py --tool velib_station_emptiness --args '{"pattern": "*Gare*"}'
 ```
 Now try to make the agent read Kibana's own index through the generic ES|QL tool
 (`platform_core_execute_esql` with `FROM .kibana | LIMIT 1`).
 
-You should see (tested) that the station tool still answers; the `.kibana` call returns no rows, and a direct
+You should see (tested) that the station tool still answers; the `.kibana` call answers `Unknown index [.kibana]` (no data), and a direct
 `GET .kibana/_search` with the same key is HTTP 403. Question: **where is the access decided: in the tool, in Kibana
 or in Elasticsearch?** Tools shape *what is easy*; roles decide *what is possible*.
 

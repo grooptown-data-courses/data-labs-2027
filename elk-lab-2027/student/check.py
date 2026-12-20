@@ -1171,7 +1171,7 @@ PREREQ = {
     "5": (lambda c: count(c, "velib-status") == 111600, "velib-status is not loaded (Episode 3)"),
     "6": (lambda c: count(c, "velib-tickets") == 64, "velib-tickets is not ready (6.1)"),
     "A": (lambda c: count(c, "velib-tickets-sem") == 64, "velib-tickets-sem is not ready (A.3)"),
-    "C": (lambda c: count(c, "velib-status") == 111600, "velib-status is not loaded (core lab, Part 0: tools/verify_lab.py)"),
+    "C": (lambda c: count(c, "velib-status") == 111600, "velib-status is not loaded (Part 0: python student/catchup.py 6 --yes)"),
 }
 
 

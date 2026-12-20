@@ -39,7 +39,15 @@ What to click:
 
 **Needs internet.** The first start downloads DuckDB extensions (`ui` and the ones it loads: about **100 MB** in our
 test, once per laptop, kept in `~/.duckdb/extensions/`), and the page itself is served from `ui.duckdb.org` through
-the local server, at every start (made by MotherDuck, the company behind the UI). **Your data
+the local server, at every start (made by MotherDuck, the company behind the UI). **Do the download at home, a few days
+before the lab**: this command, from `student/`, works even before your first `dbt build` (it opens a one-row demo table,
+`demo → main → it_works`):
+
+```bash
+python view_db.py --first-start
+```
+
+**Your data
 never leaves your laptop**: the queries run in the local DuckDB. Ignore the "Sign in to MotherDuck" button.
 Offline, `view_db.py` says so and points here: use Way 2 or Way 3.
 
@@ -50,7 +58,7 @@ Offline, `view_db.py` says so and points here: use Way 2 or Way 3.
   ```bash
   python ../view_db.py --port 4300
   ```
-- `No warehouse yet`: run `dbt build` first (step 1.3).
+- `No warehouse yet`: run `dbt build` first (step 1.3). Only preparing your laptop at home? Use `--first-start` (above).
 - The page says *Initialization Error*: you opened the real file read-only with another tool; use `view_db.py`.
 - No browser opens (remote VM): start it without a browser, then open the `http://localhost:…` address it prints yourself.
 

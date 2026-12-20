@@ -539,23 +539,23 @@ python part4_understand.py
 **4a · Read the plan.**
 We look for three places in the plan Spark prints: where it reads the files, where it joins, and where rows travel between machines. The **physical plan** is the list of steps Spark will really run, printed by `explain()`; read it from the bottom up. An **`Exchange hashpartitioning`** node is a **shuffle**: rows are regrouped by key across partitions. **`PushedFilters`** are filters handed to the Parquet reader, and **`PartitionFilters`** are filters on the `date=` folders, so whole folders are skipped.
 
-Read the `== Physical Plan ==` the script prints. Then, in the script, add `.filter("date = '2026-11-16'")` before the join in `top`, run again and compare.
+Read the `== Physical Plan ==` the script prints. Then, in the script, add `.filter("date = '2026-11-16'")` before the join in `top_query()`, run again and compare.
 
 You should see lines with `FileScan parquet`, `BroadcastHashJoin`, `Exchange hashpartitioning(...)`, `HashAggregate` and `TakeOrderedAndProject`, and after your filter a non-empty `PartitionFilters: [...]` on the scan line. Answer **Q4.1**, **Q4.2**, **Q4.3**.
 
 **4b · Partitions, stages and tasks.**
 Now we link the number of files of the fmt table to the number of tasks Spark runs. A **partition** is one slice of the data, handled by one **task**; a **stage** is a group of tasks that run without a shuffle in between; and **`spark.sql.shuffle.partitions`** sets the number of partitions after a shuffle (8 in this lab, 200 by default).
 
-Read the two `partitions…` lines, then open http://localhost:4040 → **Jobs** → a job of `top.collect()` → its stages.
+Read the two `partitions…` lines. When the script stops and waits for Enter, open http://localhost:4040 → **Jobs** → the jobs named `1st run, run 1` → their stages.
 
-You should see `partitions of the Parquet read: …` (Q4.4), `shuffle partitions setting   : 8`, `1st run (no cache, includes warm-up): …s` and `2nd run (no cache, warm): …s` (the 2nd is faster, and one of its stages is *skipped*).
+You should see `partitions of the Parquet read: …` (Q4.4), `shuffle partitions setting   : 8` and `1st run (no cache, includes warm-up)  : …s`. In the UI this one query is 3 jobs, and the last one shows a stage as *skipped*: its result was already computed by the job before.
 
 **4c · Cache: does it pay here?**
-We measure what `cache()` gives on this small query, compared with the 2nd run (not the 1st, which pays the warm-up). To **cache** a DataFrame is to keep it in memory after the first action that computes it; the **Storage** tab of the Spark UI shows its size.
+We measure what `cache()` gives on this small query. The 1st run pays the warm-up of Java, and the next runs still speed up a little, so the script takes the **median of 5 runs** and measures "no cache" twice: before and after the cache. To **cache** a DataFrame is to keep it in memory after the first action that computes it; the **Storage** tab of the Spark UI shows its size.
 
-Read `with cache: …s`, compare it with `2nd run`, and open the **Storage** tab. Answer **Q4.5**.
+While the script waits, open the **Storage** tab and read the size of the cached table. Then press Enter in the terminal, and compare `with cache` with `no cache, after`: Java is about as warm in both, so the cache is the only difference left. Answer **Q4.5**.
 
-You should see `with cache: …s`, close to the 2nd run (times vary from one laptop to another).
+You should see one table in the Storage tab (2 partitions, 100% cached), then `with cache (median of 5 runs)         : …s` close to `no cache, after (median of 5 runs)    : …s` (times vary from one laptop to another).
 
 **4d ★ · A case where the cache pays.**
 The end of the script asks three questions, one after the other, on a DataFrame that is costly to rebuild (Part 1 in a nutshell: read all the JSON, explode, deduplicate, join). Wait ≈ 20 s, read the four `3 questions, …` lines, and count in the Jobs tab how many jobs scan the JSON files in each round. Answer **Q4.6 ★**, then press Enter in the terminal to stop Spark.
@@ -570,7 +570,7 @@ You should see four lines `3 questions, no cache, 1st round …`, `… no cache,
   → *ONE letter in quotes, e.g. "a"*
 - **Q4.4** How many tasks run in the stage that reads the Parquet files?
   → *a whole number, digits only, no quotes, e.g. 1234*
-- **Q4.5** Compared with the **2nd** run (not the 1st), what does the cache give? (multiple choice)
+- **Q4.5** Compared with the line **`no cache, after`** (not with the 1st run), what does the cache give? (multiple choice)
   → *ONE letter in quotes, e.g. "c"*
 - **Q4.6 ★** (end of the file, ≈ 20 s more: three questions asked on the same costly DataFrame) Why does the cache pay there? (multiple choice)
   → *ONE letter in quotes, e.g. "a"*

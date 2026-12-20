@@ -5,6 +5,8 @@
                                               (a taken port is skipped: the next free one is used and printed)
     python ../view_db.py --sql "SUMMARIZE stg_station_status"     no browser: print a query result here
     python ../view_db.py --tables             no browser: list the tables and views
+    python view_db.py --first-start           at home, before the first `dbt build` (from student/): downloads what the
+                                              UI needs, then opens it on a one-row demo table. No velib.duckdb needed.
 
 How it works: it copies velib.duckdb to a temporary SNAPSHOT and opens the copy. So dbt can keep building while you
 look (no "Could not set lock on file"), and nothing you type in the UI changes your real warehouse.
@@ -24,6 +26,7 @@ import webbrowser
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+UI_EXTENSIONS = ("ui", "json", "icu", "httpfs", "autocomplete")   # everything the UI page loads (kept in ~/.duckdb)
 
 
 def port_is_free(port: int) -> bool:
@@ -52,6 +55,22 @@ def first_free_port(start: int, tries: int = 20) -> int | None:
     return None
 
 
+def demo_db(duckdb, snap: Path) -> bool:
+    """First start at home: download the UI's extensions and make a one-row database to open. False = download failed."""
+    con = duckdb.connect(str(snap))
+    try:
+        print("Downloading what the DuckDB UI needs (about 100 MB the first time, kept on your laptop)...", flush=True)
+        for ext in UI_EXTENSIONS:
+            con.execute(f"INSTALL {ext}")
+        con.execute("CREATE TABLE it_works AS SELECT 'The DuckDB UI is ready for the lab' AS message")
+        return True
+    except duckdb.Error as e:
+        print(f"Download failed: {str(e).splitlines()[0]}\nCheck your internet connection, then run the same command again.")
+        return False
+    finally:
+        con.close()
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--db", default=str(HERE / "velib_dbt" / "velib.duckdb"), help="path to velib.duckdb")
@@ -59,6 +78,8 @@ def main() -> int:
     ap.add_argument("--sql", help="run this query on the snapshot and print the result (no browser)")
     ap.add_argument("--tables", action="store_true", help="list the tables and views (no browser)")
     ap.add_argument("--no-browser", action="store_true", help="start the UI but do not open a browser")
+    ap.add_argument("--first-start", action="store_true",
+                    help="before the first dbt build: download the UI (about 100 MB) and open it on a demo table")
     args = ap.parse_args()
 
     try:
@@ -67,14 +88,20 @@ def main() -> int:
         print("duckdb is not installed in this Python: activate the lab venv first (source .venv/bin/activate)")
         return 1
     db = Path(args.db).resolve()
-    if not db.exists():
-        print(f"No warehouse yet at {db}: run `dbt build` in velib_dbt/ first (LAB.md step 1.3).")
+    if not db.exists() and not args.first_start:
+        print(f"No warehouse yet at {db}: run `dbt build` in velib_dbt/ first (LAB.md step 1.3).\n"
+              "Only preparing your laptop at home? Run it with --first-start.")
         return 1
 
     snap_dir = Path(tempfile.mkdtemp(prefix="velib-view-"))
-    snap = snap_dir / db.name                    # same file name = same catalog name (velib) as in dbt
-    shutil.copy2(db, snap)
-    if db.with_name(db.name + ".wal").exists():  # dbt is writing right now: take its journal too
+    snap = snap_dir / ("demo.duckdb" if args.first_start else db.name)   # same file name = same catalog name as in dbt
+    if args.first_start:
+        if not demo_db(duckdb, snap):
+            shutil.rmtree(snap_dir, ignore_errors=True)
+            return 1
+    else:
+        shutil.copy2(db, snap)
+    if not args.first_start and db.with_name(db.name + ".wal").exists():  # dbt is writing right now: take its journal too
         shutil.copy2(db.with_name(db.name + ".wal"), snap.with_name(snap.name + ".wal"))
     # the staging views read 'data/landing/*.parquet', a path RELATIVE to the dbt project folder
     os.chdir(db.parent)
@@ -109,9 +136,15 @@ def main() -> int:
                   "Offline: python ../view_db.py --tables, --sql \"SUMMARIZE stg_station_status\", or the DuckDB CLI "
                   "(DUCKDB-VIEW.md).")
             return 1
-        print(f"DuckDB UI on {url}  (snapshot of {db.name} taken {time.strftime('%H:%M:%S')})")
-        print("Left panel: velib > main > click a table (column explorer at the bottom). '+' = a notebook cell for SQL.")
-        print("Ctrl+C to stop. After a new dbt build: stop and start again to see the new tables.")
+        if args.first_start:
+            print(f"READY: DuckDB UI on {url}")
+            print("Your browser opens this page (if not, open the address yourself): on the left, demo > main > it_works.")
+            print("You see the table? Your laptop is ready for the lab. Ctrl+C here to stop.")
+        else:
+            print(f"DuckDB UI on {url}  (snapshot of {db.name} taken {time.strftime('%H:%M:%S')})")
+            print("Left panel: velib > main > click a table (column explorer at the bottom). '+' = a notebook cell for "
+                  "SQL.")
+            print("Ctrl+C to stop. After a new dbt build: stop and start again to see the new tables.")
         if not args.no_browser:
             webbrowser.open(url)
         while True:

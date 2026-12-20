@@ -30,7 +30,7 @@ replay made idempotent (deterministic `_id` + `op_type: create`).
 <details><summary>0.3: why is <code>velib-status</code> append-only, and what does a rollover do to an aggregation's cost?</summary>
 
 ```bash
-python tools/verify_lab.py
+python student/catchup.py 6 --yes
 ```
 ```text
 GET _data_stream/velib-status
@@ -365,8 +365,8 @@ public or customer-facing agent.
 <details><summary>C.5: MCP</summary>
 
 ```bash
-python solutions/mcp_client.py --query namespace=velib
-python solutions/mcp_client.py --tool velib_station_emptiness --args '{"pattern": "*Bastille*"}'
+python advanced/mcp_client.py --query namespace=velib
+python advanced/mcp_client.py --tool velib_station_emptiness --args '{"pattern": "*Bastille*"}'
 ```
 
 `server: elastic-mcp-server`; with `--query namespace=velib` → `tools/list: 1 tools` (67 without the filter: too many for
@@ -389,10 +389,10 @@ POST _security/api_key
 Then, with the `encoded` value of the answer (never commit it, never paste it in a chat):
 ```bash
 export ES_API_KEY=<the "encoded" value of the answer above>
-python solutions/mcp_client.py --tool velib_station_emptiness --args '{"pattern": "*Gare*"}'
-python solutions/mcp_client.py --tool platform_core_execute_esql --args '{"query": "FROM .kibana | LIMIT 1"}'
+python advanced/mcp_client.py --tool velib_station_emptiness --args '{"pattern": "*Gare*"}'
+python advanced/mcp_client.py --tool platform_core_execute_esql --args '{"query": "FROM .kibana | LIMIT 1"}'
 ```
-With this key, `FROM .kibana | LIMIT 1` through the generic ES|QL tool returns **no rows**, and `GET .kibana/_search`
+With this key, `FROM .kibana | LIMIT 1` through the generic ES|QL tool answers **`Unknown index [.kibana]`** (no data), and `GET .kibana/_search`
 is HTTP 403 (tested by the teacher). The access is decided in **Elasticsearch**, on the role of the key, whatever the tool
 or the Kibana feature: tools shape what is *easy*, roles decide what is *possible*. Never give an agent the `elastic`
 superuser, always set an expiration, and keep one key per agent so you can revoke it alone.
