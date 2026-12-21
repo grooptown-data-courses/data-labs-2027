@@ -82,7 +82,7 @@ python check_env.py
 ```
 
 ### C. Google Colab (only if A and B both fail)
-Open https://colab.research.google.com, *File > Upload notebook*, choose `colab.ipynb` from this folder, then run its cells in order: it asks you to upload the lab files (the kit zip, or a zip of this folder + `velib-lab-data.zip`), installs Java 17 if needed and pyspark, and has one cell per part. You edit the `.py` files in Colab's *Files* panel. No Spark UI there (look at the teacher's screen for Parts 0 and 4), and download your files before you leave (last cell).
+Open the notebook straight from the student repository: https://colab.research.google.com/github/grooptown-data-courses/data-labs-2027/blob/main/pyspark-lab/student/colab.ipynb (or, if you have this folder, https://colab.research.google.com, *File > Upload notebook*, choose `colab.ipynb`). Run its cells in order. To get the lab files, run cell **1A** (it downloads them from the student repository, nothing to click) or, if the teacher gave you the kit zip, cell **1B**: 1B **waits** until you click **Choose files** under it. The notebook then installs Java 17 if needed and pyspark, and has one cell per part. You edit the `.py` files in Colab's *Files* panel. The `Cgroup`, `incubator modules` and `NativeCodeLoader` warning lines are normal there. No Spark UI there (look at the teacher's screen for Parts 0 and 4), and download your files before you leave (last cell).
 
 > **If you see `UnsupportedClassVersionError … class file version 61.0` or `JAVA_GATEWAY_EXITED`:** Spark started with a Java older than 17.
 > Run the setup check again: it prints the `export JAVA_HOME=…` line to copy (or the install command). Copy it, run the check again.
