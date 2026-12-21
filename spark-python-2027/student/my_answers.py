@@ -6,8 +6,8 @@ Each question ends with a line "→ ..." that says EXACTLY what to write, with a
   - A WHOLE NUMBER, digits only, no quotes   -> 1234         (1,234 also accepted)
   - A NAME, in quotes, spelt as Spark prints it -> "string"  (case does not matter)
 check.py says right / wrong per id (it never prints the expected answer), with a hint and a %.
-The full explanation of each question still goes in your project REPORT, in your own words:
-these ids only check the key fact of each question.
+This lab is not graded. These ids only check the key fact of each question; the full explanation
+of each one is in ANSWERS.md (next to LAB.md): open it after you tried.
 """
 ANSWERS = {
     # ---------------------------------------------------------------- Part 1.1 RDDs

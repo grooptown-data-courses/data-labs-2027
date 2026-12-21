@@ -1,0 +1,70 @@
+# Profile of project_checker.py for the ISEP 2027 big data project (30 % of the grade, teams of 2) and the
+# Telecom classic big data project. Grid lines: criteria C1-C8 of the 2027 rubric
+# (next courses/ISEP 2027/project-2027/RUBRIC.md), then, after "old:", the line of the former checklist grid of
+# courses materials/md/TPs/big-data-project.md ("mandatory 10 points"). Students get the same checklist in
+# tools/grading/STUDENT-CHECKLIST.md (fix-132, TODO #222).
+# Every check carries `grid:` = the line of the grading grid it informs. The checker never gives points:
+# it produces evidence for the human grader.
+profile: big-data-project
+title: ISEP 2027 big data project (pipeline raw -> formatted -> usage, Airflow, Elastic)
+
+secrets_grid: "C4 no secret anywhere in the history (old: engineering quality)"
+
+readme:
+  files: [README.md, README.MD, Readme.md, README.rst, README.txt, README]
+  min_words: 150
+  sections:
+    - {id: goal, label: "Project goal / business question", grid: "C6 documentation (old: report, context and goal)",
+       synonyms: [goal, objective, context, overview, introduction, about, business question, purpose, "make value",
+                 objectif, objectifs, contexte, presentation, problematique, "question metier"]}
+    - {id: sources, label: "Data sources", grid: "C1 pipeline, both sources (old: mandatory, ingestion of 2 sources)",
+       synonyms: [data source, sources, datasets, data sets, ingestion, apis, "data used",
+                 "sources de donnees", "jeux de donnees", "donnees utilisees"]}
+    - {id: architecture, label: "Architecture / pipeline", grid: "C3 architecture and layers (old: mandatory, raw -> formatted -> usage)",
+       synonyms: [architecture, pipeline, design, data flow, dataflow, layers, schema, diagram,
+                 "flux de donnees", conception, schema, couches]}
+    - {id: run, label: "How to run (one command)", grid: "C7 reproducibility (old: reproducibility)",
+       synonyms: [how to run, run, getting started, quickstart, quick start, usage, installation, install, setup, deploy, launch, reproduce,
+                 lancer, lancement, execution, "comment lancer", demarrage, "demarrage rapide", utilisation]}
+    - {id: results, label: "Results / dashboard", grid: "C5 Elasticsearch / Kibana (old: mandatory, Kibana dashboard)",
+       synonyms: [results, dashboard, kibana, visualisation, visualization, insights, findings, demo,
+                 resultats, "tableau de bord", visualisations, demonstration]}
+    - {id: team, label: "Team / contributions", grid: "C6 + viva (old: individual contribution, oral)",
+       synonyms: [team, authors, contributors, contributions, members, who did what,
+                 equipe, auteurs, membres, "qui a fait quoi", "repartition du travail"]}
+
+compose:
+  required: true
+  grid: "C7 reproducibility (the stack starts with docker compose)"
+
+entry_points:
+  grid: "C1 pipeline orchestrated by an Airflow DAG (old: mandatory)"
+  required: [airflow_dag]          # kinds that must be found (others are reported as information)
+
+layers:
+  grid: "C3 architecture and layers (naming data/<layer>/<group>/<dataEntity>/...)"
+  required:
+    raw: [raw, bronze, landing, brut, ingested]
+    formatted: [formatted, fmt, silver, staging, clean, cleaned, processed, refined, formate, nettoye]
+    usage: [usage, gold, agg, aggregated, marts, mart, curated, serving, analytics, agrege]
+
+tests:
+  required: false                  # reported, not penalised by the checker (C4 is graded by hand)
+  grid: "C4 code quality and tests (old: bonus)"
+
+extras:
+  files: []
+  ci: {required: false, grid: "C4 CI green on the final tag (old: bonus)"}
+  decisions: {min: 0}
+  artifacts:
+    - {label: "Kibana / Elastic export or index setup", required: false, grid: "C5 Elasticsearch / Kibana (old: mandatory, indexing + dashboard)",
+       globs: ["**/*.ndjson", "**/*kibana*", "**/*elastic*", "**/*mapping*.json"]}
+
+large_file_mb: 20
+
+run:
+  image: python:3.12-slim
+  command: ""                      # empty = auto (pytest if listed in the requirements, else unittest discover)
+  timeout_s: 600
+  memory: 2g
+  cpus: "2"

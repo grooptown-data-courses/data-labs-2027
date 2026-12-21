@@ -46,6 +46,7 @@ What you got (see `docker-compose.yml`):
 | run a script of the folder | `docker compose exec db psql -U isep -d isep -f /labs/scripts/creation.sql` |
 | **reset everything** (empty database) | `docker compose down -v` then `docker compose up -d --wait` |
 | see the server log | `docker compose logs db` |
+| create (or reset) the Pebble Bank database of Lecture 3 | `docker compose exec db psql -U isep -d isep -f /labs/scripts/bank-setup.sql` (section D) |
 
 ### A.4 A graphical client (optional)
 - **pgAdmin in Docker** (nothing to install): start it, then open <http://127.0.0.1:5050>, the server "ISEP labs (Docker)" is already registered (password `isep`).
@@ -105,3 +106,25 @@ Still stuck: send the output of these two commands to the teacher:
 python3 tools/check_env.py
 docker compose logs db
 ```
+
+---
+
+## D. Lecture 3 (transactions): the Pebble Bank database for the pair race
+
+In the transactions lecture you race your neighbour: two terminals try to pay with the same last 20 € of an account. Both terminals need the same small database, `bank`, of a fictional bank (invented customers and account numbers, no real data). It sits next to the lab database and does not touch your Lab 1 tables.
+
+From the lab folder, with the database started (`docker compose up -d --wait`), create it with one command:
+
+```bash
+docker compose exec db psql -U isep -d isep -f /labs/scripts/bank-setup.sql
+```
+
+You should see `CREATE DATABASE`, `You are now connected to database "bank"`, then `INSERT 0 4`, `INSERT 0 5`, `INSERT 0 3` and `VACUUM`. On the first run, five `NOTICE: … does not exist, skipping` lines are normal.
+
+In the lecture, open the database in each of the two terminals:
+
+```bash
+docker compose exec db psql -U isep -d bank
+```
+
+Run the same setup command again whenever you want to start from the same rows: it deletes and rebuilds `bank` (your open sessions on `bank` are disconnected). Native PostgreSQL (path B): from the lab folder, `psql -U <your user> -d postgres -f scripts/bank-setup.sql`, then `psql -U <your user> -d bank`.

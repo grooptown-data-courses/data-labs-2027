@@ -242,6 +242,9 @@ GET velib-stations/_search
 ```
 You should see `hits.total.value` = **2** on `name.std` (only the names written without an accent) and **23** on
 `name`. Question: why?
+The apostrophe sets the same trap (you saw it in 1.4): `est` on `name.std` finds only **2** stations, while on `name`
+it finds **7**, because the five *Gare de l'Est* stations hold the token `l'est` in `name.std`. So a `must_not` on
+`est` in `name.std` would not exclude them either.
 
 **2.2 Same question, two syntaxes.**
 A quick search typed in the URL is handy, but in code you will write JSON: let us translate one into the other. A

@@ -1,6 +1,6 @@
 # Course labs 2027 (student repository)
 
-Labs of Thibaut de Broca's data engineering courses (ISEP, Telecom Paris, 3iL Rodez). One folder per lab.
+Labs of Thibaut de Broca's data engineering courses (ISEP, Telecom Paris, 3iL Rodez). One folder per lab, plus `project-checker/` for the projects.
 Repository: https://github.com/grooptown-data-courses/data-labs-2027
 
 ## 1. Default: set up at home, before the session
@@ -39,7 +39,7 @@ so the commands of the lab texts are the same. Use it if your laptop is too smal
 | `kafka-lab-velib-2027/` | Rodez D2, ISEP | `kafka-lab-velib-2027/student/README.md` | cd student; python check_env.py -> READY (progress: python check.py) | 4-core |
 | `structured-streaming-lab/` | Rodez D2 | `structured-streaming-lab/student/LAB.md` | cd student; python fill_topic.py; python check_env.py -> All good (progress: python check_results.py) | 4-core |
 | `dbt-lab-2027/` | Rodez D2, Telecom 25/01, ISEP S13 | `dbt-lab-2027/student/LAB.md` | cd student; python check_env.py -> READY (progress: python check.py) | 2-core |
-| `lakehouse-lab-2027/` | Telecom homework, Rodez D1, ISEP S10 | `lakehouse-lab-2027/student/LAB.md` | python3 tools/check_setup.py -> READY | 4-core |
+| `lakehouse-lab-2027/` | Telecom homework, Rodez D1, ISEP self-study | `lakehouse-lab-2027/student/LAB.md` | python3 tools/check_setup.py -> READY | 4-core |
 | `elk-lab-2027/` | Telecom 26/01, ISEP S12 | `elk-lab-2027/SETUP.md` then student/LAB.md (progress: python student/check.py) | python tools/check_env.py --python (before pip), then python tools/check_env.py -> READY | 4-core |
 | `airflow-velib-2027/` | Telecom 22/01, ISEP S11 | `airflow-velib-2027/student/LAB.md` | cd student; python3 check_env.py -> READY (progress: python3 check.py) | 4-core |
 | `mongodb-lab-2027/` | ISEP S9 | `mongodb-lab-2027/student/LAB.md` | python3 tools/check_env.py -> All good | 2-core |
@@ -50,6 +50,7 @@ so the commands of the lab texts are the same. Use it if your laptop is too smal
 | `jdbc-lab/` | ISEP S7 | `jdbc-lab/LAB-3-2027.md` | docker compose up -d --wait; java -version (21); progress: python3 tools/check.py | 2-core |
 | `agentic-ai-2027/` | Telecom / Rodez (optional) | `agentic-ai-2027/student/LAB.md` | cd student/kit; pytest -q | 2-core |
 | `differentiation-kit-2027/` | Rodez (stretch tasks) | `differentiation-kit-2027/stretch/<lab>/STRETCH.md` | - | - |
+| `project-checker/` | Telecom Data Mesh project, ISEP project | `project-checker/STUDENT-CHECKLIST.md` | python3 project_checker.py --help (needs PyYAML, see STUDENT-CHECKLIST.md §2) | - |
 
 The Vélib' dataset of several labs is `pyspark-lab/dataset/velib-lab-data.zip` (3 MB, ODbL); some labs keep a copy
 next to their text.

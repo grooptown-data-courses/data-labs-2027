@@ -83,7 +83,7 @@ At home, you should see `check_env.py` end with `READY` (one `OK` line per check
 
 ## Part 1. Spark in Python (80 min)
 
-For every step: **predict first** (write your guess in your notes), then run, then check in the UI. The questions marked **Q** go in your report.
+For every step: **predict first** (write your guess in your notes), then run, then check in the UI. The questions marked **Q** are for you: this lab is not graded. Check them with `tools/check.py`, then compare with the explained answers in `ANSWERS.md` (next to this sheet), once you have tried.
 
 **Check yourself as you go.** Write the key fact of each **Q** (a number, a letter or a name) in `my_answers.py`. Each question in `my_answers.py` ends with a **`→` line that says the exact answer format** (one letter in quotes, a whole number without quotes, a name or a time in quotes…) with an example that is never the answer; the same `→` line sits under each **Q** below. Then run the check of the part (instant, no Spark; here Part 1):
 ```bash
@@ -466,7 +466,8 @@ You should end with three lines in your report: your choice (Spark or dbt) and w
 
 ## What goes in your report (project deliverable)
 
-- Answers to Q1–Q16. Keep them short; screenshots of the UI are welcome for Q2, Q10, Q11 and Q12.
-- The before/after plan fragments of 1.5, with one sentence explaining the gain.
+The lab itself is not graded: the questions Q1–Q16 stay in `my_answers.py` and their explained answers are in `ANSWERS.md`. Your project report takes only what you built for your project:
+
+- The before/after plan fragments of 1.5, with one sentence explaining the gain, in your own words.
 - Your `combine_velib.py`, and the output of `check_part2.py` on the reference data.
 - The DAG with the Spark (or dbt) task, run on **your** lake for at least one day.

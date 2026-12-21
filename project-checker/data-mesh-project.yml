@@ -1,0 +1,85 @@
+# Profile of project_checker.py for the Telecom 2027 Data Mesh project (one repository per group).
+# Source of the grid: next courses/data-mesh-project-kit/RUBRIC.md — criteria C5 (engineering quality:
+# one-command rebuild, idempotent, tests, CI, no secret in the repository) and C6 (documentation: the README is the
+# report since work-234 (2026-12-20): product sheet, decisions, retrospective; 3 decision records in docs/decisions/;
+# AI_LOG), plus the repository requirements (README one-command rebuild, CONTRIBUTIONS.md,
+# AI_LOG.md, tag v-final; C2 contracts in ODCS). The checker gives evidence, never points (the rubric is analytic
+# and human-scored; C1, C4, C7 and costs are not checkable from the files). Individual mark I (RUBRIC §3, 2026-12-01):
+# CONTRIBUTIONS.md + each student's half of the 8-min video, no peer rating, short viva only when an individual mark is
+# in doubt (RUBRIC §3.3).
+grader_contribution_check: "who did what matches the git history, CONTRIBUTIONS.md and each student's half of the video (RUBRIC §3)"
+profile: data-mesh-project
+title: Telecom 2027 Data Mesh project (data product repository)
+
+secrets_grid: "C5 engineering quality (no secret in the repo)"
+
+readme:
+  files: [README.md, README.MD, Readme.md, README.rst, README]
+  min_words: 250
+  sections:
+    - {id: product, label: "Data product / domain description", grid: "C1 (data product quality)",
+       synonyms: [data product, product, domain, overview, goal, purpose, consumers, "make value",
+                 "produit de donnees", domaine, objectif, contexte, presentation]}
+    - {id: contract, label: "Output port / data contract / schema", grid: "C2 (contract and lifecycle)",
+       synonyms: [data contract, contract, output port, schema, interface, sla, slo, api,
+                 "contrat de donnees", contrat, "port de sortie", schema]}
+    - {id: governance, label: "Governance / policies / ownership", grid: "C3 (governance: contribution and compliance)",
+       synonyms: [governance, policy, policies, ownership, owner, access, quality, catalog, catalogue,
+                 gouvernance, politiques, regles, proprietaire, acces, qualite]}
+    - {id: run, label: "One-command rebuild", grid: "C5 (one command rebuild)",
+       synonyms: [how to run, run, rebuild, getting started, quickstart, quick start, usage, setup, reproduce, build,
+                 lancer, lancement, execution, reconstruire, demarrage, utilisation]}
+    - {id: architecture, label: "Architecture / lineage", grid: "C6 (documentation)",
+       synonyms: [architecture, design, lineage, pipeline, data flow, diagram, layers,
+                 conception, lignage, "flux de donnees", couches]}
+    - {id: decisions, label: "Decisions (links to the decision records)", grid: "C6 (3 decision records, rejected alternative, reason)",
+       synonyms: [decisions, decision, decision records, adr, adrs, choices, trade-offs, tradeoffs,
+                 choix, "decisions prises", arbitrages]}
+    - {id: retrospective, label: "Retrospective", grid: "C6 (collaboration retrospective)",
+       synonyms: [retrospective, retro, lessons learned, "what we would change", "looking back",
+                 retrospective, bilan, "retour d experience", "lecons"]}
+    - {id: team, label: "Team / contributions", grid: "I = CONTRIBUTIONS.md + own half of the video (RUBRIC §3.1; short viva only when an individual mark is in doubt, RUBRIC §3.3)",
+       synonyms: [team, authors, contributors, contributions, members,
+                 equipe, auteurs, membres, "qui a fait quoi"]}
+
+compose:
+  required: false
+  grid: "C5 (reproducible environment)"
+
+entry_points:
+  grid: "C5 (pipeline entry point)"
+  required: []                     # Airflow, dbt, Makefile or a main script: any one is enough
+  any_required: true
+
+layers:
+  grid: "C5 (layered pipeline: staging -> intermediate -> marts or raw -> formatted -> usage)"
+  required:
+    raw: [raw, bronze, landing, sources, source, brut, ingested]
+    formatted: [formatted, fmt, staging, stg, silver, clean, cleaned, intermediate, int, processed, refined]
+    usage: [usage, marts, mart, gold, serving, output, products, curated, agg, aggregated, analytics]
+
+tests:
+  required: true
+  grid: "C5 (tests: dbt tests / data quality / unit tests)"
+
+extras:
+  files:
+    - {path: CONTRIBUTIONS.md, grid: "I: CONTRIBUTIONS.md lines backed by git (RUBRIC §3.1-3.2, no peer rating)"}
+    - {path: AI_LOG.md, grid: "C6 (AI-use log)"}
+  ci: {required: true, grid: "C5 (CI)"}
+  # 3 = BRIEF §9 and RUBRIC C6: one .md file each in docs/decisions/ of the pair's main repository (no report since
+  # work-234; docs/decisions/0000-template.md of the template repository is not counted).
+  decisions: {min: 3, dirs: [docs/decisions, docs/adr, adr, decisions, doc/adr], grid: "C6 (>= 3 decision records in docs/decisions/)"}
+  tag: {name: v-final, grid: "final submission (grade the repo at tag v-final)"}
+  artifacts:
+    - {label: "data contract files (ODCS YAML)", required: true, grid: "C2 (contract and lifecycle)",
+       globs: ["**/*contract*.y*ml", "**/*.odcs.y*ml", "contracts/**/*.y*ml"]}
+
+large_file_mb: 20
+
+run:
+  image: python:3.12-slim
+  command: ""
+  timeout_s: 600
+  memory: 2g
+  cpus: "2"
