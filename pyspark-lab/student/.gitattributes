@@ -1,0 +1,7 @@
+# Line endings of the lab files (work-257): Git for Windows checks text files out with CRLF by default
+# (core.autocrlf=true). Shell scripts copied into the Linux image of route A must keep LF, or the container
+# stops with "/bin/sh^M: not found". The Dockerfile also strips the CR, as a second net.
+*.sh          text eol=lf
+Dockerfile    text eol=lf
+*.zip         binary
+*.parquet     binary

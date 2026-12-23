@@ -1,5 +1,5 @@
 #!/bin/bash
-# Entrypoint of the lab container (set in compose.yaml), then runs the command it is given.
+# Entrypoint of the lab container (copied into the image by the Dockerfile, set in compose.yaml), then runs the command it is given.
 # Why: on Linux you run the container with your own uid (LAB_USER=$(id -u):$(id -g)). That uid has no entry in the
 # image's /etc/passwd, and Hadoop inside Spark then crashes with "Invalid UID, could not determine effective user".
 # Like the image's own entrypoint does for Kubernetes, we give the uid a fake passwd entry with nss_wrapper

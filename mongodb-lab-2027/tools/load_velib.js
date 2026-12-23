@@ -40,7 +40,7 @@ const infoFiles = listJson(path.join(ROOT, 'station_information'));
 const pollFiles = listJson(path.join(ROOT, 'station_status'));
 if (infoFiles.length === 0 || pollFiles.length === 0) {
   print(`ERROR: ${ROOT} holds ${infoFiles.length} station_information and ${pollFiles.length} station_status JSON files.` +
-        ' Unzip velib-lab-data.zip again into data/ (unzip velib-lab-data.zip -d data), then: docker compose up loader');
+        ' Unzip velib-lab-data.zip again into data/ (python3 -m zipfile -e velib-lab-data.zip data), then: docker compose up loader');
   quit(2);
 }
 

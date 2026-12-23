@@ -10,6 +10,20 @@ import subprocess
 import sys
 from pathlib import Path
 
+
+def codespace_hint(indent="      "):
+    """#1477 (fix-900): a GitHub Codespace made with the default configuration of the student repository has the
+    tools but no lab venv. Print the commands that set this lab up (.devcontainer/setup_lab.sh). Silent elsewhere."""
+    if os.environ.get("CODESPACES") != "true" or sys.prefix != getattr(sys, "base_prefix", sys.prefix):
+        return
+    for lab in Path(__file__).resolve().parents:
+        if (lab.parent / ".devcontainer" / "setup_lab.sh").is_file():
+            print(indent + "In this codespace, set the lab up with these commands, then run this check again:")
+            print(indent + "  cd " + str(lab.parent))
+            print(indent + "  bash .devcontainer/setup_lab.sh " + lab.name)
+            print(indent + "  (then the cd and source lines it prints)")
+            return
+
 from find_java import active_java, export_line, find_jdk, install_hint
 
 HERE = Path(__file__).resolve().parent
@@ -133,6 +147,7 @@ except ImportError:
     report("pyspark is installed", False, "not started yet" if not in_venv else "not in this venv",
            "follow the Setup section of LAB.md (Docker route, or venv + pip install -r requirements.txt)"
            if not in_venv else "run: python -m pip install -r requirements.txt")
+    codespace_hint()
 py_ok = sys.version_info[:2] >= need_py
 
 # 2. Java, checked BEFORE any Spark start
@@ -172,11 +187,20 @@ elif shutil.which("docker") and subprocess.run(["docker", "info"], capture_outpu
     offer_to_stop_others(lab.stdout.split() if lab.returncode == 0 else [], emit_docker, 0)
 
 # 4. a real Spark start, in a child process (its Java output is captured, never shown raw)
-PROBE = ("from common import get_spark\n"
+# The probe also WRITES a small Parquet folder and reads it back (work-257): on native Windows, Spark can compute but
+# fails to write files without winutils.exe; better to learn it here than in the middle of Part 1.
+PROBE = ("import shutil, tempfile\n"
+         "from common import get_spark\n"
          "s = get_spark('check-env')\n"
          "print('SUM', s.range(1, 1001).selectExpr('sum(id)').first()[0])\n"
          "print('UI', s.sparkContext.uiWebUrl)\n"
-         "s.stop()\n")
+         "d = tempfile.mkdtemp(prefix='lab-check-')\n"
+         "try:\n"
+         "    s.range(10).write.mode('overwrite').parquet(d + '/probe')\n"
+         "    print('PARQUET', s.read.parquet(d + '/probe').count())\n"
+         "finally:\n"
+         "    s.stop()\n"
+         "    shutil.rmtree(d, ignore_errors=True)\n")
 
 
 def explain(text):
@@ -184,6 +208,8 @@ def explain(text):
         return "Spark found a Java older than 17 (UnsupportedClassVersionError): fix the Java line above"
     if "JAVA_GATEWAY_EXITED" in text or "Java gateway process exited" in text:
         return "Java did not start (JAVA_GATEWAY_EXITED): check the Java line above, or use the Docker route"
+    if "NativeIO$Windows" in text or "UnsatisfiedLinkError" in text:
+        return "native Windows: Hadoop's hadoop.dll is missing to write files (use Docker, WSL or Codespaces)"
     if "winutils" in text or "HADOOP_HOME" in text:
         return "Windows without winutils: use the Docker route or WSL"
     lines = [ln.strip() for ln in text.splitlines() if re.search(r"Error|Exception", ln)]
@@ -195,9 +221,15 @@ if pyspark and py_ok and java_ok:
         run = subprocess.run([sys.executable, "-c", PROBE], cwd=HERE, capture_output=True, text=True, timeout=240)
         out = run.stdout + run.stderr
         total = re.search(r"^SUM (\d+)", run.stdout, re.M)
-        good = run.returncode == 0 and total and int(total.group(1)) == 500500
+        good = bool(total) and int(total.group(1)) == 500500     # the Parquet line below may fail on its own
         report("Spark starts and computes", bool(good),
                f"sum(1..1000) = {total.group(1)}" if good else explain(out))
+        if good:
+            written = re.search(r"^PARQUET (\d+)", run.stdout, re.M)
+            report("Spark writes and reads Parquet files", bool(written and int(written.group(1)) == 10),
+                   "10 rows written and read back" if written else explain(out),
+                   "on native Windows: use route A (Docker), WSL or GitHub Codespaces (LAB.md Setup)"
+                   if os.name == "nt" else "")
         ui = re.search(r"^UI \S+:(\d+)", run.stdout, re.M)
         if good and ui:
             port = os.environ.get("LAB_UI_PORT", ui.group(1)) if os.environ.get("LAB_DOCKER") else ui.group(1)

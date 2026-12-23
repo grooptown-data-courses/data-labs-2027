@@ -34,7 +34,7 @@ You are in `psql` (prompt `isep=#`). Try `SELECT version();` (✅ `PostgreSQL 19
 What you got (see `docker-compose.yml`):
 - user `isep`, password `isep`, database `isep` (local practice values: never reuse them for anything real);
 - the server on **`127.0.0.1:5432`** of your laptop (only your laptop can reach it);
-- the lab folder mounted read-only at `/labs` in the container, so `\i /labs/scripts/creation.sql` works from `psql`;
+- the lab folder mounted read-only at `/labs` in the container, so `\i /labs/scripts/hospital-data.sql` (Lab 1, Part 2) works from `psql`;
 - the extension `pg_stat_statements` (used in Lab 2);
 - your data in a Docker **volume**: it survives `docker compose stop` / `start` and reboots.
 
@@ -43,10 +43,11 @@ What you got (see `docker-compose.yml`):
 |---|---|
 | start / stop | `docker compose up -d --wait` / `docker compose stop` |
 | open `psql` | `docker compose exec db psql -U isep -d isep` |
-| run a script of the folder | `docker compose exec db psql -U isep -d isep -f /labs/scripts/creation.sql` |
+| run a script of the folder | `docker compose exec db psql -U isep -d isep -f /labs/scripts/hospital-reload.sql` |
 | **reset everything** (empty database) | `docker compose down -v` then `docker compose up -d --wait` |
 | see the server log | `docker compose logs db` |
 | create (or reset) the Pebble Bank database of Lecture 3 | `docker compose exec db psql -U isep -d isep -f /labs/scripts/bank-setup.sql` (section D) |
+| build (or rebuild) the bigger Pebble Bank database of Lab 2 | `docker compose exec db psql -U isep -d isep -f /labs/scripts/lab2-bank.sql` (section E) |
 
 ### A.4 A graphical client (optional)
 - **pgAdmin in Docker** (nothing to install): start it, then open <http://127.0.0.1:5050>, the server "ISEP labs (Docker)" is already registered (password `isep`).
@@ -73,11 +74,11 @@ CREATE ROLE isep LOGIN PASSWORD 'isep';
 CREATE DATABASE isep OWNER isep;
 \c isep
 CREATE EXTENSION IF NOT EXISTS pg_stat_statements;   -- Lab 2 also needs it in shared_preload_libraries (below)
-CREATE ROLE student LOGIN PASSWORD 'student';        -- ordinary role with no privilege, used in Lab 1 question 3.10
+CREATE ROLE student LOGIN PASSWORD 'student';        -- ordinary role with no privilege, used in Lab 1 step 5.7 ★
 ```
-> **Authentication: lab vs real life.** Some installs let local connections in **without a password** (`trust` in `pg_hba.conf`; the Docker image does it for connections from inside the container). That is acceptable only on your own laptop with the server listening on localhost. A real server never uses `trust`: applications connect over the network with **SCRAM** (`scram-sha-256`, the default password method since PostgreSQL 14) as a **non-superuser role** that has only the privileges it needs (Lab 1, question 3.10).
+> **Authentication: lab vs real life.** Some installs let local connections in **without a password** (`trust` in `pg_hba.conf`; the Docker image does it for connections from inside the container). That is acceptable only on your own laptop with the server listening on localhost. A real server never uses `trust`: applications connect over the network with **SCRAM** (`scram-sha-256`, the default password method since PostgreSQL 14) as a **non-superuser role** that has only the privileges it needs (Lab 1, step 5.7 ★).
 Differences from Docker:
-- the scripts are **not** under `/labs`: use your own path, e.g. `\i 'C:/Users/me/labs-2027/scripts/creation.sql'` (forward slashes work on Windows too);
+- the scripts are **not** under `/labs`: use your own path, e.g. `\i 'C:/Users/me/labs-2027/scripts/hospital-data.sql'` (forward slashes work on Windows too);
 - for Lab 2, add `shared_preload_libraries = 'pg_stat_statements'` to `postgresql.conf` (`SHOW config_file;` tells you where it is) and restart the server; if you cannot, use `\timing on` and `EXPLAIN (ANALYZE, BUFFERS)` instead of `pg_stat_statements`;
 - check:
   ```bash
@@ -128,3 +129,16 @@ docker compose exec db psql -U isep -d bank
 ```
 
 Run the same setup command again whenever you want to start from the same rows: it deletes and rebuilds `bank` (your open sessions on `bank` are disconnected). Native PostgreSQL (path B): from the lab folder, `psql -U <your user> -d postgres -f scripts/bank-setup.sql`, then `psql -U <your user> -d bank`.
+
+---
+
+## E. Lab 2: the grown Pebble Bank database
+
+Lab 2 works in the same database `bank`, grown to 20,000 customers and 2 million card payments of 2026 (all invented). Part 0 of `LAB-2-2027.md` builds it in class with one command (≈ 10–30 s, ≈ 200–300 MB on Docker's disk); nothing to do at home. The command:
+
+```bash
+docker compose exec db psql -U isep -d isep -f /labs/scripts/lab2-bank.sql
+```
+
+It starts with `bank-setup.sql`, so it **replaces** the small database of section D (the five lecture accounts are kept, with the same balances). The other way round too: after the setup of section D, run `lab2-bank.sql` again to get the Lab 2 database back. Native PostgreSQL (path B): `psql -U <your user> -d postgres -f scripts/lab2-bank.sql`; step 2.2 of Lab 2 also needs `shared_preload_libraries = 'pg_stat_statements'` in your `postgresql.conf` and a restart (the Docker route has it already).
+

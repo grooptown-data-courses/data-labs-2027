@@ -10,10 +10,10 @@
 # Linux only: if Spark cannot write into data/, run  export LAB_USER="$(id -u):$(id -g)"  before docker compose.
 name: spark-python-lab   # own Compose project name (the folder name 'student' is shared with other labs)
 x-spark: &spark
-  build: .                                                    # ./Dockerfile (only requirements.txt is copied in)
+  build: .                                                    # ./Dockerfile (requirements.txt + tools/lab_entrypoint.sh copied in)
   image: spark-python-lab:4.3.0                              # local name of the built image
   user: "${LAB_USER:-185:185}"                                # 185 = the image's "spark" user
-  entrypoint: ["bash", "/lab/tools/lab_entrypoint.sh"]         # gives a LAB_USER uid a name, else Hadoop fails "Invalid UID"
+  entrypoint: ["/usr/local/bin/lab-entrypoint"]                # = tools/lab_entrypoint.sh, copied with LF into the image: gives a LAB_USER uid a name, else Hadoop fails "Invalid UID"
   working_dir: /lab
   volumes:
     - ./:/lab

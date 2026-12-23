@@ -57,6 +57,16 @@ about **orchestration**.
 
 ### Step 0.1 · Before the session, at home (downloads: about 3 GB)
 
+> **Your laptop cannot do it?** Route 2 is **GitHub Codespaces**, in the browser, same commands and same check: on the page of the
+> student repository, *Code > Codespaces > Create codespace on main*, then in its terminal:
+>
+> ```bash
+> bash .devcontainer/setup_lab.sh airflow-velib-2027
+> ```
+>
+> then the `cd` and `source` lines it prints (README of the student repository, §2; stop the codespace when you
+> are done).
+
 We want Docker and the Airflow images on your laptop before class, so the session starts with Airflow, not with a
 3 GB download on the school Wi-Fi. The stack is described by **Docker Compose**: one file (`compose.yaml`) that
 describes several containers and starts them together. Each container starts from an **image**, the frozen content

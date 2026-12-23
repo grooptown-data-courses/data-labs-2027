@@ -62,6 +62,16 @@ options are in `my_answers.py`), a whole number without quotes for a count. `che
 ---
 
 ## Setup (15 min, at home before the session)
+> **Your laptop cannot do it?** Route 2 is **GitHub Codespaces**, in the browser, same commands and same check: on the page of the
+> student repository, *Code > Codespaces > Create codespace on main*, then in its terminal:
+>
+> ```bash
+> bash .devcontainer/setup_lab.sh kafka-lab-velib-2027
+> ```
+>
+> then the `cd` and `source` lines it prints (README of the student repository, §2; stop the codespace when you
+> are done).
+
 You need **Docker** (Docker Desktop, or Docker Engine with Compose; give Docker at least 4 GB of memory) and
 **Python 3.10 or newer**. Windows: work in the Ubuntu (WSL 2) terminal.
 

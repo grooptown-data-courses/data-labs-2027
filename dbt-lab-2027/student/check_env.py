@@ -13,6 +13,20 @@ import subprocess
 import sys
 from pathlib import Path
 
+
+def codespace_hint(indent="      "):
+    """#1477 (fix-900): a GitHub Codespace made with the default configuration of the student repository has the
+    tools but no lab venv. Print the commands that set this lab up (.devcontainer/setup_lab.sh). Silent elsewhere."""
+    if os.environ.get("CODESPACES") != "true" or sys.prefix != getattr(sys, "base_prefix", sys.prefix):
+        return
+    for lab in Path(__file__).resolve().parents:
+        if (lab.parent / ".devcontainer" / "setup_lab.sh").is_file():
+            print(indent + "In this codespace, set the lab up with these commands, then run this check again:")
+            print(indent + "  cd " + str(lab.parent))
+            print(indent + "  bash .devcontainer/setup_lab.sh " + lab.name)
+            print(indent + "  (then the cd and source lines it prints)")
+            return
+
 HERE = Path(__file__).resolve().parent
 PROJECT = HERE / "velib_dbt"
 problems, warnings = [], []
@@ -42,6 +56,7 @@ else:
         "install Python 3.12 (python.org or the school's software centre) and recreate the venv")
 if sys.prefix == sys.base_prefix:
     warn("no virtual environment is active: create one (python -m venv .venv) and activate it before pip install")
+    codespace_hint()
 
 # 2. Packages pinned in requirements.txt ----------------------------------------------------------------
 pins = {}

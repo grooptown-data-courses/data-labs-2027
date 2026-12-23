@@ -1,93 +1,105 @@
--- Lab 1, Part 2: YOUR queries, one per question, checked by   python3 tools/check.py --lab 1
+-- Lab 1 (Aurora General Hospital), Parts 3-5: YOUR queries, one per question, checked by
+--   python3 tools/check.py --lab 1
 --
--- Rules: keep each "-- 2.N" line; write ONE SELECT under it, ending with ';'. The checker runs it in a
--- READ ONLY transaction (it can change nothing) and compares the number of rows and, when your SELECT has an
--- `ename` (or `empno`, `deptno` for 2.11 / 2.15) column, the set of values with the reference.
--- Tip: select `ename` (and what the question asks) so that the check is complete.
+-- Rules: keep each "-- N.M" line as it is; write ONE SELECT under it, ending with ';'. The checker runs it in a
+-- READ ONLY transaction (it can change nothing) and compares the number of rows, the key column the question
+-- asks for (stay_id, rx_id, mrn, rpps or code) and the named value columns (open_stays, occupancy_pct, ...) with
+-- the reference. Select the columns each question names, with the same names (use AS).
 -- You can also run this file in psql:  \i /labs/my_queries/lab1.sql
 
 -- What a filled section looks like (another question, not one of yours; without the first "--" of each line):
---   -- 2.99 Employees hired in 1981, with their department
---   SELECT ename, hiredate, deptno
---   FROM emp
---   WHERE hiredate >= DATE '1981-01-01' AND hiredate < DATE '1982-01-01';
+--   -- 3.99 Prescriptions of morphine, with the MRN of the patient (columns: rx_id, mrn, dose_mg)
+--   SELECT r.rx_id, p.mrn, r.dose_mg
+--   FROM prescriptions r
+--   JOIN stays s    ON s.stay_id = r.stay_id
+--   JOIN patients p ON p.patient_id = s.patient_id
+--   WHERE r.drug = 'morphine';
 
--- 2.2 Employees whose commission is greater than their salary
-
-
--- 2.4 Employees who are CLERK or ANALYST (use IN)
-
-
--- 2.5 Employees whose name begins with M
+-- 3.2 Patients in hospital now, with their department and their doctor (columns: stay_id, mrn, patient, code, doctor)
 
 
--- 2.6 Employees whose name has an L in second position
+-- 3.3 Patients registered but never admitted (columns: mrn, name)
 
 
--- 2.7 MANAGER or CLERK of department 10 with a salary above 1500
+-- 3.4 Every doctor with the name of their department, locums included (columns: rpps, doctor, department)
 
 
--- 2.8 Employees with no commission
+-- 3.5 Residents with their training year and the code of their department (columns: rpps, name, training_year, code)
 
 
--- 2.9 Employees ordered by hire date
+-- 3.6 Transfers: finished stays discharged from another department (columns: stay_id, admitted_in, discharged_from)
 
 
--- 2.10 Employees ordered by job, then by decreasing salary
+-- 3.7 On-call gap: departments with nobody on the night rota (columns: code, name)
 
 
--- 2.11 Departments without employees (NOT EXISTS)
+-- 3.8 Doctors on call for a department that is not their home department (columns: rpps, name, on_call_for)
 
 
--- 2.12 Each employee with the name of their manager (keep the president)
+-- 4.2 Bed occupancy now, every department (columns: code, capacity, open_stays, occupancy_pct rounded to 1 decimal)
 
 
--- 2.13 Employees earning more than JONES
+-- 4.3 Departments whose bed list does not match their capacity (columns: code, capacity, beds)
 
 
--- 2.14 Total earnings in one column, never NULL, highest first
+-- 4.4 Average length of the finished stays in days, per admission department (columns: code, avg_days rounded to 1 decimal)
 
 
--- 2.15 Department numbers present in both EMP and DEPT (set operator)
+-- 4.5 Prescriptions above the pharmacy's daily limit (columns: rx_id, mrn, drug, daily_mg)
 
 
--- 2.16 Employees working in CHICAGO with the same job as JONES
+-- 4.6 Patients in hospital now who were never asked about allergies (columns: mrn, name, code)
 
 
--- 2.17 Employees not in the same department as their manager
+-- 5.1 Allergy conflicts: amoxicillin for a patient allergic to penicillin (columns: rx_id, mrn, name)
 
 
--- 2.18 Employees working in a department with at least one CLERK
+-- 5.2 Amoxicillin prescriptions for patients never asked about allergies (columns: rx_id, mrn, name)
 
 
--- 2.19 Employees of department 10 with the same job as someone in SALES
+-- 5.3 Readmissions: patients with at least two stays (columns: mrn, name, stays)
 
 
--- 2.20 Same job as JONES or a salary greater than FORD's
+-- 5.4 Doctors who never wrote a prescription (columns: rpps, name)
 
 
--- 2.21 Employees earning more than all employees of department 20: TWO queries, first with ALL, then with MAX
+-- 5.8 ★ The longest finished stay of each admission department, ties kept (columns: code, stay_id, days rounded to 1 decimal)
 
 
 -- =====================================================================================================
 -- Hand-in only (not checked by check.py): this file is handed in with your report, next to the PDF.
--- Paste under each line the statements you ran (they are already applied to your database: do not run
--- this part again with \i). The teacher's grader replays them on a fresh copy of the lab database.
+-- Paste under each line the CREATE statements you ran in Part 1 (they are already in your database: do not
+-- run this part again with \i). The teacher's grader runs each section on an EMPTY copy of the schema that
+-- holds only the tables of the steps before it, then tests the rules of the step.
 -- =====================================================================================================
 
--- What a filled section looks like (another statement, not one of yours; several statements are fine):
---   -- 1.99 Add a column birthdate, in the past
---   ALTER TABLE emp ADD COLUMN birthdate date;
---   ALTER TABLE emp ADD CONSTRAINT ck_emp_birthdate CHECK (birthdate < CURRENT_DATE);
+-- What a filled section looks like (another table, not one of yours; several statements are fine):
+--   -- 1.99 Table rooms: a room belongs to a department; its number is unique inside the department
+--   CREATE TABLE rooms (
+--     dept_id  integer REFERENCES departments ON DELETE CASCADE,   -- the department of the room (part of the key)
+--     room_no  integer CHECK (room_no > 0),                  -- the number on the door, 1, 2, 3...
+--     PRIMARY KEY (dept_id, room_no)                         -- room 12 exists in many departments, once per department
+--   );
 
--- 1.4 Add a column mobile and a CHECK so that a mobile is 06 or 07 followed by 8 digits
-
-
--- 1.5 Re-create fk_dependent_emp with ON DELETE CASCADE
-
-
--- 1.7 Create the sequence dependents_seq starting at 8000, increment 1, no cycle
+-- 1.2 Tables doctors and residents (ISA)
 
 
--- 3.1 Create project(projno, pname, startdate, budget) with an identity key, pname mandatory and unique, budget non-negative
+-- 1.3 Table beds (weak entity)
 
+
+-- 1.4 Table on_call (N-N)
+
+
+-- 1.5 Table stays (with its two CHECK rules)
+
+
+-- 1.6 Table prescriptions
+
+
+-- 1.9 ★ The unique index "one open stay per patient"
+
+
+-- 5.5 View dept_occupancy (code, capacity, open_stays, free_beds)
+
+
+-- 5.6 View icu_doctors WITH CHECK OPTION

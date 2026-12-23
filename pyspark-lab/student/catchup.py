@@ -20,6 +20,11 @@ import zipfile
 from datetime import datetime
 from pathlib import Path
 
+try:
+    sys.stdout.reconfigure(errors="replace")      # a Windows terminal with an old code page, or output sent to a
+except AttributeError:                            # file, cannot print the circle arrow: print "?" instead of crashing
+    pass
+
 HERE = Path(__file__).resolve().parent
 DATA = Path(os.environ.get("VELIB_DATA", HERE / "data"))          # same rule as common.py
 ZIP = HERE / "catchup" / "part1-fmt.zip"

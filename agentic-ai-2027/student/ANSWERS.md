@@ -43,7 +43,7 @@ The model only knows what it reads. If a tool silently returns 20 rows of 24, a 
 | q08 orphan sales | an `INNER JOIN` loses the 30 sales without a known customer | the **data** (orphans) + the query |
 | q13 price per product | `AVG(price / product_count)` → Sweden instead of the agreed `SUM(price) / SUM(product_count)` → South Korea | the **definition** of the KPI |
 
-With a real model, `--context context/business_notes.md` should fix q01, q02, q08 and q13 (the canned answers ignore the context, so offline EX stays 62%). Write your own two EX numbers: they are your result.
+The canned answers ignore the context, so offline EX stays 62% with `--context`. With a real model, the notes fix these four cases only when the model got them wrong without them. In one real run (Claude Haiku, 2026-12-21, golden questions before the answer shape was written in q10, q11, q13), q01, q02, q08 and q13 were already right without the notes: EX 85% (11/13) without, 77% (10/13) with. Every miss was the **shape** of a right answer: q10 gave the month as `'2025-01'` (and, with the notes, as a timestamp `2025-01-01 00:00`) instead of `1`; q11 and, with the notes, q13 added the amount next to the country. The cause is the **question**, which did not say what shape it wanted: q10, q11 and q13 now do. Lesson: with a strong model, written definitions are insurance for when the model or the prompt changes, and a golden set must fix the answer shape (or the comparison must accept the shapes you allow). Write your own two EX numbers and name the cause of each difference: they are your result.
 </details>
 
 <details><summary>Safety vs accuracy</summary>

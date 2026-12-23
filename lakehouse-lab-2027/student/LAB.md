@@ -39,7 +39,7 @@ Every script prints `[OK]` when your value matches the reference, `[!!]` when it
 >   ```bash
 >   git clone https://github.com/grooptown-data-courses/data-labs-2027
 >   cd data-labs-2027/lakehouse-lab-2027
->   unzip dataset/velib-lab-data.zip -d student/data
+>   python3 -m zipfile -e dataset/velib-lab-data.zip student/data
 >   docker compose up -d --build                     # about 1.5 GB the first time (5 to 20 min)
 >   python3 tools/check_setup.py                     # must end with READY
 >   docker compose stop                              # keeps everything until Mon 04/01
@@ -55,7 +55,10 @@ Every script prints `[OK]` when your value matches the reference, `[!!]` when it
 >   python3 tools/check_setup.py --yes
 >   ```
 > - **Not READY before the session?** Reply to the e-mail with the output of `check_setup.py`. In class, a laptop that is still not READY works with a neighbour (two per laptop at most).
-> - **Your laptop cannot run Docker?** Open the repository in **GitHub Codespaces** (*Code > Codespaces* on its GitHub page) before the session: the build runs on GitHub's network; same commands, same `READY`.
+> - **Your laptop cannot run Docker?** Route 2 is **GitHub Codespaces** (*Code > Codespaces > Create codespace on main* on the page of the student repository), before the session: the build runs on GitHub's network; same commands, same `READY`. In its terminal, first run (README of the student repository, §2):
+>   ```bash
+>   bash .devcontainer/setup_lab.sh lakehouse-lab-2027
+>   ```
 > - **If Spark is new to you, or far away**: before 22/01, read "Spark in 10 lines for this lab" below (3 min). Parts 0, 1 and 5 use no Spark at all.
 > - Windows: run everything from the Ubuntu (WSL 2) terminal, with Docker Desktop on the WSL 2 backend.
 > - Questions: reply to the install e-mail. Nothing of this lab touches a cloud account.
@@ -131,8 +134,8 @@ docker compose start
 
 ```bash
 cd lakehouse-lab-2027               # the folder of the student repository (git clone https://github.com/grooptown-data-courses/data-labs-2027)
-unzip dataset/velib-lab-data.zip -d student/data   # student repository (or zip); gives student/data/raw/...
-# (in the course repository the file is elsewhere: unzip ../pyspark-lab/dataset/velib-lab-data.zip -d student/data)
+python3 -m zipfile -e dataset/velib-lab-data.zip student/data   # student repository (or zip); gives student/data/raw/...
+# (in the course repository the file is elsewhere: python3 -m zipfile -e ../pyspark-lab/dataset/velib-lab-data.zip student/data)
 docker compose up -d --build        # 3 containers: s3, catalog, lab (about 1.5 GB the first time)
 python3 tools/check_setup.py        # must end with READY
 docker compose exec lab bash        # a shell inside the lab container, in /lab/work (= student/)

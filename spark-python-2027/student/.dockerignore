@@ -1,3 +1,4 @@
-# The image only needs requirements.txt; the lab folder is mounted at run time (compose.yaml), not copied.
+# The image only needs requirements.txt and the entrypoint; the lab folder is mounted at run time (compose.yaml), not copied.
 *
 !requirements.txt
+!tools/lab_entrypoint.sh

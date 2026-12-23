@@ -13,6 +13,7 @@ For each step: ✓ or ✗ with a hint, then "Part N: x / y checks right · …" 
 "Part N: z% right · ✓ done | ✗ not done yet: …" (z = right checks only), the same for the overall bar. Python 3.8+ standard library only.
 """
 import argparse
+import hashlib
 import importlib.util
 import json
 import os
@@ -28,20 +29,24 @@ try:
 except AttributeError:
     pass
 
-# id -> (part, label, accepted answers, hint)
+# id -> (part, label, accepted answers as hashes {"num"|"text": [hash, ...]}, hint)
+# fix-958 (#1564): hashes only, like the Lab 1-2 checker (fix-954): sha256 of "<id>|<kind>|<normalised answer>",
+# first 16 hex digits. Rebuilt / checked from the teacher key by solutions/hash_answers.py (--write).
+# A hash does not hide a multiple-choice key from a determined student (4 letters to try): it only keeps the
+# key out of plain sight, since ANSWERS.md is graded material and ships only after the deadline.
 KEY = {
-    "E4a": (1, "the UNION injection", ["b"], "run it: which names are printed?"),
-    "E4b": (1, "rows changed by the -- injection", [14], "-- comments out the rest of the query: which WHERE is left?"),
-    "E6": (1, "a table name as `?`", ["b"], "value or identifier?"),
-    "E7": (1, "the first UPDATE after a failure", ["b"], "setAutoCommit(false) + rollback() in the catch"),
-    "E8": (2, "what the DAO removes", ["b"], "where is the SQL in Part I?"),
-    "E11a": (2, "getInt on a NULL", [0], "print it for KING, then call rs.wasNull()"),
-    "III2": (3, "JSON and getters", ["b"], "remove the getters and reload /employees"),
-    "III3": (3, "status of a duplicate POST", [409], "send the curl twice and read the status line (-i)"),
-    "III4a": (3, "tel after a PUT without tel", ["b"], "PUT, then SELECT tel in psql"),
-    "III4b": (3, "POST with deptno 99", ["c"], "try it: read the exception in the console of your app"),
-    "IV1": (4, "why the pool is faster", ["b"], "count the physical connections in both runs"),
-    "IV2": (4, "pool of 2 and the recursive find", ["b"], "how many connections does one find(7369) hold at once?"),
+    "E4a": (1, "the UNION injection", {"text": ["54a93d6a223145a7"]}, "run it: which names are printed?"),
+    "E4b": (1, "rows changed by the -- injection", {"num": ["15faf94f888d19ef"]}, "-- comments out the rest of the query: which WHERE is left?"),
+    "E6": (1, "a table name as `?`", {"text": ["64c72c709afeb372"]}, "value or identifier?"),
+    "E7": (1, "the first UPDATE after a failure", {"text": ["980f07f3d546be3c"]}, "setAutoCommit(false) + rollback() in the catch"),
+    "E8": (2, "what the DAO removes", {"text": ["1a36d714c98bc901"]}, "where is the SQL in Part I?"),
+    "E11a": (2, "getInt on a NULL", {"num": ["9fc8b44ddf0bef27"]}, "print it for KING, then call rs.wasNull()"),
+    "III2": (3, "JSON and getters", {"text": ["5335b5fce4234352"]}, "remove the getters and reload /employees"),
+    "III3": (3, "status of a duplicate POST", {"num": ["27d34f7c7ffa98fc"]}, "send the curl twice and read the status line (-i)"),
+    "III4a": (3, "tel after a PUT without tel", {"text": ["0e7e26767dd9665f"]}, "PUT, then SELECT tel in psql"),
+    "III4b": (3, "POST with deptno 99", {"text": ["814bd87810e5c30c"]}, "try it: read the exception in the console of your app"),
+    "IV1": (4, "why the pool is faster", {"text": ["2620bbd0c82c0290"]}, "count the physical connections in both runs"),
+    "IV2": (4, "pool of 2 and the recursive find", {"text": ["e0da9c03d9f8ddfc"]}, "how many connections does one find(7369) hold at once?"),
 }
 TITLE = {0: "the database", 1: "JDBC", 2: "the DAO pattern", 3: "Spring Boot + JPA (your running API)",
          4: "connection pool"}
@@ -144,17 +149,29 @@ def load_answers():
         return {}, f"my_answers.py cannot be read ({type(exc).__name__}: {exc})"
 
 
-def same(given, wanted):
-    for w in wanted:
-        if isinstance(w, int):
-            try:
-                if int(str(given).strip()) == w:
-                    return True
-            except ValueError:
-                pass
-        elif str(given).strip().strip("'\"").strip().strip("().").strip().lower() == w:   # "b", "B", "b)" 
-            return True
-    return False
+def answer_canon(value, kind):
+    """Normalised form of a short answer (same rule as relational_tps/labs-2027/tools/check.py): a number at
+    6 decimals ("14", "14.0" = 14), a text trimmed, without quotes, brackets or a final dot, in lower case
+    ("B", "b)", "'b'" = "b")."""
+    if kind == "num":
+        try:
+            return f"{float(str(value).replace(',', '').replace(' ', '')):.6f}"
+        except ValueError:
+            return None
+    return str(value).strip().strip("'\"").strip().strip("().").strip().lower()
+
+
+def answer_hash(aid, value, kind):
+    """sha256 of "<id>|<kind>|<normalised answer>", first 16 hex digits."""
+    canon = answer_canon(value, kind)
+    if canon is None:
+        return None
+    return hashlib.sha256(f"{aid}|{kind}|{canon}".encode()).hexdigest()[:16]
+
+
+def same(aid, given, wanted):
+    """wanted = {"num"|"text": [hash, ...]}: right when the hash of the answer is one of them."""
+    return any(answer_hash(aid, given, kind) in hashes for kind, hashes in wanted.items())
 
 
 def is_not_done(why):
@@ -206,7 +223,7 @@ def main():
             if given is None:
                 rows.append((qid, label, False, "not answered yet: write it in my_answers.py"))
             else:
-                rows.append((qid, label, same(given, wanted), f"{given!r} is not right. Hint: {hint}"))
+                rows.append((qid, label, same(qid, given, wanted), f"{given!r} is not right. Hint: {hint}"))
         ok = bad = empty = 0
         for cid, label, good, why in rows:
             print(f"  {'✓' if good else '✗'} {cid:<7} {label}" + ("  Well done" if good else f"  -> {why}"))

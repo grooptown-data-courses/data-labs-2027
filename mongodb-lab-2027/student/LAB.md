@@ -45,7 +45,7 @@ You need **Docker Desktop** (or Docker Engine on Linux) with Docker Compose v2, 
 
 ```bash
 cd mongodb-lab-2027                      # the folder that contains docker-compose.yml
-unzip velib-lab-data.zip -d data         # -> data/raw/stationfeed/...
+python3 -m zipfile -e velib-lab-data.zip data   # every OS (Windows: python) -> data/raw/stationfeed/...
 python3 tools/check_env.py               # checks Docker, Compose, the dataset, port 27017
 docker compose up -d                     # MongoDB 9.0.8 (one-node replica set) + loads the data (~20 s)
 docker compose logs loader               # last line: "velib database ready."

@@ -1,0 +1,9 @@
+# Line endings (fix-935, #1524): Git for Windows checks text files out with CRLF by default (core.autocrlf=true).
+# Shell scripts and Dockerfiles run inside Linux containers must keep LF, or a container stops with
+# "/bin/sh^M: not found" / "$'\r': command not found". The lab Dockerfiles also strip the CR, as a second net.
+*.sh          text eol=lf
+Dockerfile    text eol=lf
+*.zip         binary
+*.parquet     binary
+*.png         binary
+*.duckdb      binary

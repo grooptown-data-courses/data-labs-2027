@@ -9,7 +9,9 @@
   "name": "SQL Labs 1-2 on PostgreSQL 19 (ISEP S1-7)",
   "image": "mcr.microsoft.com/devcontainers/python:3.12",
   "features": {
-    "ghcr.io/devcontainers/features/docker-in-docker:4": {}
+    "ghcr.io/devcontainers/features/docker-in-docker:4": {
+      "moby": false
+    }
   },
   "hostRequirements": {
     "cpus": 2,

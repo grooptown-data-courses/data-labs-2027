@@ -18,7 +18,10 @@ RUN apt-get update \
  && rm -rf /var/lib/apt/lists/*
 RUN pip install "pyspark==4.3.0" "pandas==2.3.3" "pyarrow==26.0.1"
 COPY entrypoint.sh /usr/local/bin/lab-entrypoint
-RUN chmod 755 /usr/local/bin/lab-entrypoint
+# a Windows checkout (Git core.autocrlf=true) turns entrypoint.sh into CRLF: "/bin/sh^M: not found" at every run;
+# drop the CR here as well as in .gitattributes (zip downloads, editors) (work-257)
+RUN sed -i 's/\r$//' /usr/local/bin/lab-entrypoint \
+ && chmod 755 /usr/local/bin/lab-entrypoint
 WORKDIR /lab
 ENTRYPOINT ["/usr/local/bin/lab-entrypoint"]
 CMD ["bash"]

@@ -12,6 +12,20 @@ import subprocess
 import sys
 from pathlib import Path
 
+
+def codespace_hint(indent="      "):
+    """#1477 (fix-900): a GitHub Codespace made with the default configuration of the student repository has the
+    tools but no lab venv. Print the commands that set this lab up (.devcontainer/setup_lab.sh). Silent elsewhere."""
+    if os.environ.get("CODESPACES") != "true" or sys.prefix != getattr(sys, "base_prefix", sys.prefix):
+        return
+    for lab in Path(__file__).resolve().parents:
+        if (lab.parent / ".devcontainer" / "setup_lab.sh").is_file():
+            print(indent + "In this codespace, set the lab up with these commands, then run this check again:")
+            print(indent + "  cd " + str(lab.parent))
+            print(indent + "  bash .devcontainer/setup_lab.sh " + lab.name)
+            print(indent + "  (then the cd and source lines it prints)")
+            return
+
 HERE = Path(__file__).resolve().parent.parent          # the student/ folder
 WANT_PYSPARK = "4.3.0"                                   # = requirements.txt
 missing: list[str] = []
@@ -34,6 +48,7 @@ print(f"  Python used: {sys.executable}")
 in_venv = sys.prefix != getattr(sys, "base_prefix", sys.prefix) or os.environ.get("LAB_DOCKER") == "1"  # set by compose.yaml
 report("running inside a virtual environment", in_venv, "" if in_venv else "system Python",
        "python -m venv .venv, activate it, then pip install -r requirements.txt (LAB.md Part 0)", warn_only=True)
+codespace_hint()
 try:
     import pyspark
     from importlib.metadata import PackageNotFoundError, metadata
@@ -143,7 +158,7 @@ n_status = len(list((fmt / "StationStatus").rglob("*.parquet"))) if fmt.exists()
 n_info = len(list((fmt / "StationInformation").rglob("*.parquet"))) if fmt.exists() else 0
 report("dataset unzipped in data/datalake", (n_status, n_info) == (570, 2),
        f"{n_status} StationStatus + {n_info} StationInformation Parquet files, expected 570 + 2",
-       "unzip dataset/velib-formatted-lake.zip into student/data (LAB.md Part 0)")
+       "from student/, run: python -m zipfile -e ../dataset/velib-formatted-lake.zip data (LAB.md Part 0)")
 free_gb = shutil.disk_usage(HERE).free / 1e9
 report("2 GB free on the disk", free_gb >= 2, f"{free_gb:.1f} GB free", "free some disk space")
 try:

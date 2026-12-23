@@ -19,7 +19,7 @@ You need **Python >= 3.11** (tested with 3.13; the first lines below check it). 
 ```bash
 cd kit
 python3 --version                                   # must print 3.11 or newer (macOS stock /usr/bin/python3 is 3.9: brew install python@3.12)
-python3 -m venv .venv   # older python3? python3.12 -m venv .venv · Windows: py -3.12 -m venv .venv; .venv\Scripts\Activate.ps1
+python3 -m venv .venv                               # older python3? use python3.12 -m venv .venv
 source .venv/bin/activate
 python -c "import sys; v = sys.version_info; print('Python', sys.version.split()[0], 'OK' if v >= (3, 11) else 'TOO OLD: delete .venv, recreate it with python3.12'); sys.exit(v < (3, 11))"
 python -m pip install -U pip                        # an old pip fails on the `-e .` line
@@ -28,6 +28,25 @@ python data/make_offline_db.py                      # builds data/lab.duckdb (+ 
 python check_env.py                                 # READY, or FAIL + the fix line (Python, pins, `adk`/`pytest` of THIS venv)
 pytest -q                                           # 30 tests fail: they are your TODOs
 python progress.py                                  # one line per step: ✓ / ✗ + what to do, and your %
+```
+**Windows (PowerShell)**: the same steps, with the `py` launcher that the python.org installer puts on Windows (no Python 3.12 yet? install it first with the first line):
+```powershell
+winget install Python.Python.3.12                   # only if py -3.12 --version below says it is not installed
+cd kit
+py -3.12 --version                                  # must print Python 3.12.x
+py -3.12 -m venv .venv
+.venv\Scripts\Activate.ps1                          # your prompt now starts with (.venv)
+python -m pip install -U pip
+pip install -r requirements.txt
+python data/make_offline_db.py
+python check_env.py                                 # READY, or FAIL + the fix line
+pytest -q                                           # 30 tests fail: they are your TODOs
+python progress.py
+```
+If `Activate.ps1` stops with *running scripts is disabled on this system*, allow local scripts for your user once (no administrator needed, as the Python documentation of `venv` says), then activate again:
+```powershell
+Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser
+.venv\Scripts\Activate.ps1
 ```
 Data (schema `shop`, the dbt models of the sales data):
 - `stg_customers` (customer_id, first_name, last_name, country, age_range, sex, job_type, company_name);
@@ -194,9 +213,11 @@ python run_evals.py
 python run_evals.py --context context/business_notes.md
 ```
 
- Does the written context fix q01, q02, q08 and q13? Note the EX of both runs.
+Note the EX of both runs, then compare them case by case: which cases change with the notes, in which direction, and why?
 
-You should see two `execution accuracy = …` lines, one per run, with your route in `llm=`. Your numbers are your result; they differ from one model to another.
+Do not expect the notes to fix everything. A recent model often guesses these four definitions on its own: in one real run (Claude Haiku, 2026-12-21, all 14 cases with `--llm claude-cli`) q01, q02, q08 and q13 were already right **without** the notes, and the cases it missed were the **shape** of the answer, not the numbers: an extra column next to the country, a month written `2025-01` or as a date instead of `1`. EX compares whole results, so a right number in the wrong shape is `WRONG`; that is why the golden questions now say the shape they expect ("Give only the country name"). If your four cases pass without the notes, the notes did not raise your EX today: they protect the KPI when the model, the prompt or the question changes, and the canned run shows what a wrong guess costs.
+
+You should see two `execution accuracy = …` lines, one per run, with your route in `llm=`. Your numbers are your result; they differ from one model to another and from one run to the next.
 
 ### 2.3 Explain the failures
 
@@ -207,6 +228,8 @@ For each of the 5 failures, write one sentence: is it the model, the **definitio
 Look closely at `q13`: "average price per product" can be the mean of the per-line ratios, `AVG(price / product_count)`, or the ratio of sums, `SUM(price) / SUM(product_count)`. Both are valid SQL, and they give a **different country**. Only a written definition (`context/business_notes.md`, a glossary, a governed metric) decides which one is the KPI.
 
 You should see, in the canned run, 4 `WRONG` lines (q01, q02, q08, q13) and 1 `REFUSED` line (q04); q13 expects `South Korea` and gets `Sweden`. Five sentences, one per failure.
+
+Then do the same for the failures of **your** model in 2.2, with one more possible cause: the **question** (it did not say the shape of the answer, so a right number in another shape failed). A golden question must say what shape it expects, or the comparison must accept the shapes you allow.
 
 ### 2.4 The safety case
 

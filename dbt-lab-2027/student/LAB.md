@@ -53,11 +53,21 @@ negative), or **a dbt command in quotes** exactly as you would type it (`"dbt ru
 (the DuckDB UI in your browser, from step 1.3 on).
 
 > Conventions: commands are run **from the `velib_dbt/` folder** unless stated. Commands are for macOS/Linux;
-> Windows variants are given in a comment when they differ. If a command fails, read the **last** lines of the error first.
+> Windows variants are given in their own `powershell` block when they differ. If a command fails, read the **last** lines of the error first.
 
 ---
 
 ## Part 0 — Setup (15 min)
+
+> **Your laptop cannot do it?** Route 2 is **GitHub Codespaces**, in the browser, same commands and same check: on the page of the
+> student repository, *Code > Codespaces > Create codespace on main*, then in its terminal:
+>
+> ```bash
+> bash .devcontainer/setup_lab.sh dbt-lab-2027
+> ```
+>
+> then the `cd` and `source` lines it prints (README of the student repository, §2; stop the codespace when you
+> are done).
 
 Each step below tells you in a few sentences what we do and why, defines every new word where it first appears,
 gives the command to type, and says what you should see before you run the checker.
@@ -78,9 +88,22 @@ brew install python@3.12
 ```bash
 cd student
 python3 --version                                   # must print 3.10 or newer (macOS stock /usr/bin/python3 is 3.9: brew install python@3.12)
-python3 -m venv .venv   # older python3? python3.12 -m venv .venv · Windows: py -3.12 -m venv .venv; .venv\Scripts\Activate.ps1
+python3 -m venv .venv                               # older python3 as default? use: python3.12 -m venv .venv
 source .venv/bin/activate
 python -c "import sys; v = sys.version_info; print('Python', sys.version.split()[0], 'OK' if v >= (3, 10) else 'TOO OLD: delete .venv, recreate it with python3.12'); sys.exit(v < (3, 10))"
+```
+**Windows (PowerShell)**: the same steps, with the `py` launcher that the python.org installer puts on Windows (no Python 3.12 yet? install it first with the first line):
+```powershell
+winget install Python.Python.3.12                   # only if py -3.12 --version below says it is not installed
+cd student
+py -3.12 --version                                  # must print Python 3.12.x
+py -3.12 -m venv .venv
+.venv\Scripts\Activate.ps1                          # your prompt now starts with (.venv)
+```
+If `Activate.ps1` stops with *running scripts is disabled on this system*, allow local scripts for your user once (no administrator needed, as the Python documentation of `venv` says), then activate again:
+```powershell
+Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser
+.venv\Scripts\Activate.ps1
 ```
 (Windows cmd instead of PowerShell: `.venv\Scripts\activate.bat`.)
 
@@ -96,7 +119,11 @@ so everyone gets the same tool. Install them and check which `dbt` your shell fi
 ```bash
 python -m pip install --upgrade pip
 python -m pip install -r requirements.txt
-which dbt                     # must end with .venv/bin/dbt   (Windows: where.exe dbt → first line ends with .venv\Scripts\dbt.exe)
+which dbt                     # must end with .venv/bin/dbt
+```
+On Windows (PowerShell), the last line is:
+```powershell
+where.exe dbt                 # the first line must end with .venv\Scripts\dbt.exe
 ```
 
 `which dbt` printed something else? Your shell remembers an older path: run `hash -r` (zsh also: `rehash`) and
@@ -157,7 +184,11 @@ example, then open it and read it:
 
 ```bash
 cd velib_dbt
-cp profiles.yml.example profiles.yml          # Windows: copy profiles.yml.example profiles.yml
+cp profiles.yml.example profiles.yml
+```
+On Windows, `cp` also works in PowerShell; in cmd, the second line is:
+```bat
+copy profiles.yml.example profiles.yml
 ```
 
 Two *targets* are defined: `duckdb` (the default, `target: duckdb`) and `bigquery`. Use `duckdb` unless your
@@ -200,8 +231,12 @@ you work in pairs.
 ```bash
 python -m pip install dbt-bigquery==1.12.4        # in the same venv (already there with the Rodez requirements file)
 gcloud auth application-default login             # a browser opens: sign in with YOUR Google account
-export DBT_STUDENT_DATASET=dbt_<your name>        # PowerShell: $env:DBT_STUDENT_DATASET="dbt_<your name>"
+export DBT_STUDENT_DATASET=dbt_<your name>
 dbt debug --target bigquery                       # "All checks passed!"
+```
+On Windows (PowerShell), the third line is:
+```powershell
+$env:DBT_STUDENT_DATASET="dbt_<your name>"
 ```
 
 Then add `--target bigquery` to **every** `dbt` command of this text (`dbt build --target bigquery`,
@@ -973,8 +1008,12 @@ build after each one:
 
 ```bash
 python ../live_feed.py reset --all          # answer y: rebuilds Parts 1-3
-for i in 1 2 3; do python ../live_feed.py next && dbt build --select live+ snap_stations; done
-# PowerShell: 1..3 | % { python ../live_feed.py next; dbt build --select live+ snap_stations }
+python ../live_feed.py next                 # batch 1 (same lines on every OS)
+dbt build --select live+ snap_stations
+python ../live_feed.py next                 # batch 2
+dbt build --select live+ snap_stations
+python ../live_feed.py next                 # batch 3
+dbt build --select live+ snap_stations
 python ../check.py            # Parts 0-3 and 4.1, 4.2 right again
 ```
 

@@ -204,7 +204,7 @@ def main():
         report("OK", f"dataset found: {n} poll files + station_information")
     else:
         report("FAIL", f"dataset not found or incomplete in {LAB / 'data'} ({n} poll files, expected {STATUS_FILES})",
-               "unzip velib-lab-data.zip so that data/raw/stationfeed/... exists next to docker-compose.yml")
+               "python3 -m zipfile -e velib-lab-data.zip data   (so that data/raw/stationfeed/... exists next to docker-compose.yml)")
 
     running = False
     killed = False

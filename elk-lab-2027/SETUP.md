@@ -10,6 +10,16 @@ python tools/check_env.py
 Two ways to get a cluster. **Option 1 (local Docker) is the default**: it is free, needs no account and works
 offline. Option 2 (Elastic Cloud trial) is the fallback when your laptop is too small.
 
+> **Laptop too small, before Option 2?** Route 2 is **GitHub Codespaces**, in the browser, same commands and same check: on the page of the
+> student repository, *Code > Codespaces > Create codespace on main*, then in its terminal:
+>
+> ```bash
+> bash .devcontainer/setup_lab.sh elk-lab-2027
+> ```
+>
+> then the `cd` and `source` lines it prints (README of the student repository, §2; stop the codespace when you
+> are done).
+
 ## 0. What you need on your laptop
 
 | | Core lab (ISEP) | Advanced lab (Telecom) |

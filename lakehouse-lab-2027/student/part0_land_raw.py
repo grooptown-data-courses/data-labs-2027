@@ -16,7 +16,7 @@ fs = s3()
 fs.create_dir("lake")                       # a bucket is a top-level "directory" of the S3 API
 src = os.path.join(DATA_DIR, "raw")
 if not os.path.isdir(src):
-    raise SystemExit(f"Dataset not found in {src}: unzip velib-lab-data.zip into student/data/ (LAB.md §Setup)")
+    raise SystemExit(f"Dataset not found in {src}: on your laptop, from the lab folder: python3 -m zipfile -e dataset/velib-lab-data.zip student/data (LAB.md §Setup)")
 pafs.copy_files(src, "lake/raw", destination_filesystem=fs)   # local disk -> S3 API, as an ingestion job would
 files = ls("lake/raw", show=False)
 print(f"{len(files)} objects, {sum(s for _, s in files):,} bytes")

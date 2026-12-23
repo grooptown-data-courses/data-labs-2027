@@ -21,5 +21,13 @@ RUN apt-get update \
  && useradd --system --uid 185 --gid spark --home-dir /tmp --shell /bin/bash spark
 COPY requirements.txt /tmp/requirements.txt
 RUN pip install -r /tmp/requirements.txt && rm /tmp/requirements.txt
+# The entrypoint lives in the image (fix-935, #1524), not in the mounted lab folder: a Windows checkout
+# (Git core.autocrlf=true) turns tools/lab_entrypoint.sh into CRLF and bash then stops at the first line.
+# sed strips the CR whatever the checkout; .gitattributes keeps LF in the repository too.
+COPY tools/lab_entrypoint.sh /usr/local/bin/lab-entrypoint
+RUN sed -i 's/\r$//' /usr/local/bin/lab-entrypoint \
+ && chmod 755 /usr/local/bin/lab-entrypoint
 USER spark
 WORKDIR /lab
+ENTRYPOINT ["/usr/local/bin/lab-entrypoint"]
+CMD ["bash"]

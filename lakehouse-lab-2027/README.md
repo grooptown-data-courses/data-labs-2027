@@ -16,7 +16,7 @@ e-mail gives the commands). The first build downloads about 1.5 GB: use your hom
 Quick start (from this folder; Windows: in the Ubuntu WSL 2 terminal):
 
 ```bash
-unzip dataset/velib-lab-data.zip -d student/data   # the Vélib' dataset -> student/data/raw/...
+python3 -m zipfile -e dataset/velib-lab-data.zip student/data   # the Vélib' dataset -> student/data/raw/...
 docker compose up -d --build                       # builds and starts the 3 containers (about 1.5 GB the first time)
 python3 tools/check_setup.py                       # must end with READY (Docker, memory, disk, images, then the stack)
 docker compose stop                                # until the session
@@ -60,7 +60,7 @@ docker compose down -v
 | Symptom | Fix |
 |---|---|
 | `check_env.py` FAIL on a port | Another program uses it. Set another port, e.g. `LH_S3_PORT=28933 docker compose up -d` (variables: `LH_S3_PORT`, `LH_FILER_PORT`, `LH_CATALOG_PORT`, `LH_SPARK_UI_PORT`), and run `check_env.py` with the same variables |
-| `Dataset not found` | `unzip dataset/velib-lab-data.zip -d student/data` (you must get `student/data/raw/stationfeed/...`) |
+| `Dataset not found` | `python3 -m zipfile -e dataset/velib-lab-data.zip student/data` (you must get `student/data/raw/stationfeed/...`) |
 | Spark `NotFoundException` / `Table does not exist` | `python catchup.py N` (inside the container), then run the part again |
 | A part says "The lake is not at the start of Part N" | Expected when you run a part again or skipped one: answer `Y` (or run `python catchup.py N`), it resets the lake to the start of that part in about 20 s |
 | A part fails half-way / wrong counts | `python catchup.py N`, then run the part again |
@@ -68,4 +68,4 @@ docker compose down -v
 | Out of memory (exit 137) | Set Docker to 5 GB of memory (Docker Desktop: Settings > Resources > Memory; Windows WSL 2: `memory=5GB` in `.wslconfig`) and stop your other Docker stacks |
 | Every table is gone after `docker compose up -d` | The catalog container was recreated and forgot the tables: `python catchup.py N` |
 | Everything is broken | `docker compose down -v && docker compose up -d`, then `python catchup.py N` |
-| Windows: `Permission denied` on a `tools/*.sh` script, or very slow file access | Copy the zip into the Ubuntu (WSL 2) home folder (`~/`) and unzip it there with `unzip`, not under `/mnt/c/...`; run scripts as `bash tools/<script>.sh` |
+| Windows: `Permission denied` on a `tools/*.sh` script, or very slow file access | Copy the zip into the Ubuntu (WSL 2) home folder (`~/`) and unzip it there (`python3 -m zipfile -e velib-lab-data.zip …`), not under `/mnt/c/...`; run scripts as `bash tools/<script>.sh` |

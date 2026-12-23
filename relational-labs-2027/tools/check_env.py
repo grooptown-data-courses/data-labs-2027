@@ -3,7 +3,7 @@
 
 Usage (from the labs-2027 folder):
     python3 tools/check_env.py              # Docker path, ready for Lab 1?
-    python3 tools/check_env.py --lab 2      # also checks the Lab 2 tables (emp: 14 rows, emp_big: 2,000,000 rows)
+    python3 tools/check_env.py --lab 2      # also checks the Lab 2 database bank (Pebble Bank, 2,000,000 card payments of 2026)
     python3 tools/check_env.py --native     # native install: uses the psql on your PATH (host 127.0.0.1, port 5432)
 
 Python 3.8+ standard library only. Exit code 0 = ready, 1 = something to fix (read the hints).
@@ -207,7 +207,7 @@ def main():
                "Docker: docker compose down -v && docker compose up -d --wait; native: install guide, part B")
 
     if not args.native:
-        code, out, err = sql("SELECT pg_read_file('/labs/scripts/creation.sql', 0, 1) IS NOT NULL")
+        code, out, err = sql("SELECT pg_read_file('/labs/scripts/hospital-data.sql', 0, 1) IS NOT NULL")
         # pg_read_file needs superuser: isep is the superuser of the container, so this checks the /labs mount
         if code == 0 and out == "t":
             report(OK, "lab folder visible in the container at /labs")
@@ -216,18 +216,31 @@ def main():
                    "run docker compose from the labs-2027 folder (where docker-compose.yml is)")
 
     if args.lab == 2:
-        code, out, err = sql("SELECT (SELECT count(*) FROM emp)::text || '|' || (SELECT count(*) FROM dept)::text")
-        if out == "14|4":
-            report(OK, "emp has 14 rows and dept 4")
+        build = ("run: docker compose exec db psql -U isep -d isep -f /labs/scripts/lab2-bank.sql" if not args.native
+                 else "run, from the labs-2027 folder: psql -U isep -d postgres -f scripts/lab2-bank.sql")
+        code, out, err = sql("SELECT EXISTS (SELECT 1 FROM pg_database WHERE datname = 'bank')")
+        if out != "t":
+            report(KO, "the Lab 2 database 'bank' does not exist yet (not started yet: Lab 2, step 0.1)", build)
+            return finish(args.lab)
+        bank = base[:-1] + ["bank"]
+        try:
+            p = subprocess.run(bank + ["-X", "-At", "-F", "|", "-c",
+                                       "SELECT (SELECT count(*) FROM customers), (SELECT count(*) FROM accounts), "
+                                       "(SELECT count(*) FROM card_payments), "
+                                       "(SELECT count(*) FROM card_history WHERE payment_id <= 2000000), "
+                                       "(SELECT count(*) FROM pg_extension WHERE extname = 'pg_stat_statements')"],
+                               cwd=LABS_DIR, env=env, capture_output=True, text=True, timeout=120)
+            out, err = (p.stdout or "").strip(), (p.stderr or "").strip()
+        except subprocess.TimeoutExpired:
+            out, err = "", "timeout"
+        if out == "20011|20012|6039|2000000|1":
+            report(OK, "database bank: 20,011 customers, 20,012 accounts, 6,039 card payments of January, "
+                       "2,000,000 of 2026, pg_stat_statements installed")
+        elif out.count("|") == 4:
+            report(KO, f"database bank is incomplete (customers|accounts|card_payments|card_history|pg_stat_statements"
+                       f" = {out})", build + "   (it rebuilds everything, about 30 s)")
         else:
-            report(KO, "the Lab 1 tables are missing or not in their clean state",
-                   "run: docker compose exec db psql -U isep -d isep -f /labs/scripts/lab2-reset.sql")
-        code, out, err = sql("SELECT count(*) FROM emp_big")
-        if out == "2000000":
-            report(OK, "emp_big has 2,000,000 rows")
-        else:
-            report(KO, "emp_big is missing or incomplete",
-                   "run: docker compose exec db psql -U isep -d isep -f /labs/scripts/lab2-big-table.sql")
+            report(KO, "database bank cannot be read: " + ((err.splitlines() or ["?"])[-1]), build)
     return finish(args.lab)
 
 

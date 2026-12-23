@@ -226,8 +226,10 @@ crashing the cluster. *(Not tested by the teacher: optional.)*
 ## Part B: relevance evaluation (45 min)
 
 **The idea of this part.** "It looks better" is not an argument. You measure search quality on **judged queries**:
-`data/judgments.json` holds 12 queries (11 English, 1 French), each with **graded** judgments made by hand by reading
-the 64 tickets (0 = irrelevant, 1 = related, 2 = good, 3 = perfect answer).
+`data/judgments.json` holds 12 queries (11 English, 1 French), each with **graded** judgments of the 64 tickets
+(0 = irrelevant, 1 = related, 2 = good, 3 = perfect answer). Be honest about where the grades come from: they were
+written by an AI, then checked a second time by AI, **not by a person** (one synthetic judge: Part B.2c asks what that
+means for your conclusions).
 
 - **recall@10** = the share of all relevant tickets that appear in the top 10;
 - **nDCG@10** = are the best tickets **high** in the top 10? (gain 2^rating − 1, discounted by log2 of the rank,
@@ -255,20 +257,20 @@ You should see this table:
 
 | strategy | nDCG@10 | recall@10 | MRR (mean reciprocal rank) |
 |---|---|---|---|
-| bm25_standard | 0.5427 | 0.3958 | 0.8750 |
-| bm25_multi | 0.6275 | 0.5289 | 0.9167 |
-| semantic | 0.7578 | 0.6824 | 0.9167 |
-| hybrid_rrf | 0.7153 | 0.5950 | 1.0000 |
-| client_rrf | 0.7153 | 0.5950 | 1.0000 |
+| bm25_standard | 0.5599 | 0.3895 | 0.8750 |
+| bm25_multi | 0.6424 | 0.5019 | 0.9167 |
+| semantic | 0.7578 | 0.6460 | 0.9167 |
+| hybrid_rrf | 0.7241 | 0.5627 | 1.0000 |
+| client_rrf | 0.7241 | 0.5627 | 1.0000 |
 
 Your `client_rrf` must equal the server's `hybrid_rrf`: same formula, Σ 1 / (60 + rank).
 
 **Discuss (write 3 sentences each):**
 1. **B.2a** Semantic has the best mean nDCG, yet hybrid has the best MRR (the first good answer is always at rank 1).
    **Which one do you ship for a support search box? For an agent that reads the top 10?**
-2. **B.2b** Look at the per-query table: semantic **loses** Q05 (0.385 vs 0.597 for BM25 multi, "cannot return my bike
+2. **B.2b** Look at the per-query table: semantic **loses** Q05 (0.375 vs 0.583 for BM25 multi, "cannot return my bike
    because the station is full"). Read its top 10 with a `semantic` query on that text (size 10): why?
-3. **B.2c** With 12 queries, is the 0.04 gap between semantic and hybrid meaningful? What would you need (number of
+3. **B.2c** With 12 queries, is the 0.03 gap between semantic and hybrid meaningful? What would you need (number of
    queries, a paired test, more judges)?
 
 **B.3 Know what your metric divides by.**
@@ -278,15 +280,15 @@ server-side. We compare your nDCG with its nDCG, and find why they differ:
 python advanced/eval_relevance.py --rank-eval
 ```
 
-You should see `_rank_eval bm25_multi recall@10 = 0.5289` (the **headline** line: the same value as your
-script's `bm25_multi` recall in B.2), then `nDCG@10 = 0.6618`, but your script says **0.6275** nDCG for the same
+You should see `_rank_eval bm25_multi recall@10 = 0.5019` (the **headline** line: the same value as your
+script's `bm25_multi` recall in B.2), then `nDCG@10 = 0.6767`, but your script says **0.6424** nDCG for the same
 run. Find the query with the biggest nDCG difference (Q06 "flat tyre": 1.0 vs 0.587). BM25 returns **one** hit
 (T006, rating 3); the French ticket T022 "Pneu crevé" (rating 3 too) is missed, and `_rank_eval`'s own recall@10 for
 Q06 says so: **0.333**. `_rank_eval` builds the ideal nDCG ranking from the hits it got, so a query that finds
 **fewer** hits can score **better**; recall divides by **all** judged relevant documents, so a miss always costs.
 Your nDCG implementation uses all judged documents. **Rule for your project: report recall@10 first, then
-nDCG/MRR, and never read a `_rank_eval` nDCG of 1.0 without its recall.** (Measured on 9.5.7: nDCG 2026-11-25,
-recall 2026-11-28. Check the `dcg` metric documentation and decide which nDCG definition your team uses.)
+nDCG/MRR, and never read a `_rank_eval` nDCG of 1.0 without its recall.** (Measured on 9.5.7, 2026-12-21, after the second check
+of the judgments. Check the `dcg` metric documentation and decide which nDCG definition your team uses.)
 
 **B.4 What the licence pays for.**
 Your project will most likely run on **Basic**, the free licence that never expires, while today you use the **trial**,

@@ -15,21 +15,33 @@ your own network, before the deadline given in the setup e-mail (usually 2 days 
 
 Windows: work in the Ubuntu (WSL 2) terminal, inside your WSL home folder (`~`), not under `/mnt/c/...`.
 
-## 2. No laptop that can do it? Use GitHub Codespaces (browser only, nothing to install)
+## 2. Your laptop cannot do it? Use GitHub Codespaces (browser only, nothing to install)
+Order of the routes, for every lab: **1. your laptop** (section 1) → **2. GitHub Codespaces** (this section) →
+3. Google Colab, last resort, PySpark lab only (`pyspark-lab/student/LAB.md`, route C).
 Codespaces gives you a Linux machine in the browser with the same tools (Docker, Python, Java) already installed,
 so the commands of the lab texts are the same. Use it if your laptop is too small, locked, or the install fails.
 
 [![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/grooptown-data-courses/data-labs-2027)
 
-1. Sign in to GitHub (free account). Students: GitHub Education gives verified students more free hours.
-2. Click the badge (or *Code > Codespaces > ... > New with options*), choose the **Dev container configuration**
-   of your lab (`.devcontainer/<lab>/devcontainer.json`) and the machine type it asks for (table below), then
-   *Create codespace*. The first start takes a few minutes (it installs the lab's Python packages).
-3. Run the lab's check (table below) in the terminal of the codespace. Web pages (Spark UI, Kibana, Airflow,
-   pgAdmin...) open from the *Ports* tab.
+1. Sign in to GitHub (free account).
+2. Click the badge, or *Code > Codespaces > Create codespace on main*. This opens the **default configuration**:
+   every tool of every lab, but no lab installed yet. In its terminal, set up your lab with one command:
+
+   ```bash
+   bash .devcontainer/setup_lab.sh <lab folder>
+   ```
+
+   (without a folder name it prints the list), then run the `cd` and `source` lines it prints, then the lab's
+   check (table below). The first set-up takes a few minutes (it installs the lab's Python packages).
+   Other way: *Code > Codespaces > ... > New with options*, choose the **Dev container configuration** of your lab
+   (`.devcontainer/<lab>/devcontainer.json`), then *Create codespace*: the lab is installed when it opens.
+3. Web pages (Spark UI, Kibana, Airflow, pgAdmin...) open from the *Ports* tab.
 4. **Stop the codespace when you are done** (*Codespaces* menu > *Stop current codespace*, or
-   https://github.com/codespaces): the free monthly quota counts hours x cores while it runs (a 4-core machine uses
-   it 4 times faster), and storage while it exists. Delete it after the course.
+   https://github.com/codespaces). A personal GitHub Free account has a monthly free quota (120 hours of compute
+   and 15 GB-month of storage on
+   [GitHub's billing page](https://docs.github.com/en/billing/concepts/product-billing/github-codespaces)), and a
+   bigger machine uses it faster: a 4-core machine counts twice as fast as a 2-core one. Delete the codespace after
+   the course.
 
 ## 3. The labs
 

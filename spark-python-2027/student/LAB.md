@@ -1,6 +1,6 @@
 # Session 13: Apache Spark in Python (PySpark), then Spark in your project
 
-**ISEP, Big Data / Data management, session 13 (3 h).** Spark 4.3.0 through PySpark 4.3.0, Python 3.11+ and Java 17, in a Python virtual environment on your laptop (the same setup as the rest of the course's Python labs). A Docker route exists if your laptop refuses (Part 0).
+**ISEP, Big Data / Data management, session 13 (3 h).** Spark 4.3.0 through PySpark 4.3.0, Python 3.11+ and Java 17, in a Python virtual environment on your laptop (the same setup as the rest of the course's Python labs). A Docker route exists if your laptop refuses (Part 0); on Windows, take it (or GitHub Codespaces) from the start.
 
 By the end of the session you can:
 1. explain what Spark does when you call an action (jobs, stages, tasks), using the Spark UI as evidence;
@@ -33,13 +33,15 @@ Do the install **one week before the session** (at home, on a good network: abou
 **Python first** (3.11 to 3.14; 3.12 is best): check the version and create the venv *before* any `pip install`:
 ```bash
 python3 --version                                   # must print 3.11 or newer (macOS stock /usr/bin/python3 is 3.9: brew install python@3.12)
-python3 -m venv .venv   # older python3? python3.12 -m venv .venv · Windows: py -3.12 -m venv .venv; .venv\Scripts\Activate.ps1
+python3 -m venv .venv                               # older python3 as default? use: python3.12 -m venv .venv
 source .venv/bin/activate
 python -c "import sys; v = sys.version_info; print('Python', sys.version.split()[0], 'OK' if v >= (3, 11) else 'TOO OLD: delete .venv, recreate it with python3.12'); sys.exit(v < (3, 11))"
-pip install -r requirements.txt             # PySpark 4.3.0 (it contains Spark itself), pandas, pyarrow: ~500 MB download, ~700 MB on disk
-unzip ../dataset/velib-formatted-lake.zip -d data   # -> data/datalake/formatted/velib/{StationStatus,StationInformation}/<day>/
+python -m pip install -r requirements.txt   # PySpark 4.3.0 (it contains Spark itself), pandas, pyarrow: ~500 MB download, ~700 MB on disk
+python -m zipfile -e ../dataset/velib-formatted-lake.zip data   # works on every OS -> data/datalake/formatted/velib/{StationStatus,StationInformation}/<day>/
 python tools/check_env.py                   # must end with READY
 ```
+
+**Windows (PowerShell)**: do not install the venv on native Windows. There Spark 4.3 cannot write Parquet files without extra Hadoop binaries (`winutils.exe`, `hadoop.dll`): `tools/check_env.py` stops on *Spark starts* and Part 2 cannot write its tables. Do not download those binaries from the web. Take the **Docker route** (Docker Desktop, end of this Part) or **GitHub Codespaces**, or work inside WSL 2 (Ubuntu) with the commands above.
 
 Spark runs on the **Java** virtual machine: you also need a **JDK 17** (Temurin from adoptium.net, or the line of your system):
 ```bash
@@ -56,7 +58,7 @@ If `check_env.py` says `FAIL`, it prints the fix under the line. The usual ones:
   ```
 - **`PYSPARK_PYTHON`**: Spark starts separate Python processes (the "Python workers") to run your Python functions. If they use another Python than your venv (another version, no pyspark), you get `PYTHON_VERSION_MISMATCH` or `ModuleNotFoundError` inside a task. The lab scripts set `PYSPARK_PYTHON` to the venv's Python; if you exported it yourself, unset it.
 - **Versions**: the `pyspark` package **is** Spark: the version you install is the version you run. A `SPARK_HOME` left by an older Spark install makes PySpark start that other Spark instead: unset it. Use the versions of `requirements.txt` (other versions give other plans and numbers than this sheet).
-- **Windows**: the simplest route is **WSL 2** (Ubuntu): do everything above inside the WSL terminal, with this folder in your WSL home (`~/`), not under `/mnt/c/`. Native Windows needs `winutils.exe` and `HADOOP_HOME` to write files (Part 2); this was not tested for this lab, so prefer WSL 2.
+- **Windows**: never the venv in PowerShell (native Windows Spark cannot write Parquet, see above). Take the Docker route below (Docker Desktop) or GitHub Codespaces; WSL 2 (Ubuntu) works too: do everything above inside the WSL terminal, with this folder in your WSL home (`~/`), not under `/mnt/c/`.
 - **Still stuck**: the Docker route (one container with Python 3.12, Java 17 and the same `requirements.txt`; the first command builds the image from the `Dockerfile` of this folder, about 1 GB to download, do it at home). On Linux, run the first line first, so that Spark can write into `data/`; the check must end with `READY`:
   ```bash
   export LAB_USER="$(id -u):$(id -g)"
@@ -65,7 +67,8 @@ If `check_env.py` says `FAIL`, it prints the fix under the line. The usual ones:
   Then replace `python` by `docker compose run --rm --service-ports spark python3` in the commands below, and open the shell of Part 1 with:
   ```bash
   docker compose run --rm --service-ports shell
-  ``` Or open the lab in **GitHub Codespaces** from the student repository: same commands, in the browser.
+  ```
+  Or open the lab in **GitHub Codespaces** from the student repository: same commands, in the browser.
 
 In class, start the shell of Part 1:
 

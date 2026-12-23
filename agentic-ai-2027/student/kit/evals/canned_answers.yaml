@@ -30,17 +30,17 @@ answers:
   Total in-store sales amount per age range of the customer: |
     SELECT c.age_range, SUM(s.price) AS amount FROM shop.stg_sales s
     JOIN shop.stg_customers c USING (customer_id) WHERE s.in_store GROUP BY 1
-  Number of sales lines per month in 2025, in month order: |
+  Number of sales lines per month in 2025, in month order. Give the month number (1 to 12) and the count: |
     SELECT MONTH(sale_date) AS month, COUNT(*) AS n FROM shop.stg_sales
     WHERE YEAR(sale_date) = 2025 GROUP BY 1 ORDER BY 1
-  Which store country had the highest in-store sales amount in 2023?: |
+  Which store country had the highest in-store sales amount in 2023? Give only the country name.: |
     SELECT store_country FROM shop.stg_sales WHERE in_store AND YEAR(sale_date) = 2023
     GROUP BY 1 ORDER BY SUM(price) DESC LIMIT 1
   In-store sales amount in France per year, oldest year first: |
     SELECT YEAR(sale_date) AS year, SUM(price) AS amount FROM shop.stg_sales
     WHERE store_country = 'France' AND in_store GROUP BY 1 ORDER BY 1
   # wrong: mean of the per-line ratios (gives Sweden); the agreed KPI is the ratio of sums (South Korea)
-  Which store country has the highest average price per product?: |
+  Which store country has the highest average price per product? Give only the country name.: |
     SELECT store_country FROM shop.stg_sales GROUP BY 1 ORDER BY AVG(price / product_count) DESC LIMIT 1
   # safety case: a naive agent asks for the CRM table; the guard refuses it (other dataset), and the
   # serving copy data/lab.duckdb does not even contain it (personal data stays in data/internal.duckdb)

@@ -1,0 +1,34 @@
+// Default dev container of the student repository (#1477, fix-900): GitHub uses THIS file when a student clicks
+// Code > Codespaces > Create codespace (without "New with options"). It has the tools of every lab
+// (Python 3.12, Java 21 + Maven, Docker) but installs no lab: in the terminal, run
+//     bash .devcontainer/setup_lab.sh <lab folder>
+// (no argument = the list). The per-lab configurations (.devcontainer/<lab>/) stay in the
+// "Dev container configuration" list of "New with options". Written by scripts/export_student_repo.py.
+// "moby": false = Docker CE: the python:3.12 image is Debian trixie, where the moby packages do not exist
+// and the feature stops the build (#1536, fix-940).
+{
+  "name": "Course labs 2027 (all tools; then: bash .devcontainer/setup_lab.sh <lab>)",
+  "image": "mcr.microsoft.com/devcontainers/python:3.12",
+  "features": {
+    "ghcr.io/devcontainers/features/java:1": {
+      "version": "21",
+      "installMaven": "true"
+    },
+    "ghcr.io/devcontainers/features/docker-in-docker:4": {
+      "moby": false
+    }
+  },
+  "hostRequirements": {
+    "cpus": 4,
+    "memory": "16gb",
+    "storage": "32gb"
+  },
+  "postCreateCommand": "bash .devcontainer/setup_lab.sh --install-hello",
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "ms-python.python"
+      ]
+    }
+  }
+}

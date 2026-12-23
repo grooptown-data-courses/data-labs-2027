@@ -46,10 +46,25 @@ brew install python@3.12
 
 ```bash
 docker compose up -d                       # Neo4j 2026.10.2 Community + GDS + APOC (first start: ~1 min)
-python3 -m venv .venv   # or python3.12; Windows: py -3 -m venv .venv, then .venv\Scripts\activate
+python3 -m venv .venv                      # or python3.12 -m venv .venv (macOS, see above)
 source .venv/bin/activate
 pip install -r student/requirements.txt
 python tools/check_env.py                  # must end with "Ready for the lab."
+```
+**Windows (PowerShell)**: the same steps, with the `py` launcher that the python.org installer puts on Windows (no Python 3.12 yet? install it first with the first line):
+```powershell
+winget install Python.Python.3.12                   # only if py -3.12 --version below says it is not installed
+py -3.12 --version                                  # must print Python 3.12.x
+docker compose up -d
+py -3.12 -m venv .venv
+.venv\Scripts\Activate.ps1                          # your prompt now starts with (.venv)
+pip install -r student/requirements.txt
+python tools/check_env.py                           # must end with "Ready for the lab."
+```
+If `Activate.ps1` stops with *running scripts is disabled on this system*, allow local scripts for your user once (no administrator needed, as the Python documentation of `venv` says), then activate again:
+```powershell
+Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser
+.venv\Scripts\Activate.ps1
 ```
 - **Neo4j Browser:** the web console of the server, where you type a query and see the result as a table or as a picture of the graph: http://localhost:7474, user `neo4j`, password `neo4j-lab-2027` (a classroom password, the server only listens on your laptop).
 - **Run a whole file** (prints each result as a table, plans, errors). Write your answers in `student/my_lab.cypher`; explore in the Browser.

@@ -21,6 +21,20 @@ import subprocess
 import sys
 from pathlib import Path
 
+
+def codespace_hint(indent="      "):
+    """#1477 (fix-900): a GitHub Codespace made with the default configuration of the student repository has the
+    tools but no lab venv. Print the commands that set this lab up (.devcontainer/setup_lab.sh). Silent elsewhere."""
+    if os.environ.get("CODESPACES") != "true" or sys.prefix != getattr(sys, "base_prefix", sys.prefix):
+        return
+    for lab in Path(__file__).resolve().parents:
+        if (lab.parent / ".devcontainer" / "setup_lab.sh").is_file():
+            print(indent + "In this codespace, set the lab up with these commands, then run this check again:")
+            print(indent + "  cd " + str(lab.parent))
+            print(indent + "  bash .devcontainer/setup_lab.sh " + lab.name)
+            print(indent + "  (then the cd and source lines it prints)")
+            return
+
 HERE = Path(__file__).resolve().parent
 MIN_PY = (3, 11)
 COLOR = sys.stdout.isatty() and os.name != "nt"
@@ -55,6 +69,7 @@ def check_python() -> bool:
            "(macOS stock /usr/bin/python3 is 3.9: brew install python@3.12; Windows: py -3.12 -m venv .venv)")
     record("PASS" if IN_VENV else "FAIL", "a virtual environment is active", sys.prefix,
            f"python3 -m venv .venv, then {ACTIVATE} in THIS terminal")
+    codespace_hint()
     return ok
 
 

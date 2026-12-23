@@ -28,25 +28,37 @@ Your written answers go in **`my_answers.py`** (a letter, a number or a time per
 ---
 
 ## Setup (at home, before the lab: about 15 minutes)
+> **On Windows, take this route** (or WSL 2 with the Linux commands below), never a venv in PowerShell: native Windows Spark cannot write Parquet files.
+>
+> **Your laptop cannot do it?** Route 2 is **GitHub Codespaces**, in the browser, same commands and same check: on the page of the
+> student repository, *Code > Codespaces > Create codespace on main*, then in its terminal:
+>
+> ```bash
+> bash .devcontainer/setup_lab.sh structured-streaming-lab
+> ```
+>
+> then the `cd` and `source` lines it prints (README of the student repository, §2; stop the codespace when you
+> are done).
+
 All commands run in this `student/` folder, in a terminal.
 
 1. **Python 3.11 or newer, then the venv** (before any `pip install`; Ubuntu/WSL: the first line, once):
    ```bash
    sudo apt install python3-venv                       # Ubuntu / WSL only
    python3 --version                                   # 3.11 or newer? (macOS stock python3 is 3.9: brew install python@3.12)
-   python3 -m venv .venv   # older python3? python3.12 -m venv .venv · Windows: py -3.12 -m venv .venv; .venv\Scripts\Activate.ps1
+   python3 -m venv .venv                               # older python3 as default? use: python3.12 -m venv .venv
    source .venv/bin/activate
    python -c "import sys; v = sys.version_info; print('Python', sys.version.split()[0], 'OK' if v >= (3, 11) else 'TOO OLD: delete .venv, recreate it with python3.12'); sys.exit(v < (3, 11))"
    ```
+   **Windows (PowerShell)**: do not use this route. On native Windows, Spark 4.3 cannot write Parquet files without extra Hadoop binaries (`winutils.exe`, `hadoop.dll`), and every part of this lab writes Parquet. Do not download those binaries from the web: work in **GitHub Codespaces** (box above), or inside WSL 2 (Ubuntu) with the Linux commands of these steps.
 2. **Packages** (PySpark, pandas, pyarrow, the Kafka client; about 450 MB):
    ```bash
-   pip install -r requirements.txt
+   python -m pip install -r requirements.txt
    ```
    You also need a **JDK 17** (PySpark 4 refuses Java 8-16). `check_env.py` checks it *before* starting Spark: if your active Java is older but a JDK 17+ is already installed (macOS: Homebrew `openjdk@17`, Linux: `/usr/lib/jvm/…`), it prints the exact `export JAVA_HOME=…` line to copy into your terminal (the lab scripts also switch to it by themselves and say so in one `[lab]` line). No JDK 17 at all: install it with the line of your system.
    ```bash
    brew install openjdk@17                             # macOS
    sudo apt install openjdk-17-jdk-headless            # Ubuntu, WSL
-   winget install EclipseAdoptium.Temurin.17.JDK       # Windows
    ```
    Which Java would Spark use?
    ```bash
@@ -392,7 +404,7 @@ sink**: writing a batch twice gives the same result, because the file sink lists
 Run these commands, in this order:
 ```bash
 python reset.py part1
-CRASH_AFTER=5 python part1_kafka_to_fmt.py     # Step 4.1: stops after 5 micro-batches (simulated crash). Windows PowerShell: $env:CRASH_AFTER=5 then the command, then Remove-Item Env:CRASH_AFTER
+CRASH_AFTER=5 python part1_kafka_to_fmt.py     # Step 4.1: stops after 5 micro-batches (simulated crash)
 python check_results.py 1 --no-memory          # Part 1, current state: ✗ fmt rows (only part of the data is there): expected
 python part1_kafka_to_fmt.py                   # Step 4.2: the restart
 python check_results.py 4                      # Step 4.3: exact rows, no duplicate

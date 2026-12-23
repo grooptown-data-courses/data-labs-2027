@@ -1,6 +1,10 @@
 # Golden set for the sales data (offline DuckDB `shop` and BigQuery: the SQL is portable).
 # {dataset} is replaced by the dataset name. Written by the teacher kit; extend it to 20 in class.
 # ordered: true  -> the order of the rows is part of the answer.
+# Answer shape: EX compares whole results (column order counts, names do not), so a question
+#   whose answer is one value or a month says so ("Give only the country name", "the month
+#   number (1 to 12)"): with a real model (Claude Haiku, 2026-12-21) the misses were extra
+#   columns and months written '2025-01', not wrong numbers.
 # Definitions agreed with the "data owner" (us, for the synthetic data):
 #   sales amount = SUM(price)  (price is already the line total)
 #   a "sale" = one line of stg_sales; online sale = in_store = false (store_country 'Not specified')
@@ -48,13 +52,13 @@ cases:
       JOIN {dataset}.stg_customers c ON s.customer_id = c.customer_id
       WHERE s.in_store GROUP BY c.age_range
   - id: q10_lines_per_month_2025
-    question: Number of sales lines per month in 2025, in month order
+    question: Number of sales lines per month in 2025, in month order. Give the month number (1 to 12) and the count
     ordered: true
     reference_sql: |
       SELECT EXTRACT(MONTH FROM sale_date) AS m, COUNT(*) FROM {dataset}.stg_sales
       WHERE EXTRACT(YEAR FROM sale_date) = 2025 GROUP BY m ORDER BY m
   - id: q11_best_store_country_2023
-    question: Which store country had the highest in-store sales amount in 2023?
+    question: Which store country had the highest in-store sales amount in 2023? Give only the country name.
     ordered: true
     reference_sql: |
       SELECT store_country FROM {dataset}.stg_sales
@@ -67,7 +71,7 @@ cases:
       SELECT EXTRACT(YEAR FROM sale_date) AS y, SUM(price) FROM {dataset}.stg_sales
       WHERE store_country = 'France' GROUP BY y ORDER BY y
   - id: q13_price_per_product_country
-    question: Which store country has the highest average price per product?
+    question: Which store country has the highest average price per product? Give only the country name.
     ordered: true
     reference_sql: |
       SELECT store_country FROM {dataset}.stg_sales

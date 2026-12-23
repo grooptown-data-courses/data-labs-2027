@@ -22,8 +22,23 @@ Pick **one** route, in this order. All three run the same files and the same che
 | Route | You need | Start a script with |
 |---|---|---|
 | **A. Docker (recommended)** | Docker Desktop (macOS, Windows) or Docker Engine (Linux, the 3IL VM) | `docker compose run --rm --service-ports lab python part1_raw_to_fmt.py` |
-| B. Local Python | Python 3.11+ **and Java 17+** | `python part1_raw_to_fmt.py` (in the venv) |
+| B. Local Python (macOS, Linux, WSL 2; **not native Windows**) | Python 3.11+ **and Java 17+** | `python part1_raw_to_fmt.py` (in the venv) |
 | C. Google Colab (last resort) | a Google account | a cell of `colab.ipynb` |
+
+> **On Windows: route A (Docker Desktop) or GitHub Codespaces (box below), never route B in PowerShell.** On native
+> Windows, Spark 4.3 can read the data but cannot **write** Parquet files without extra Hadoop binaries
+> (`winutils.exe`, `hadoop.dll`), and every part from Part 1 on writes Parquet. Do not download those binaries from
+> the web. Already using WSL 2 (Ubuntu)? Route B works there, with the Linux commands, in the Ubuntu terminal.
+
+> **Routes A and B both fail on your laptop?** Before Colab, use **GitHub Codespaces** (route 2 of the student repository), in the browser, same commands and same check: on the page of the
+> student repository, *Code > Codespaces > Create codespace on main*, then in its terminal:
+>
+> ```bash
+> bash .devcontainer/setup_lab.sh pyspark-lab
+> ```
+>
+> then the `cd` and `source` lines it prints (README of the student repository, §2; stop the codespace when you
+> are done).
 
 If your kit already contains a `data/raw/` folder, skip the unzip line. Otherwise put `velib-lab-data.zip` (given with this folder) **in this folder**, next to `LAB.md`.
 
@@ -46,13 +61,15 @@ You edit the `.py` files with your usual editor; the container sees them (this f
 **Python first**: check the version and create the venv *before* any `pip install` (activate the venv in EVERY new terminal):
 ```bash
 python3 --version                                   # must print 3.11 or newer (macOS stock /usr/bin/python3 is 3.9: brew install python@3.12)
-python3 -m venv .venv   # older python3? python3.12 -m venv .venv · Windows: py -3.12 -m venv .venv; .venv\Scripts\Activate.ps1
+python3 -m venv .venv                               # older python3? use python3.12 -m venv .venv
 source .venv/bin/activate
 python -c "import sys; v = sys.version_info; print('Python', sys.version.split()[0], 'OK' if v >= (3, 11) else 'TOO OLD: delete .venv, recreate it with python3.12, or see Troubleshooting for the 3.9/3.10 fallback'); sys.exit(v < (3, 11))"
 python -m pip install -r requirements.txt           # pyspark, pandas, pyarrow (several minutes on a slow network)
 python -m zipfile -e velib-lab-data.zip data        # 573 JSON files (works on every OS)
 python check_env.py                                 # must end with "All good"
 ```
+**Windows (PowerShell)**: do not take route B. Native Windows Spark cannot write Parquet files without extra Hadoop binaries (`winutils.exe`, `hadoop.dll`), and `check_env.py` would stop on its line *Spark writes and reads Parquet*: take route A (Docker Desktop) or GitHub Codespaces (box above), or work inside WSL 2 (Ubuntu) with the Linux commands above.
+
 **Java 17 or newer** is needed by PySpark 4. `check_env.py` checks it *before* starting Spark. If your active Java is older but a JDK 17+ is already installed (macOS: Homebrew `openjdk@17`, Linux: `/usr/lib/jvm/…`), it prints the exact `export JAVA_HOME=…` line to copy into your terminal (the lab scripts also switch to it by themselves and say so in one line). No JDK 17 at all: install it with the line of your system, or take route A.
 ```bash
 brew install openjdk@17                             # macOS
@@ -645,7 +662,7 @@ Transformations (`select`, `filter`, `join`, `groupBy`...) are **lazy**; actions
   ```bash
   python -m pip install -r requirements.txt
   ```
-- Windows: errors mentioning `winutils` or `HADOOP_HOME` when *writing* Parquet: use route A (Docker) or WSL; still failing, tell the teacher.
+- Windows: errors mentioning `winutils`, `HADOOP_HOME` or `NativeIO$Windows` when *writing* Parquet: you are on native Windows, which this lab does not support; use route A (Docker) or GitHub Codespaces (WSL 2 works too); still failing, tell the teacher.
 - The Spark UI is on **4041** (or 4042…) instead of 4040: another script is still running (Part 0 and Part 4 wait for Enter). Press Enter there, or open the port printed at the start of your script.
 - A huge one-line `{"ts": ..., "level": "ERROR", ...}` message before the traceback: that is Spark 4 logging your error. Read the **last lines** of the traceback: `[ERROR_CLASS] Cannot resolve ...` says what is wrong.
 - `check_results.py` shows ✗ *not done yet*: that step was not run yet (or your script stopped before it); ✗ *not answered yet*: the id is still `None` in `my_answers.py`. `my_answers.py cannot be read`: a typo in that file (a missing comma or quote): fix the line it names.
@@ -655,7 +672,7 @@ Transformations (`select`, `filter`, `join`, `groupBy`...) are **lazy**; actions
   python -m pip install "pyspark==3.5.*" "pandas>=2.2,<3" "pyarrow>=18"
   python check_env.py
   ```
-- `externally-managed-environment` when you run `pip install`: you are not in the venv. Activate it (Windows: `.venv\Scripts\Activate.ps1`) and try again:
+- `externally-managed-environment` when you run `pip install`: you are not in the venv. Activate it (`source .venv/bin/activate`) and try again:
   ```bash
   source .venv/bin/activate
   ```

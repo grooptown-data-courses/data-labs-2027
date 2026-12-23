@@ -14,6 +14,20 @@ import time
 import uuid
 from pathlib import Path
 
+
+def codespace_hint(indent="      "):
+    """#1477 (fix-900): a GitHub Codespace made with the default configuration of the student repository has the
+    tools but no lab venv. Print the commands that set this lab up (.devcontainer/setup_lab.sh). Silent elsewhere."""
+    if os.environ.get("CODESPACES") != "true" or sys.prefix != getattr(sys, "base_prefix", sys.prefix):
+        return
+    for lab in Path(__file__).resolve().parents:
+        if (lab.parent / ".devcontainer" / "setup_lab.sh").is_file():
+            print(indent + "In this codespace, set the lab up with these commands, then run this check again:")
+            print(indent + "  cd " + str(lab.parent))
+            print(indent + "  bash .devcontainer/setup_lab.sh " + lab.name)
+            print(indent + "  (then the cd and source lines it prints)")
+            return
+
 HERE = Path(__file__).resolve().parent
 TTY = sys.stdout.isatty() and not os.environ.get("NO_COLOR")
 G, R, Y, B, D, E = (("\033[32m", "\033[31m", "\033[33m", "\033[1m", "\033[2m", "\033[0m") if TTY else ("",) * 6)
@@ -242,6 +256,7 @@ if not line(v >= (3, 10), f"Python {sys.version.split()[0]}",
 in_venv = sys.prefix != getattr(sys, "base_prefix", sys.prefix)
 line(in_venv, "running inside a virtual environment" if in_venv else "not inside a virtual environment",
      "source .venv/bin/activate   (Windows: in WSL 2), Setup step 1")
+codespace_hint()
 
 # 2. Kafka client
 try:

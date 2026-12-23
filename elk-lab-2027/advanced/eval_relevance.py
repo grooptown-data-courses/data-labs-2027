@@ -7,7 +7,7 @@ retrieval strategies and prints nDCG@10, recall@10 and MRR per strategy (and per
     python advanced/eval_relevance.py [-v]             # the real evaluation (needs part A done)
     python advanced/eval_relevance.py --rank-eval      # Elasticsearch's own recall@10 + nDCG for bm25_multi: compare!
 
-Definitions (graded relevance 0-3, judged by hand in data/judgments.json):
+Definitions (graded relevance 0-3 in data/judgments.json; written by AI, checked twice by AI, not by a person):
     DCG@k  = sum_{i=1..k} (2^rel_i - 1) / log2(i + 1)          (i = rank, starting at 1)
     nDCG@k = DCG@k / IDCG@k    IDCG = DCG of the ideal ordering of ALL judged documents of the query
     recall@k = relevant documents (rating >= 1) in the top k / all relevant documents

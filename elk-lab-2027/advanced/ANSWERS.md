@@ -230,11 +230,11 @@ python advanced/eval_relevance.py -v
 
 | strategy | nDCG@10 | recall@10 | MRR |
 |---|---|---|---|
-| bm25_standard | 0.5427 | 0.3958 | 0.8750 |
-| bm25_multi | 0.6275 | 0.5289 | 0.9167 |
-| semantic | 0.7578 | 0.6824 | 0.9167 |
-| hybrid_rrf | 0.7153 | 0.5950 | 1.0000 |
-| client_rrf | 0.7153 | 0.5950 | 1.0000 |
+| bm25_standard | 0.5599 | 0.3895 | 0.8750 |
+| bm25_multi | 0.6424 | 0.5019 | 0.9167 |
+| semantic | 0.7578 | 0.6460 | 0.9167 |
+| hybrid_rrf | 0.7241 | 0.5627 | 1.0000 |
+| client_rrf | 0.7241 | 0.5627 | 1.0000 |
 
 Your `client_rrf` equals the server's `hybrid_rrf` because it is the same formula, Σ 1 / (60 + rank) with ranks from 1,
 on the same two lists: RRF needs no licence, only the two result lists.
@@ -259,28 +259,30 @@ GET velib-tickets-sem/_search
   "size": 10, "_source": ["title", "lang"] }
 ```
 
-The query is long and its key fact is a precise one ("station full" = no free dock). Its 6 relevant tickets (rating 3)
-are T008, T031, T051 (English) and T017, T042, T062 (French).
+The query is long and its key fact is a precise one ("station full" = no free dock). Its 6 tickets rated 3
+are T008, T031, T051 (English) and T017, T042, T062 (French); four more are rated 1 (T018, T035, T044, T027).
 The semantic top 10 (9.5.7, multilingual-e5-small, measured 2026-12-06) starts with **T010**, an app ticket about an
 *empty* station, then T031, T038 (empty station), T006 (flat tyre), T042, T003 (battery), T001 (bike stuck in the dock),
-T036, T016 and T051 last: 3 of the 6 relevant tickets, the first one only at rank 2.
+T036, T016 and T051 last: 3 of the 6 tickets rated 3 and none of the four rated 1, the first one only at rank 2.
 The embedding averages the meaning of the whole sentence (bike, station, a problem), so tickets about *other* station
 or bike problems come close, and **T008 "No free dock to return the bike"**, the closest in words, is not even in the top 10.
 9 of the 10 hits are English: the language effect seen in A.4 works *against* the French tickets here (only T042 makes it).
 BM25 multi puts **T031 and T008 at ranks 1 and 2** (exact words `return`, `bike`, `station`, `full`), then T051 at 6,
-so it wins (0.597 vs 0.385) although its other hits are noise and it misses the French tickets too.
+so it wins (0.583 vs 0.375) although its other hits are noise and it misses the French tickets too.
 Dense vectors blur precise words; hybrid search exists for that.
 </details>
 
-<details><summary>B.2c: is a 0.04 gap on 12 queries meaningful?</summary>
+<details><summary>B.2c: is a 0.03 gap on 12 queries meaningful?</summary>
 <!-- answer: written -->
 
-No. The per-query table shows gaps of ±0.2–0.5 between systems on single queries; with 12 queries, a 0.04 difference of
+No. The per-query table shows gaps of ±0.2–0.5 between systems on single queries; with 12 queries, a 0.03 difference of
 means is well within that noise. You would need:
 - **more queries** (dozens to hundreds, ideally sampled from real query logs);
 - a **paired** test on the per-query scores (same queries, two systems): paired t-test, Wilcoxon signed-rank, or a
   bootstrap / randomisation test;
-- **several judges** and their agreement (e.g. Cohen's kappa), because one person's grades are themselves noisy.
+- **several judges** and their agreement (e.g. Cohen's kappa), because one judge's grades are themselves noisy. Here the
+  judge is not even a person: the grades were written by an AI and checked a second time by AI, so a human pass (two
+  people, with their agreement) comes first.
 </details>
 
 <details><summary>B.3: why does <code>_rank_eval</code> say nDCG 1.0 for Q06 while your script says 0.587?</summary>

@@ -12,14 +12,16 @@
     "ghcr.io/devcontainers/features/java:1": {
       "version": "21"
     },
-    "ghcr.io/devcontainers/features/docker-in-docker:4": {}
+    "ghcr.io/devcontainers/features/docker-in-docker:4": {
+      "moby": false
+    }
   },
   "hostRequirements": {
     "cpus": 4,
     "memory": "16gb",
     "storage": "32gb"
   },
-  "postCreateCommand": "python3 -m venv student/.venv && student/.venv/bin/python -m pip install -q --upgrade pip && student/.venv/bin/python -m pip install -q -r student/requirements.txt && { [ ! -d ../structured-streaming-lab/student ] || (cd ../structured-streaming-lab/student && python3 -m venv .venv && .venv/bin/python -m pip install -q -r requirements.txt); }",
+  "postCreateCommand": "python3 -m venv student/.venv && student/.venv/bin/python -m pip install -q --upgrade pip && student/.venv/bin/python -m pip install -q -r student/requirements.txt && { [ ! -d ../structured-streaming-lab/student ] || (cd ../structured-streaming-lab/student && python3 -m venv .venv && .venv/bin/python -m pip install -q -r requirements.txt); } && (cd student && { [ -d data/raw ] || [ ! -f velib-lab-data.zip ] || python3 -m zipfile -e velib-lab-data.zip data; })",
   "customizations": {
     "vscode": {
       "extensions": [
